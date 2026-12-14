@@ -63,11 +63,26 @@
   }
   function audioIdle() { if (silentEl) try { silentEl.pause(); } catch (e) { } }
   CT.audioSession = audioSession;
-  function ensureAudio() {
+  // fresh: called as a drill, song or demo starts. Safari keeps the sample rate the output had when the
+  // context was made; after the output changes (CarPlay, Bluetooth) to another rate its conversion puts small
+  // breaks in the waveform, heard as crackle on bass and held chords until the app restarts (WebKit bugs
+  // 258864, 259899). A new context takes the output's current rate, so if that differs, rebuild the engine.
+  function ensureAudio(fresh) {
     if (!(A.mic && A.mic.running)) audioSession('playback');
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (A.ctx && fresh && !(A.mic && A.mic.running) && !(A.session && A.session.status === 'running')) {
+      try {
+        const probe = new AC({ latencyHint: 'interactive' });
+        if (probe.sampleRate !== A.ctx.sampleRate || A.ctx.state === 'closed') {
+          if (A.demo) { clearInterval(A.demo.timer); A.demo = null; }
+          try { A.band.close(); } catch (e) { }
+          const old = A.ctx; setTimeout(() => { try { old.close(); } catch (e) { } }, 500);
+          A.ctx = null; A.ctxFresh = probe;
+        } else probe.close();
+      } catch (e) { }
+    }
     if (!A.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      A.ctx = new AC({ latencyHint: 'interactive' });
+      A.ctx = A.ctxFresh || new AC({ latencyHint: 'interactive' }); A.ctxFresh = null;
       A.mic = new CT.MicInput(A.ctx, () => A.settings);
       A.band = new CT.Band(A.ctx);
       A.fret = new CT.FretSound(A.ctx);
@@ -409,7 +424,7 @@
 
   // ------------------------------------------------------------------ SESSION UI
   function startSession(cfg, resumeSaved) {
-    ensureAudio(); A.result = null;
+    ensureAudio(true); A.result = null;
     const kind = resumeSaved ? resumeSaved.cfg.kind : cfg.kind; A.returnTab = kind === 'free' ? 'free' : 'practice';
     const env = { ctx: A.ctx, mic: A.mic, band: A.band, getSettings: () => A.settings, onChange: sessChange, onDone: sessDone };
     const s = resumeSaved ? CT.Session.restore(resumeSaved, env) : new CT.Session(cfg, env);
@@ -752,7 +767,8 @@
     }, (1.2 + 12 * spb + 0.8) * 1000);
   }
   function demoBand() {
-    ensureAudio(); if (A.demo) { clearInterval(A.demo.timer); A.band.close(); A.demo = null; return; }
+    if (A.demo) { ensureAudio(); clearInterval(A.demo.timer); A.band.close(); A.demo = null; return; }
+    ensureAudio(true);
     const st = A.settings; A.band.open({ style: st.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain: 1, variety: 2 });
     const sess = {}, tempo = (A.sheet && A.sheet.type === 'style' && A.sheet.where === 'free') ? freeBpm() : CT.tempoFor(st.style, 3, 2, st.tempoAdj), spb = 60 / tempo; let t = A.ctx.currentTime + 0.2, bar = 0, loop = null, bi = 0;
     const tick = () => {

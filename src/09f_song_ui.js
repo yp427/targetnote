@@ -420,8 +420,7 @@
   function stopRun() { if (G.run) { G.run.stop(); G.run = null; } if (G.raf) { cancelAnimationFrame(G.raf); G.raf = null; } wake(false); }
   async function wake(on) { try { if (on && A.settings.wakeLock && navigator.wakeLock) G.wake = await navigator.wakeLock.request('screen'); else if (!on && G.wake) { await G.wake.release(); G.wake = null; } } catch (e) { } }
   function listen(song, fromBar) {
-    A.ensureAudio(); const v = songView(song);
-    stopRun();
+    stopRun(); A.ensureAudio(true); const v = songView(song);
     const run = G.run = new CT.SongRun(song, { mode: 'listen', tempo: v.tempo, style: v.style, repeats: v.reps, transpose: v.tr, flats: v.flats }, env());
     let k = 0; if (fromBar != null) { const f = run.items.findIndex(it => it.bar === fromBar); if (f >= 0) k = f; }
     run.start(k); wake(true); loop();
@@ -457,7 +456,7 @@
 
   // ------------------------------------------------------------------ practice screen
   function startPractice(song, opts) {
-    A.ensureAudio(); stopRun();
+    stopRun(); A.ensureAudio(true);
     const v = songView(song), p = pset();
     const o = Object.assign({ mode: 'practice', path: 'guitar', degs: p.degs.slice(), plan: p.plan, landOn: p.landOn, unit: p.unit, follow: !!p.follow, tempo: v.tempo, style: v.style, repeats: v.reps, transpose: v.tr, flats: v.flats }, opts || {}, { path: 'guitar' });
     if (o.landOn !== 'bar2') o.landOn = 'bar';
