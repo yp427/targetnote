@@ -100,10 +100,9 @@
     const act = CT.activeStore.get();
     if (act) h += pausedCard(act);
     const tile = k => `<button class="ptile${st.pathway === k ? ' last' : ''}" data-act="pick-path" data-v="${k}"><span class="pico big">${I(k === 'screen' ? 'phone' : 'guitar', 56)}</span><b>${PATHS[k].name}</b><span class="pdesc">${PATHS[k].short}</span></button>`;
-    h += `<div class="pickwrap"><h2 class="pickh">Pick a pathway</h2><div class="ptiles">${tile('screen')}${tile('guitar')}</div><button class="songsbtn" data-act="sg-lib"><span class="pico">${songIcon()}</span><span class="grow"><b>Lead sheets</b><span class="pdesc">Charts of real songs to play and practise over.</span></span>${I('chev', 18)}</button></div>`;
+    h += `<div class="pickwrap"><h2 class="pickh">Pick a pathway</h2><div class="ptiles">${tile('screen')}${tile('guitar')}</div><button class="ptile wide" data-act="sg-lib"><span class="pico big wide">${CT.homeStaff()}</span><b>Lead Sheets</b><span class="pdesc">Charts of real songs to play and practise over.</span></button></div>`;
     return `<div class="landing">${h}</div>`;
   }
-  function songIcon() { return '<svg class="ic" aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 12h7M9 16h5"/></svg>'; }
   function pausedCard(act) {
     const I = CT.kit.I;
     return `<div class="card pausedc"><span class="pico sm">${I('pause', 18)}</span><div class="grow"><b>Paused</b><div class="small">${esc(act.cfg.title || 'Practice')}</div></div><button class="btn primary sm" data-act="resume-active">${I('play', 16)}Resume</button><button class="xbtn" data-act="drop-active" aria-label="Discard">${I('x', 18)}</button></div>`;
