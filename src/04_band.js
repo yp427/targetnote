@@ -212,6 +212,30 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
 
   // ---------------------------------------------------------------- band
+  // Shared output stage for everything the app plays (band, fret taps, splash). The band used to end in a
+  // single DynamicsCompressor, which adds about +1.8 dB of automatic makeup gain and lets fast low-end peaks
+  // through, so funk and R&B sat within 3 dB of full scale and went over with the mix sliders up. Now:
+  // a limiter (makeup gain cancelled) holds peaks near -4.5 dBFS, then a 4x oversampled soft clip, linear up
+  // to -3 dBFS, rounds off anything that still gets past it under -1 dBFS, so nothing can hit 0 dBFS.
+  const OUT_LIM = -6, OUT_KNEE = 3;
+  // Web Audio's compressor makeup gain: (1 / gain at 0 dBFS) ^ 0.6, see the spec's DynamicsCompressorNode
+  function makeupDb(thr, knee, ratio) { const top = thr + knee / 2, g0 = top + (0 - top) / ratio; return -0.6 * g0; }
+  function safeOut(ctx) {
+    if (ctx.__tnOut) return ctx.__tnOut;
+    const lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = OUT_LIM; lim.knee.value = OUT_KNEE; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12;
+    const trim = ctx.createGain(); trim.gain.value = Math.pow(10, -makeupDb(OUT_LIM, OUT_KNEE, 20) / 20);
+    const clip = ctx.createWaveShaper(), n = 2049, curve = new Float32Array(n), knee = 0.7, ceil = 0.89;
+    for (let i = 0; i < n; i++) {
+      const x = i / (n - 1) * 2 - 1, a = Math.abs(x);
+      curve[i] = Math.sign(x) * (a <= knee ? a : knee + (ceil - knee) * Math.tanh((a - knee) / (ceil - knee)));
+    }
+    clip.curve = curve; clip.oversample = '4x';
+    lim.connect(trim); trim.connect(clip); clip.connect(ctx.destination);
+    // a silent source keeps the limiter running between sounds, so it has settled before the first note
+    if (ctx.createConstantSource) { const keep = ctx.createConstantSource(); keep.offset.value = 0; keep.connect(lim); keep.start(); }
+    ctx.__tnOut = lim; return lim;
+  }
   class Band {
     constructor(ctx) {
       this.ctx = ctx; this.noiseBuf = null; this.prevVoicing = null; this.out = null; this.cfg = null; this.form = 0;
@@ -236,10 +260,16 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (!this.noiseBuf) this.noiseBuf = this.makeNoise();
       if (!this.ir) this.ir = this.makeIR(2.4, 2.8);
       const master = c.createGain(); master.gain.value = 0.5;
+      // glue compressor (same settings Yash approved the sound with), its makeup gain taken back off
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 10; comp.ratio.value = 2.5; comp.attack.value = 0.03; comp.release.value = 0.25;
-      master.connect(comp); comp.connect(c.destination);
+      const unmake = c.createGain(); unmake.gain.value = Math.pow(10, -makeupDb(-10, 10, 2.5) / 20);
+      master.connect(comp); comp.connect(unmake); unmake.connect(safeOut(c));
       const mk = (lvl, muted) => { const g = c.createGain(); g.gain.value = muted ? 0 : lvl; g.connect(master); return g; };
-      this.drums = mk(cfg.levels.drums, cfg.mute.drums); this.bass = mk(cfg.levels.bass, cfg.mute.bass);
+      // drums and bass lose only the sub-bass under about 35 Hz (below the lowest bass note): it adds level
+      // and woofer excursion in a car without being heard as pitch
+      const sub = () => { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 35; f.Q.value = 0.6; f.connect(master); return f; };
+      const mkS = (lvl, muted) => { const g = c.createGain(); g.gain.value = muted ? 0 : lvl; g.connect(sub()); return g; };
+      this.drums = mkS(cfg.levels.drums, cfg.mute.drums); this.bass = mkS(cfg.levels.bass, cfg.mute.bass);
       const keysLevel = c.createGain(); keysLevel.gain.value = cfg.mute.keys ? 0 : cfg.levels.keys * (cfg.keysGain == null ? 1 : cfg.keysGain); keysLevel.connect(master);
       this.keysLevel = keysLevel;
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = st.lp * (0.5 + cfg.brightness); lp.Q.value = 0.5;
@@ -934,6 +964,6 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
   }
 
-  Object.assign(CT, { swingFrac, QUAL, STYLES, RUNG_NAME, buildLoop, tempoFor, Band, voicing, chordName, RUNG_TEMPO_OFFSET });
+  Object.assign(CT, { swingFrac, QUAL, STYLES, RUNG_NAME, buildLoop, tempoFor, Band, safeOut, voicing, chordName, RUNG_TEMPO_OFFSET });
   if (typeof module !== 'undefined') module.exports = CT;
 })();
