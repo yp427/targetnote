@@ -194,7 +194,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (ss.block && ss.block.left > 0 && ss.block.pl) { ss.block.left--; return ss.block.pl; }
       const qs = this.cfg.quality === 'mix' ? ['major', 'minor'] : [this.cfg.quality];
       let pool = [];
-      const unitIds = seg.unitId === 'ALL' ? CT.UNITS.map(u => u.id) : [seg.unitId];
+      let unitIds = seg.unitId === 'ALL' ? CT.UNITS.map(u => u.id) : [seg.unitId];
+      // sweeps: single CAGED shapes only, never a blended pair
+      if (kind === 'sweep') { unitIds = unitIds.filter(CT.singleShape); if (!unitIds.length) unitIds = [CT.unitById(seg.unitId).shapes[0]]; }
       qs.forEach(q => unitIds.forEach(uid => { pool = pool.concat(CT.pool(uid, q, { limit: CT.limitFor(st), open: !!this.cfg.open })); }));
       if (!pool.length) return null;
       let pl;
@@ -239,7 +241,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       let pl, deg, desc = null;
       if (ss.replay) {
         desc = ss.prompts.shift();
-        pl = CT.placement(desc.u === 'ALL' ? 'C' : desc.u, desc.k, desc.q, { limit: CT.limitFor(this.settings), open: !!this.cfg.open }) || this.pickPlacement(seg, spec.kind);
+        const blendSweep = spec.kind === 'sweep' && desc.u !== 'ALL' && !CT.singleShape(desc.u);
+        pl = (!blendSweep && CT.placement(desc.u === 'ALL' ? 'C' : desc.u, desc.k, desc.q, { limit: CT.limitFor(this.settings), open: !!this.cfg.open })) || this.pickPlacement(seg, spec.kind);
         deg = desc.g;
       } else {
         pl = this.pickPlacement(seg, spec.kind);

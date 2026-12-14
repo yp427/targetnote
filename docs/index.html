@@ -2037,10 +2037,16 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   const SCREEN = STEPS.filter(s => s.track === 'screen'), PLAY = STEPS.filter(s => s.track !== 'screen');
   const CORE = PLAY.filter(s => s.core), ADV = PLAY.filter(s => !s.core);
   const SCR = 'ALL';
+  // Sweeps run one CAGED shape at a time (Yash: a blended pair like G + E can't be swept in order),
+  // so the sweep step only exists for single-shape positions.
+  const SINGLE_ONLY = { sweep: 1 };
+  const singleShape = u => { const un = CT.unitById(u); return !!un && un.shapes.length === 1; };
+  const stepFits = (u, k) => !SINGLE_ONLY[k] || singleShape(u);
+  const coreFor = u => CORE.filter(s => stepFits(u, s.key));
 
   function entry(prog, u, k) { return (prog[u] && prog[u][k]) || { sessions: [], mastered: false }; }
   function isMastered(prog, u, k) { return !!entry(prog, u, k).mastered; }
-  function coreDone(prog, u) { return CORE.every(s => isMastered(prog, u, s.key)); }
+  function coreDone(prog, u) { return coreFor(u).every(s => isMastered(prog, u, s.key)); }
   function unitUnlocked(prog, idx, st) {
     if (st.unlockAll || idx === 0) return true;
     return coreDone(prog, CT.UNITS[idx - 1].id);
@@ -2051,7 +2057,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (s0.track === 'screen') { const i0 = SCREEN.findIndex(x => x.key === k); return i0 === 0 || isMastered(prog, SCR, SCREEN[i0 - 1].key); }
     const idx = CT.UNITS.findIndex(x => x.id === u);
     if (!unitUnlocked(prog, idx, st)) return false;
-    const s = stepDef(k), list = s.core ? CORE : ADV;
+    if (!stepFits(u, k)) return false;
+    const s = stepDef(k), list = s.core ? coreFor(u) : ADV;
     if (!s.core && !coreDone(prog, u)) return false;
     const i = list.findIndex(x => x.key === k);
     return i === 0 || isMastered(prog, u, list[i - 1].key);
@@ -2060,7 +2067,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     for (let i = 0; i < CT.UNITS.length; i++) {
       const u = CT.UNITS[i].id;
       if (!unitUnlocked(prog, i, st)) break;
-      const s = CORE.find(x => !isMastered(prog, u, x.key));
+      const s = coreFor(u).find(x => !isMastered(prog, u, x.key));
       if (s) return { unitId: u, stepKey: s.key };
     }
     for (const un of CT.UNITS) {
@@ -2092,7 +2099,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const f = frontier(prog, st);
     if (!f && !unitOverride) return null;
     const unitId = unitOverride || f.unitId;
-    const main = unitOverride ? (CORE.concat(ADV).find(s => !isMastered(prog, unitId, s.key) && stepUnlocked(prog, unitId, s.key, st)) || stepDef('L1r')) : stepDef(f.stepKey);
+    const main = unitOverride ? (coreFor(unitId).concat(ADV).find(s => !isMastered(prog, unitId, s.key) && stepUnlocked(prog, unitId, s.key, st)) || stepDef('L1r')) : stepDef(f.stepKey);
     return { unitId, segs: [{ unitId, stepKey: main.key, count, sec: 36000, role: 'main' }], count, main: main.key };
   }
 
@@ -2195,11 +2202,11 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     return { mastered: !!e.mastered, unlocked, recentPass, need, last, best: e.sessions.reduce((b, x) => (!b || x.acc > b.acc) ? x : b, null), count: e.sessions.length };
   }
   function unitProgress(prog, u) {
-    const done = CORE.filter(s => isMastered(prog, u, s.key)).length, adv = ADV.filter(s => isMastered(prog, u, s.key)).length;
-    return { core: done / CORE.length, adv: adv / ADV.length, coreDone: done, coreTotal: CORE.length, advDone: adv, advTotal: ADV.length };
+    const cs = coreFor(u), done = cs.filter(s => isMastered(prog, u, s.key)).length, adv = ADV.filter(s => isMastered(prog, u, s.key)).length;
+    return { core: done / cs.length, adv: adv / ADV.length, coreDone: done, coreTotal: cs.length, advDone: adv, advTotal: ADV.length };
   }
 
-  Object.assign(CT, { SCREEN_GRACE_MS, SCREEN_TIME_OFFSETS, screenAllowMs, timeCredit, screenScore, SCREEN, PLAY, SCR, screenFrontier, planScreen, needFor, STEPS, stepDef, CORE, ADV, isMastered, coreDone, unitUnlocked, stepUnlocked, frontier, planGuitar, evalSegment, recordResult, stepStatus, unitProgress, tierOf, tierKey, median });
+  Object.assign(CT, { SCREEN_GRACE_MS, SCREEN_TIME_OFFSETS, screenAllowMs, timeCredit, screenScore, SCREEN, PLAY, SCR, screenFrontier, planScreen, needFor, STEPS, stepDef, CORE, ADV, coreFor, stepFits, singleShape, isMastered, coreDone, unitUnlocked, stepUnlocked, frontier, planGuitar, evalSegment, recordResult, stepStatus, unitProgress, tierOf, tierKey, median });
   if (typeof module !== 'undefined') module.exports = CT;
 })();
 
@@ -2399,7 +2406,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (ss.block && ss.block.left > 0 && ss.block.pl) { ss.block.left--; return ss.block.pl; }
       const qs = this.cfg.quality === 'mix' ? ['major', 'minor'] : [this.cfg.quality];
       let pool = [];
-      const unitIds = seg.unitId === 'ALL' ? CT.UNITS.map(u => u.id) : [seg.unitId];
+      let unitIds = seg.unitId === 'ALL' ? CT.UNITS.map(u => u.id) : [seg.unitId];
+      // sweeps: single CAGED shapes only, never a blended pair
+      if (kind === 'sweep') { unitIds = unitIds.filter(CT.singleShape); if (!unitIds.length) unitIds = [CT.unitById(seg.unitId).shapes[0]]; }
       qs.forEach(q => unitIds.forEach(uid => { pool = pool.concat(CT.pool(uid, q, { limit: CT.limitFor(st), open: !!this.cfg.open })); }));
       if (!pool.length) return null;
       let pl;
@@ -2444,7 +2453,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       let pl, deg, desc = null;
       if (ss.replay) {
         desc = ss.prompts.shift();
-        pl = CT.placement(desc.u === 'ALL' ? 'C' : desc.u, desc.k, desc.q, { limit: CT.limitFor(this.settings), open: !!this.cfg.open }) || this.pickPlacement(seg, spec.kind);
+        const blendSweep = spec.kind === 'sweep' && desc.u !== 'ALL' && !CT.singleShape(desc.u);
+        pl = (!blendSweep && CT.placement(desc.u === 'ALL' ? 'C' : desc.u, desc.k, desc.q, { limit: CT.limitFor(this.settings), open: !!this.cfg.open })) || this.pickPlacement(seg, spec.kind);
         deg = desc.g;
       } else {
         pl = this.pickPlacement(seg, spec.kind);
@@ -3724,7 +3734,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       return (i ? '<i class="pline"></i>' : '') + `<button class="pnode${u.id === sel ? ' on' : ''}${unl ? '' : ' lock'}" data-act="unit" data-u="${u.id}" aria-label="${esc(u.name)}">${K.ring(up.core, 44, 4, 'var(--acc)', null, `<span class="${nm.length > 1 ? 'two' : ''}">${nm}</span>`)}</button>`;
     }).join('')}</div>`;
     if (!micReady()) h += `<div class="notice">${I('micoff', 16)} ${MIC_NOTE}</div>`;
-    const heroStep = f && f.unitId === sel ? f.stepKey : (CT.PLAY.find(s => { const t = CT.stepStatus(prog, sel, s.key, st); return t.unlocked && !t.mastered; }) || {}).key;
+    const heroStep = f && f.unitId === sel ? f.stepKey : (CT.PLAY.find(s => { if (!CT.stepFits(sel, s.key)) return false; const t = CT.stepStatus(prog, sel, s.key, st); return t.unlocked && !t.mastered; }) || {}).key;
     if (heroStep) {
       const s = CT.stepDef(heroStep), stt = CT.stepStatus(prog, sel, heroStep, st), face = K.stepFace(s, q), u = CT.unitById(sel);
       const pipsH = Array.from({ length: stt.need }, (_, i) => `<i class="${i < stt.recentPass ? 'p' : ''}"></i>`).join('');
@@ -3734,7 +3744,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     } else h += `<div class="card hero"><div class="herotop"><span class="pico">${I('check', 30)}</span><div class="grow"><div class="herot">${CT.unitById(sel).name} mastered</div><div class="small">Retake any step below.</div></div></div></div>`;
     if (micReady()) h += `<button class="micstrip" data-act="tab" data-v="settings"><i class="${st.calibrated ? 'ok' : 'warn'}"></i><span class="grow">${st.calibrated ? 'Mic calibrated' : 'Calibrate the mic in Settings'}</span>${I('mic', 18)}</button>`;
     let lastCat = '';
-    CT.PLAY.forEach(s => {
+    CT.PLAY.filter(s => CT.stepFits(sel, s.key)).forEach(s => {
       const cat = s.cat === 'Land' ? 'land' : 'find';
       if (cat !== lastCat) { h += (lastCat ? '</div>' : '') + `<h2>${cat === 'land' ? I('band', 14) + ' Land on the beat' : I('guitar', 14) + ' Find it on the guitar'}</h2><div class="stgrid">`; lastCat = cat; }
       const t = CT.stepStatus(prog, sel, s.key, st), face = K.stepFace(s, q), isCur = s.key === heroStep;
@@ -3761,11 +3771,14 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const list = DRILLS.filter(d => d[2] === path);
     if (!f.drill || !list.some(d => d[0] === f.drill)) f.drill = list[0][0];
     const multi = ['call', 'sweep'].indexOf(f.drill) >= 0;
+    // Sweeps take single shapes only: a blended pair falls back to its first shape.
+    if (f.drill === 'sweep' && f.unit !== 'ALL' && !CT.singleShape(f.unit)) f.unit = CT.unitById(f.unit).shapes[0];
+    const units = f.drill === 'sweep' ? CT.UNITS.filter(u => u.shapes.length === 1) : CT.UNITS;
     const scr = screenDrill(f.drill), eu = f.unit;
     let h = `<h1>Open practice</h1><div class="sub">Pick any drill, position and settings. Results are logged but don't unlock levels.</div>`;
     h += `<h2>Drill</h2><div class="card" style="padding:4px 12px">${list.map(d => `<button class="step" data-act="free-set" data-k="drill" data-v="${d[0]}"><div class="dot${f.drill === d[0] ? ' m' : ''}">${f.drill === d[0] ? '✓' : ''}</div><div class="grow"><div style="font-weight:600">${d[1]}</div><div class="small">${d[3]}</div></div></button>`).join('')}</div>`;
     if (f.drill === 'find') h += `<h2>Task</h2><div class="chips">${CT.SCREEN.map(t => chip('free-task', `data-v="${t.key}"`, esc(t.title), f.task === t.key)).join('')}</div>`;
-    h += `<h2>Position</h2><div class="chips">${CT.UNITS.concat([{ id: 'ALL', name: 'Mixed' }]).map(u => chip('free-set', `data-k="unit" data-v="${u.id}"`, u.name, eu === u.id)).join('')}</div>`;
+    h += `<h2>Position</h2><div class="chips">${units.concat([{ id: 'ALL', name: 'Mixed' }]).map(u => chip('free-set', `data-k="unit" data-v="${u.id}"`, u.name, eu === u.id)).join('')}</div>`;
     h += `<div class="field"><label>Chord quality</label>${seg('free-set', 'quality', [['major', 'Major'], ['minor', 'Minor'], ['mix', 'Mix']], f.quality)}</div>`;
     if (multi) h += `<div class="field"><label>Degrees to ask for</label><div class="chips">${['R', '3', '5', '7'].map(d => chip('free-deg', `data-v="${d}"`, `<span class="dg-${d}">${(d === '3' || d === '7') && f.quality === 'minor' ? '♭' + d : d}</span>`, f.degs.indexOf(d) >= 0, d === '7' ? ' extra' : '')).join('')}</div></div>`;
     if (f.drill === 'land') {
