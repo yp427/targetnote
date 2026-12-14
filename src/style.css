@@ -201,6 +201,7 @@ select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
 .ptile b{font-size:21px;margin-top:4px}
 .pico.big{width:min(30vw,116px);height:min(30vw,116px);border-radius:28px}.pico.big svg{width:56%;height:56%}
 .ptile.wide{width:100%;margin-top:12px;flex:none}
+.pico.big svg.hico{width:80%;height:80%}
 .pico.big.wide{width:100%;padding:0 4%}.pico.big.wide svg.hstaff{width:100%;height:auto;max-height:84%}
 .hstaff .hsl{stroke:currentColor;stroke-width:1;fill:none;opacity:.55}.hstaff .hst{stroke:currentColor;stroke-width:1.2;fill:none}.hstaff .hsb{stroke:currentColor;stroke-width:1.2;fill:none;opacity:.8}
 .hstaff .hs3{font:italic 700 9px system-ui,sans-serif;text-anchor:middle}

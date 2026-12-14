@@ -99,7 +99,7 @@
     let h = `<div class="title"><h1 class="tlogo">${brandSVG()}</h1></div>`;
     const act = CT.activeStore.get();
     if (act) h += pausedCard(act);
-    const tile = k => `<button class="ptile${st.pathway === k ? ' last' : ''}" data-act="pick-path" data-v="${k}"><span class="pico big">${I(k === 'screen' ? 'phone' : 'guitar', 56)}</span><b>${PATHS[k].name}</b><span class="pdesc">${PATHS[k].short}</span></button>`;
+    const tile = k => `<button class="ptile${st.pathway === k ? ' last' : ''}" data-act="pick-path" data-v="${k}"><span class="pico big">${CT.homeIcon(k)}</span><b>${PATHS[k].name}</b><span class="pdesc">${PATHS[k].short}</span></button>`;
     h += `<div class="pickwrap"><h2 class="pickh">Pick a pathway</h2><div class="ptiles">${tile('screen')}${tile('guitar')}</div><button class="ptile wide" data-act="sg-lib"><span class="pico big wide">${CT.homeStaff()}</span><b>Lead Sheets</b><span class="pdesc">Charts of real songs to play and practise over.</span></button></div>`;
     return `<div class="landing">${h}</div>`;
   }
