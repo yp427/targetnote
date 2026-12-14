@@ -9,7 +9,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, acceptDownloads: true });
   const page = await ctx.newPage(); const errs = [];
   page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => { localStorage.clear(); sessionStorage.setItem('tn.splash', '1'); }); await page.reload(); await page.waitForTimeout(400);
+  await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ct1.stock', '1'); sessionStorage.setItem('tn.splash', '1'); }); await page.reload(); await page.waitForTimeout(400);
   const shot = n => page.screenshot({ path: '/tmp/pl/' + n + '.png' });
   const ev = (f, a) => page.evaluate(f, a);
   const tab = async v => { if (await ev(() => !!CT.songState.pl)) await page.click('.sgtop [data-act=sg-pl]'); if (await ev(v => CT.songState.tab !== v, v)) await page.click(`[data-act=sg-tab][data-v=${v}]`); };
