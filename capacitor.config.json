@@ -1,0 +1,14 @@
+{
+  "appId": "io.github.yp427.targetnote",
+  "appName": "targetnote",
+  "webDir": "native/www",
+  "server": {
+    "url": "https://yp427.github.io/targetnote/",
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "backgroundColor": "#000000",
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": true
+  }
+}

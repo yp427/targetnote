@@ -1,0 +1,63 @@
+# Builds the targetnote iOS shell as an unsigned .ipa (sign it yourself, e.g. with a sideloading app).
+# The shell loads https://yp427.github.io/targetnote/, so app updates arrive through GitHub Pages;
+# a new .ipa is only needed when the native code under ios/ changes.
+name: iOS app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, claude/project-thread-7l3nsx]
+    paths:
+      - 'ios/**'
+      - 'native/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/ios.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Capacitor
+        run: npm ci
+      - name: Sync the iOS project
+        run: npx cap sync ios
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -version
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 60
+          test -d build/Build/Products/Release-iphoneos/App.app
+      - name: Package .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry targetnote-unsigned.ipa Payload
+          ls -l targetnote-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: targetnote-unsigned-ipa
+          path: targetnote-unsigned.ipa
+      - name: Publish to the "ios-latest" release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ios-latest >/dev/null 2>&1 || gh release create ios-latest --prerelease --title "iOS app (latest build)" --notes "Unsigned .ipa of the targetnote iOS shell. Sign it with your sideloading app and install. App updates come through the website; reinstall only when this build changes."
+          gh release upload ios-latest targetnote-unsigned.ipa --clobber
+          gh release edit ios-latest --notes "Unsigned .ipa of the targetnote iOS shell, built from ${GITHUB_SHA::7} (run ${{ github.run_number }}). Sign it with your sideloading app and install. App updates come through the website; reinstall only when this build changes."

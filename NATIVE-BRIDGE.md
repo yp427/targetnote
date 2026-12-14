@@ -96,3 +96,13 @@ ipcMain.handle('tn-browse', (e, url) => new Promise(resolve => {
 ## Android WebView
 
 Add a `@JavascriptInterface` object named `targetnoteNative` with `openBrowser(String url)`. Open a second `WebView` in a dialog; in its `shouldOverrideUrlLoading`, return `true` for `irealb:`/`irealbook:` URLs, dismiss the dialog, and run `targetnoteImportLink(<json-quoted uri>)` on the app's WebView with `evaluateJavascript`.
+
+## The iOS app in this repo
+
+`ios/` is a Capacitor 9 shell (`capacitor.config.json`) that loads https://yp427.github.io/targetnote/, so every merge to main reaches the app the next time it opens. The service worker keeps the last version for offline use (`WKAppBoundDomains` in Info.plist turns service workers on in WKWebView). `native/www/offline.html` shows when the site has never loaded.
+
+`ios/App/App/CapacitorView.swift` holds the bridge above: `TNBridgeViewController` registers `targetnoteBrowse`, and `ForumBrowserViewController` is the forum sheet.
+
+`.github/workflows/ios.yml` builds an unsigned `targetnote-unsigned.ipa` on a macOS runner when native files change on main (or by hand from the Actions tab) and attaches it to the `ios-latest` release. Sign it with your own certificate and install. A new .ipa is only needed when something under `ios/`, `native/` or `capacitor.config.json` changes.
+
+Local work needs Node 24: `npm ci && npx cap sync ios`, then open `ios/App/App.xcodeproj` in Xcode.
