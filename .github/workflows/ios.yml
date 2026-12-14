@@ -49,6 +49,9 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
           zip -qry targetnote-unsigned.ipa Payload
           ls -l targetnote-unsigned.ipa
+          plutil -p Payload/App.app/Info.plist | grep -E 'Bundle(Identifier|ShortVersion|Version)|MinimumOS|AppBound|Microphone' -A3 || true
+          lipo -info Payload/App.app/App
+          ls Payload/App.app/public
       - uses: actions/upload-artifact@v4
         with:
           name: targetnote-unsigned-ipa
