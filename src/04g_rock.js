@@ -52,28 +52,29 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
   };
 
-  // Comping: standard rock rhythms with a little syncopation (the push on 2&, the anticipation on 4&).
-  // One rhythm holds for a 4-bar phrase, the 4th bar sometimes answers with a push into the next 1.
-  // Arpeggio bars come from the Arpeggios option (04i_arp.js), not from here.
+  // Comping: tasteful rock rhythms with space. Mostly one or two chords a bar that ring, a single push
+  // (on 2& or 4&) at most, and an empty bar now and then. One rhythm holds for a 4-bar phrase.
+  // Yash (2026-12-14): the first version was too busy and crowded (keys and guitar only; drums and bass stay).
   const ROCK = [
-    [{ b: 0, d: 1.4 }, { b: 1.5, d: 1.4, v: 1.05 }, { b: 3, d: 0.9 }],                       // 1, 2&, 4
-    [{ b: 0, d: 1.4 }, { b: 1.5, d: 1.9, v: 1.05 }, { b: 3.5, d: 0.45, v: 1.05, next: true }], // 1, 2& (tied), push on 4&
-    [{ b: 0, d: 1.4 }, { b: 1.5, d: 2.3, v: 1.05 }],                                         // dotted quarter, then ring
-    [{ b: 0, d: 1.85 }, { b: 2, d: 1.35 }, { b: 3.5, d: 0.45, v: 1.05, next: true }],         // halves, push on 4&
-    [{ b: 0, d: 0.9 }, { b: 1, d: 0.4, v: 0.85 }, { b: 1.5, d: 0.9, v: 1.05 }, { b: 2.5, d: 0.9 }, { b: 3.5, d: 0.45, next: true }]  // eighth drive with pushes
+    [{ b: 0, d: 3.6 }],                                                    // whole note
+    [{ b: 0, d: 1.4 }, { b: 1.5, d: 2.3, v: 1.05 }],                       // 1, then the push on 2& rings
+    [{ b: 0, d: 3.2 }, { b: 3.5, d: 0.45, v: 1.05, next: true }],          // ring, anticipate the next chord
+    [{ b: 0, d: 1.85 }, { b: 2, d: 1.75 }]                                 // halves
   ];
-  const ANSWER = [[{ b: 0, d: 2.9 }, { b: 3.5, d: 0.45, v: 1.1, next: true }], [{ b: 0, d: 1.4 }, { b: 1.5, d: 1.9, v: 1.05 }, { b: 3.5, d: 0.45, v: 1.1, next: true }]];
+  const ANSWER = [[{ b: 0, d: 1.4 }], [{ b: 0, d: 3.2 }, { b: 3.5, d: 0.45, v: 1.05, next: true }]];
   P.rockComp = function (info, off) {
     if (info.sustain) return this.comp(info, [], 0.008, 0.34, { roll: 0.02, sustainAtt: 0.05 });
     const pos = (this.barNo || 0) % 4;
     if (this.rkCell == null || pos === 0) {
       let i = this.cfg.variety === 0 ? 0 : Math.floor(Math.random() * ROCK.length);
       if (i === this.rkCell && ROCK.length > 1) i = (i + 1) % ROCK.length;
-      this.rkCell = i; this.rkAnswer = chance(0.5);
+      this.rkCell = i; this.rkAnswer = chance(0.4);
     }
+    // a bar of space now and then (never the 1 of a phrase)
+    if (pos === 2 && this.cfg.variety !== 0 && chance(0.18)) return [];
     const base = pos === 3 && this.rkAnswer ? pick(ANSWER) : ROCK[this.rkCell];
     const cell = base.map(h => Object.assign({}, h, { v: (h.v || 1) * (0.93 + Math.random() * 0.1) }));
-    return this.comp(info, [], 0.006, 0.34, { roll: 0.012, jit: 0.005, cell });
+    return this.comp(info, [], 0.006, 0.33, { roll: 0.012, jit: 0.005, cell });
   };
   if (typeof module !== 'undefined') module.exports = CT;
 })();
