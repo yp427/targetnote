@@ -319,14 +319,22 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   function packMusic(m) { return PREFIX + scramble(m.replace(/ \|/g, 'LZ').replace(/\| x/g, 'Kcl').replace(/   /g, 'XyQ')); }
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  // Community charts sometimes carry a bare % ("50% swing"), which makes decodeURIComponent throw.
+  // Escape the bare ones first; if a broken byte sequence still throws, decode each run of escapes on its own.
+  function safeDecode(s) {
+    try { return decodeURIComponent(s); } catch (e) { /* fall through */ }
+    s = s.replace(/%(?![0-9A-Fa-f]{2})/g, '%25');
+    try { return decodeURIComponent(s); } catch (e) { /* fall through */ }
+    return s.replace(/(?:%[0-9A-Fa-f]{2})+/g, run => { try { return decodeURIComponent(run); } catch (e) { return run; } });
+  }
   function decodeLink(url) {
-    let s = String(url).trim();
-    try { s = decodeURIComponent(s); } catch (e) { s = s.replace(/%20/g, ' '); }
-    const m = /^(irealb|irealbook):\/\/(.*)$/s.exec(s); if (!m) return null;
-    const scrambled = m[1] === 'irealb';
+    const s = safeDecode(String(url).trim());
+    const m = /^(irealb|irealbook):\/\/(.*)$/is.exec(s); if (!m) return null;
+    const scrambled = m[1].toLowerCase() === 'irealb';
     let parts = m[2].split('===');
     let playlist = null;
-    if (parts.length > 1) playlist = parts.pop();
+    // the segment after the last === is the playlist title when it has no = field separators
+    if (parts.length > 1 && parts[parts.length - 1].indexOf('=') < 0) playlist = parts.pop().trim();
     const songs = [];
     parts.forEach(p => {
       if (!p) return;
@@ -341,6 +349,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       }
       if (song.title && song.music) songs.push(song);
     });
+    if (!playlist && songs.length > 1) playlist = 'Imported Playlist';
     return { playlist, songs };
   }
   function composerDisplay(c) {
@@ -354,10 +363,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const tn = readTN(text); if (tn) return tn;
     // groups keep each link's playlist name with its songs, in the link's order
     const out = [], lists = [], groups = [];
-    const re = /(irealb(?:ook)?:\/\/[^"'<>\s]+)/g; let m;
     const t = String(text).replace(/&amp;/g, '&');
-    while ((m = re.exec(t))) {
-      const d = decodeLink(m[1]); if (!d || !d.songs.length) continue;
+    // a raw link on its own (as a forum browser hands it over) may hold unencoded spaces, so take all of it;
+    // anything else (an .html export, a page of text) is searched for each href-style link
+    const raw = t.trim(), one = /^irealb(?:ook)?:\/\//i.test(raw) && (raw.match(/irealb(?:ook)?:\/\//gi) || []).length === 1;
+    const links = one ? [raw] : (t.match(/irealb(?:ook)?:\/\/[^"'<>\s]+/gi) || []);
+    for (const link of links) {
+      const d = decodeLink(link); if (!d || !d.songs.length) continue;
       const songs = d.songs.map(s => normSong(s)); songs.forEach(s => out.push(s));
       const name = d.playlist && d.playlist.trim() ? d.playlist.trim() : null;
       if (name) lists.push(name);
