@@ -39,7 +39,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     micOffsetMs: 0, gate: 0.006, calibrated: false, micSens: 'normal', playRms: 0,
     unlockAll: false, wakeLock: true, openMode: false, countIn: true,
     metronomeCall: false, fretSound: true,
-    screenTime: 'off',       // 'off' (untimed, default) or seconds added to the note count for full credit: -1..4 (never under 1 s)
+    screenTime: 'off',       // 'off' (untimed, default) or seconds added to the note count for full credit: -1..9 (never under 1 s)
     shapeDiagram: 'always',  // always | after | off: the CAGED shape diagram on prompts
     theme: 'dark'            // dark | light | auto (follows the system)
   };
@@ -109,7 +109,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     logFlush();
     return JSON.stringify({
       app: 'targetnote', version: 1, exported: new Date().toISOString(),
-      settings: get('settings', {}), log: logAll(), sessions: sessions(), progress: progress(), tiers: tiers(), styleOpts: get('styleOpts', {})
+      settings: get('settings', {}), log: logAll(), sessions: sessions(), progress: progress(), tiers: tiers(), styleOpts: get('styleOpts', {}), songs: get('songs', []), playlists: get('playlists', [])
     });
   }
   function importAll(text) {
@@ -118,6 +118,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     set('settings', Object.assign({}, o.settings || {}, { v4: true, v5: true })); logReplace(o.log || []); set('sessions', o.sessions || []);
     set('progress', o.progress || {}); set('tiers', o.tiers || {});
     if (o.styleOpts && CT.setAllStyleOpts) CT.setAllStyleOpts(o.styleOpts);
+    if (Array.isArray(o.songs)) set('songs', o.songs);
+    if (Array.isArray(o.playlists)) set('playlists', o.playlists);
+    else if (Array.isArray(o.songs)) set('playlists', []);
   }
   function exportCSV() {
     const rows = logAll();

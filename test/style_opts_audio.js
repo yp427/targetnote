@@ -24,7 +24,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       for (let i=0;i<d.length;i++){ const v=d[i]; if (v!==v) nan++; peak=Math.max(peak,Math.abs(v)); sum+=v*v; }
       return { style, opts: JSON.stringify(opts), peak: +peak.toFixed(3), rms: +Math.sqrt(sum/d.length).toFixed(4), nan };
     }
-    for (const style of ['jazz','lofi','rnb','funk']) {
+    for (const style of Object.keys(CT.STYLES)) {
       for (const feel of ['four','half','double']) out.push(await render(style, {feel}));
       for (const c of CT.CYMBALS[style]) out.push(await render(style, {cymbal: c[0]}));
       out.push(await render(style, {drums:false, bass:false, comp:'keys'}));

@@ -37,7 +37,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     return { from, to: now + 1, pfrom: from - days * DAY, pto: from };
   }
   function summarize(o) {
-    const now = o.now || Date.now(), rg = range(now, o.days), log = o.log.filter(r => r.d !== 'jam');
+    const now = o.now || Date.now(), rg = range(now, o.days), log = o.log.filter(r => r.d !== 'jam' && r.d !== 'song');
     const cur = log.filter(r => r.t >= rg.from && r.t < rg.to);
     const prev = rg.pfrom == null ? [] : log.filter(r => r.t >= rg.pfrom && r.t < rg.pto);
     const sess = o.sessions.filter(s => s.ts >= rg.from && s.ts < rg.to);

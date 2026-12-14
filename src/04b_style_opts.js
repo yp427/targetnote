@@ -7,16 +7,18 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     jazz: [['auto', 'Mix'], ['ride', 'Ride'], ['brushes', 'Brushes'], ['hat24', 'Hat 2 & 4']],
     lofi: [['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']],
     rnb: [['shaker', 'Shaker'], ['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']],
-    funk: [['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']]
+    funk: [['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']],
+    bossa: [['shaker', 'Shaker'], ['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']]
   };
-  const BASE = { feel: 'four', drums: true, bass: true, comp: 'keys' };
+  const BASE = { feel: 'four', drums: true, bass: true, comp: 'keys', vDrums: 1, vBass: 1, vComp: 1 };
   const STYLE_DEFAULTS = {
     jazz: Object.assign({}, BASE, { cymbal: 'auto' }),
     lofi: Object.assign({}, BASE, { cymbal: 'hat' }),
     rnb: Object.assign({}, BASE, { cymbal: 'shaker' }),
-    funk: Object.assign({}, BASE, { cymbal: 'hat' })
+    funk: Object.assign({}, BASE, { cymbal: 'hat' }),
+    bossa: Object.assign({}, BASE, { cymbal: 'shaker', comp: 'guitar' })
   };
-  const KEYS = ['feel', 'drums', 'bass', 'comp', 'cymbal'];
+  const KEYS = ['feel', 'drums', 'bass', 'comp', 'cymbal', 'vDrums', 'vBass', 'vComp'];
   let cache = null;
   function all() {
     if (!cache) {

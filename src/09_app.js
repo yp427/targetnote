@@ -71,6 +71,9 @@
       A.mic = new CT.MicInput(A.ctx, () => A.settings);
       A.band = new CT.Band(A.ctx);
       A.fret = new CT.FretSound(A.ctx);
+      // build the shared output limiter now: a fresh compressor fades in over about 100 ms, which would
+      // swallow the first splash note if it were created on the first tap
+      CT.safeOut(A.ctx);
     }
     if (A.ctx.state !== 'running') { try { A.ctx.resume(); } catch (e) { } }
   }
@@ -99,8 +102,8 @@
     let h = `<div class="title"><h1 class="tlogo">${brandSVG()}</h1></div>`;
     const act = CT.activeStore.get();
     if (act) h += pausedCard(act);
-    const tile = k => `<button class="ptile${st.pathway === k ? ' last' : ''}" data-act="pick-path" data-v="${k}"><span class="pico big">${I(k === 'screen' ? 'phone' : 'guitar', 56)}</span><b>${PATHS[k].name}</b><span class="pdesc">${PATHS[k].short}</span></button>`;
-    h += `<div class="pickwrap"><h2 class="pickh">Pick a pathway</h2><div class="ptiles">${tile('screen')}${tile('guitar')}</div></div>`;
+    const tile = k => `<button class="ptile${st.pathway === k ? ' last' : ''}" data-act="pick-path" data-v="${k}"><span class="pico big">${CT.homeIcon(k)}</span><b>${PATHS[k].name}</b><span class="pdesc">${PATHS[k].short}</span></button>`;
+    h += `<div class="pickwrap"><h2 class="pickh">Pick a pathway</h2><div class="ptiles">${tile('screen')}${tile('guitar')}</div><button class="ptile wide" data-act="sg-lib"><span class="pico big wide">${CT.homeStaff()}</span><b>Lead Sheets</b><span class="pdesc">Charts of real songs to play and practise over.</span></button></div>`;
     return `<div class="landing">${h}</div>`;
   }
   function pausedCard(act) {
@@ -193,20 +196,28 @@
     h += `<div class="field"><label>Chord quality</label>${seg('free-set', 'quality', [['major', 'Major'], ['minor', 'Minor'], ['mix', 'Mix']], f.quality)}</div>`;
     if (multi) h += `<div class="field"><label>Degrees to ask for</label><div class="chips">${['R', '3', '5', '7'].map(d => chip('free-deg', `data-v="${d}"`, `<span class="dg-${d}">${(d === '3' || d === '7') && f.quality === 'minor' ? '♭' + d : d}</span>`, f.degs.indexOf(d) >= 0, d === '7' ? ' extra' : '')).join('')}</div></div>`;
     if (f.drill === 'land') {
-      h += `<h2>Backing track</h2><div class="field"><label>Loop</label><div class="chips">${[1, 2, 3, 4].map(r => chip('free-set', `data-k="rung" data-v="${r}"`, CT.RUNG_NAME[r], f.rung === r)).join('')}</div></div>`;
+      const songs = CT.songs ? CT.songs.all().sort((a, b) => a.title.localeCompare(b.title)) : [];
+      h += `<h2>Backing track</h2><div class="field"><label>Loop</label><div class="chips">${[1, 2, 3, 4].map(r => chip('free-set', `data-k="rung" data-v="${r}"`, CT.RUNG_NAME[r], f.rung === r)).join('')}${chip('free-set', 'data-k="rung" data-v="song"', 'Song', f.rung === 'song')}</div></div>`;
+      if (f.rung === 'song') {
+        if (!songs.some(x => x.id === f.song)) f.song = songs.length ? songs[0].id : null;
+        h += songs.length ? `<div class="field"><label>Song</label><select id="sgfree" class="sgsel">${songs.map(x => `<option value="${esc(x.id)}"${x.id === f.song ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select></div><div class="field"><label>Times through</label>${seg('free-set', 'songReps', [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×']], f.songReps || 1)}</div>`
+          : `<div class="notice">No songs yet. Add charts in Lead sheets on the title screen.</div><button class="btn block" data-act="sg-lib">Open Lead sheets</button>`;
+      }
       h += `<div class="field"><label>Targets</label>${seg('free-set', 'plan', [['fixed', 'One degree'], ['announced', 'Shown ahead'], ['live', 'Called live']], f.plan)}</div>`;
       if (f.plan === 'fixed') h += `<div class="field"><label>Degree</label><div class="chips">${['R', '3', '5'].map(d => chip('free-set', `data-k="deg" data-v="${d}"`, `<span class="dg-${d}">${d}</span>`, f.deg === d)).join('')}</div></div>`;
       h += `<div class="field"><label>Style</label><div class="chips">${Object.values(CT.STYLES).map(s => chip('set', `data-k="style" data-v="${s.id}"`, s.name, st.style === s.id)).join('')}</div></div>`;
       h += `<div class="field"><label>Band</label>${CT.styleUI.summary(st.style, freeBpm())}</div>`;
       h += `<div class="field"><label>Where to land</label>${seg('set', 'timing', [['beat', 'On beat 1'], ['anticip', 'Just before'], ['either', 'Either']], st.timing)}</div>`;
+      if (f.rung === 'song') h += `<div class="field"><label>Land on</label>${seg('free-set', 'songLand', [['bar', 'Every bar'], ['bar2', 'Every other bar']], f.songLand === 'bar2' ? 'bar2' : 'bar')}</div><div class="field"><label>Position</label>${seg('free-set', 'songFollow', [[0, 'Stay in the key'], [1, 'Move with each chord']], f.songFollow ? 1 : 0)}</div>`;
       if (f.rung === 1) h += `<div class="field"><label>Loop length</label>${seg('set', 'loopBars', [[2, '2 bars'], [4, '4 bars'], [8, '8 bars']], st.loopBars)}</div>`;
       if (f.rung === 4) h += `<div class="field"><label>Bars per chord</label>${seg('set', 'barsEach', [[1, '1 bar'], [2, '2 bars']], st.barsEach)}</div>`;
     }
-    h += `<h2>Session</h2><div class="field"><label>${f.drill === 'land' ? 'Landings' : 'Prompts'}</label>${seg('free-set', 'count', COUNTS.map(c => [c, String(c)]), f.count)}</div>`;
+    const songMode = f.drill === 'land' && f.rung === 'song';
+    if (!songMode) h += `<h2>Session</h2><div class="field"><label>${f.drill === 'land' ? 'Landings' : 'Prompts'}</label>${seg('free-set', 'count', COUNTS.map(c => [c, String(c)]), f.count)}</div>`;
     if (!scr) {
       if (!micReady()) h += `<div class="notice">${MIC_NOTE}</div>`;
     }
-    h += `<div class="sep"></div><button class="btn primary block" data-act="free-start">Start ${f.count} ${f.drill === 'land' ? 'landings' : 'prompts'}</button><div class="sep"></div>`;
+    h += `<div class="sep"></div><button class="btn primary block" data-act="free-start"${songMode && !f.song ? ' disabled' : ''}>${songMode ? 'Start song' : `Start ${f.count} ${f.drill === 'land' ? 'landings' : 'prompts'}`}</button><div class="sep"></div>`;
     return h;
   }
   function freeDefaultBpm(style) {
@@ -321,7 +332,7 @@
       ${sw('showRoots', 'Show roots as anchors', 'Roots appear on the diagram while you hunt for 3rds and 5ths')}
       <div class="field"><label>Shape diagram</label>${seg('set', 'shapeDiagram', [['always', 'Always'], ['after', 'After answer'], ['off', 'Off']], st.shapeDiagram)}</div>
       ${sw('fretSound', 'Fret sounds', 'Tapping a fret on the diagram plays its note')}${sw('countIn', 'Count-in bar before backing tracks')}${sw('metronomeCall', 'Metronome click during guitar prompts')}${sw('wakeLock', 'Keep the screen awake in sessions')}</div>`;
-    h += `${head('Screen practice', 'screen')}<div class="card"><div class="field" style="margin-top:0"><label>Timer</label>${seg('set', 'screenTime', [['off', 'Off']].concat(CT.SCREEN_TIME_OFFSETS.map(o => [o, o > 0 ? '+' + o : o < 0 ? '−' + (-o) : '0'])), st.screenTime)}</div><div class="small">${st.screenTime === 'off' ? 'Untimed. Each prompt still counts by its number of notes.' : K.timeLabel(st.screenTime) + ' per prompt for full points, where n is the notes to find. Never under 1 s. Up to 1 s over earns half.'}</div></div>`;
+    h += `${head('Screen practice', 'screen')}<div class="card"><div class="field" style="margin-top:0"><label>Timer</label>${seg('set', 'screenTime', [['off', 'Off']].concat(CT.SCREEN_TIME_OFFSETS.map(o => [o, o > 0 ? '+' + o : o < 0 ? '−' + (-o) : '0'])), st.screenTime).replace('class="seg"', 'class="seg wrap6"')}</div><div class="small">${st.screenTime === 'off' ? 'Untimed. Each prompt still counts by its number of notes.' : K.timeLabel(st.screenTime) + ' per prompt for full points, where n is the notes to find. Never under 1 s. Up to 1 s over earns half.'}</div></div>`;
     h += `${head('Mastery', 'mastery')}<div class="card">${range('accPct', 'Accuracy needed', 70, 100, 1, RANGEFMT.accPct)}${range('speedMs', 'Response time per target', 1000, 4000, 100, RANGEFMT.speedMs)}
       <div class="field"><label>Clean sessions in a row</label>${seg('set', 'sessionsNeeded', [[1, '1'], [2, '2'], [3, '3']], st.sessionsNeeded)}</div>
       <div class="field"><label>Keys per session</label>${seg('set', 'minKeys', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], st.minKeys)}</div>
@@ -387,7 +398,8 @@
   function render() {
     if (A.session) { $('#sessroot').hidden = false; $('#app').classList.add('insess'); }
     else { $('#sessroot').hidden = true; $('#app').classList.remove('insess'); }
-    if (A.result) { $('#view').innerHTML = resultHTML(); $('#tabs').hidden = true; return; }
+    document.documentElement.classList.toggle('fit', !!(A.session || A.result));
+    if (A.result) { $('#view').innerHTML = `<div class="res">${resultHTML()}</div>`; $('#view').scrollTop = 0; $('#tabs').hidden = true; fitResult(); return; }
     if (!A.pathway && !A.session) { $('#view').innerHTML = titleHTML(); $('#view').scrollTop = 0; $('#tabs').hidden = true; return; }
     $('#tabs').hidden = !!A.session;
     const body = A.tab === 'practice' ? homeHTML() : A.tab === 'free' ? freeHTML() : A.tab === 'log' ? logHTML() : settingsHTML();
@@ -546,7 +558,38 @@
       <div class="lcol"><div class="prompt">${land ? '' : chordChips}${diagram}${goal}${tbar}</div>${land && !wide ? '' : `<div class="ctl-slot">${ctl}</div>`}</div>
       <div class="rcol"><div class="boardwrap" id="boardbox">${boardHTML(v, s)}</div>${land && !wide ? `<div class="controls">${ctl}</div>` : ''}</div>${ov}</div>`;
     if (land) { A.landSig = ''; A.staffSig = ''; updateLand(); }
-    paintLevels();
+    paintLevels(); fitSession();
+  }
+  // ------------------------------------------------------------------ fit to the viewport
+  // Session and results screens never scroll. When their content is taller than the screen, the prompt block
+  // (chips, shape diagram, goal glyphs) shrinks with CSS zoom; the board takes the rest. Buttons keep their size.
+  function shrinkTo(el, need, minZ) {
+    const z = +el.style.zoom || 1, h = el.getBoundingClientRect().height;
+    if (need <= 1 || h <= 0) return false;
+    const nz = Math.max(minZ, z * (h - need - 2) / h);
+    if (nz >= z - 0.004) return false;
+    el.style.zoom = nz.toFixed(3); return true;
+  }
+  function fitSession() {
+    const root = $('.sess'), pr = root && root.querySelector('.prompt'); if (!pr) return;
+    pr.style.zoom = '';
+    const wide = getComputedStyle(root).display === 'grid', lcol = root.querySelector('.lcol'), bw = $('#boardbox');
+    for (let i = 0; i < 4; i++) {
+      let need;
+      if (wide) need = lcol.scrollHeight - lcol.clientHeight;
+      else {
+        // in portrait the fretboard keeps at least 42% of the screen and the staff card at least 17%
+        const svg = bw && bw.querySelector('svg'), card = svg && svg.classList.contains('staffcard'), fret = svg && !card && !bw.querySelector('.staffwrap');
+        const min = fret ? Math.min(root.clientHeight * 0.42, 340) : card ? Math.min(root.clientHeight * 0.17, 110) : 0;
+        need = Math.max(0, min - (bw ? bw.clientHeight : 0)) + Math.max(0, root.scrollHeight - root.clientHeight);
+      }
+      if (!shrinkTo(pr, need, 0.45)) break;
+    }
+  }
+  function fitResult() {
+    const v = $('#view'), r = v.querySelector('.res'); if (!r) return;
+    r.style.zoom = '';
+    for (let i = 0; i < 4; i++) if (!shrinkTo(r, v.scrollHeight - v.clientHeight, 0.5)) break;
   }
   function progHTML(v, s) {
     const seg = s.cfg.segments[s.segIdx]; if (!seg || !seg.count) return `<div class="budget"><i id="budget" style="width:${budgetPct(v, s)}%"></i></div>`;
@@ -797,7 +840,16 @@
       case 'free-set': A.free[d.k] = parseV(d.v); render(); break;
       case 'free-count': A.free.count = +d.v; render(); break;
       case 'free-deg': { const i = A.free.degs.indexOf(d.v); if (i >= 0) { if (A.free.degs.length > 1) A.free.degs.splice(i, 1); } else A.free.degs.push(d.v); render(); break; }
-      case 'free-start': startSession(freeCfg()); break;
+      case 'free-start': {
+        const f = A.free;
+        if (f.drill === 'land' && f.rung === 'song') {
+          if (!f.song) break;
+          CT.songUI.startFromOpen(f.song, { path: 'guitar', degs: f.plan === 'fixed' ? [f.deg] : ['R', '3', '5'], plan: f.plan === 'live' ? 'live' : 'announced', unit: f.unit, follow: !!f.songFollow, landOn: f.songLand === 'bar2' ? 'bar2' : 'bar', repeats: f.songReps || 1, style: A.settings.style, tempo: CT.styleOpts(A.settings.style).bpm || CT.songUI.songView(CT.songs.get(f.song)).tempo });
+          break;
+        }
+        startSession(freeCfg()); break;
+      }
+      case 'sg-lib': CT.songUI.open('lib'); break;
       case 'log-days': A.logDays = d.v === 'all' ? 'all' : +d.v; render(); break;
       case 'hist-redo': redoFrom(d.id, false); break;
       case 'hist-replay': redoFrom(d.id, true); break;
@@ -848,6 +900,7 @@
     setStyle: id => setS('style', id),
     defaultBpm: id => freeDefaultBpm(id),
     tempoChanged: () => { },
+    mixChanged: () => { if (A.band && A.band.master) A.band.applyMix(); },
     demoOn: () => !!A.demo,
     demo: on => { if (!!A.demo !== on) demoBand(); },
     warmGuitar: () => { ensureAudio(); CT.loadGuitar(A.ctx).catch(() => { }); }
@@ -922,7 +975,12 @@
     document.addEventListener('pointerdown', onPointer, { passive: false });
     document.addEventListener('visibilitychange', () => { if (document.hidden && A.session && A.session.status === 'running') A.session.pause(); });
     window.addEventListener('orientationchange', () => { setTimeout(() => { if (A.session) { A.lastSig = ''; A.session.emit(); } else render(); }, 200); });
-    window.addEventListener('resize', () => { if (A.session) { A.lastSig = ''; A.landSig = ''; A.boardSig = ''; A.session.emit(); } });
+    window.addEventListener('resize', () => { if (A.session) { A.lastSig = ''; A.landSig = ''; A.boardSig = ''; A.session.emit(); } else if (A.result) fitResult(); });
+    // iOS Safari ignores user-scalable=no: block pinch and spread through its gesture events, and double-tap zoom
+    // through touch-action in CSS. Pinch with two touches is also cancelled for other WebKit builds.
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+    document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    document.addEventListener('selectstart', e => { const t = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target; if (!(t && t.closest && t.closest('input,textarea,[contenteditable]'))) e.preventDefault(); });
     window.addEventListener('pagehide', () => CT.log.flush());
     render();
     // download the comping guitar samples right away so guitar is ready the moment it is picked
@@ -931,6 +989,7 @@
     else setTimeout(() => { if (CT.loadGuitar) CT.loadGuitar().catch(() => { }); }, 300);
     try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
   }
+  A.showSheet = showSheet; A.closeSheet = closeSheet;
   A.render = render; A.endSession = endSession; A.startSession = startSession; A.freeCfg = freeCfg; A.packetCfg = packetCfg; A.ensureAudio = ensureAudio; A.startScreen = startScreen; A.startGuitar = startGuitar;
   CT.app = A;
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init(); }
