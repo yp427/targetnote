@@ -203,7 +203,7 @@
       h += `<div class="field"><label>Style</label><div class="chips">${Object.values(CT.STYLES).map(s => chip('set', `data-k="style" data-v="${s.id}"`, s.name, st.style === s.id)).join('')}</div></div>`;
       h += `<div class="field"><label>Band</label>${CT.styleUI.summary(st.style, freeBpm())}</div>`;
       h += `<div class="field"><label>Where to land</label>${seg('set', 'timing', [['beat', 'On beat 1'], ['anticip', 'Just before'], ['either', 'Either']], st.timing)}</div>`;
-      if (f.rung === 'song') h += `<div class="field"><label>Land on</label>${seg('free-set', 'songLand', [['change', 'Each chord change'], ['bar', 'Every bar']], f.songLand || 'change')}</div><div class="field"><label>Position</label>${seg('free-set', 'songFollow', [[0, 'Stay in the key'], [1, 'Move with each chord']], f.songFollow ? 1 : 0)}</div>`;
+      if (f.rung === 'song') h += `<div class="field"><label>Land on</label>${seg('free-set', 'songLand', [['bar', 'Every bar'], ['bar2', 'Every other bar']], f.songLand === 'bar2' ? 'bar2' : 'bar')}</div><div class="field"><label>Position</label>${seg('free-set', 'songFollow', [[0, 'Stay in the key'], [1, 'Move with each chord']], f.songFollow ? 1 : 0)}</div>`;
       if (f.rung === 1) h += `<div class="field"><label>Loop length</label>${seg('set', 'loopBars', [[2, '2 bars'], [4, '4 bars'], [8, '8 bars']], st.loopBars)}</div>`;
       if (f.rung === 4) h += `<div class="field"><label>Bars per chord</label>${seg('set', 'barsEach', [[1, '1 bar'], [2, '2 bars']], st.barsEach)}</div>`;
     }
@@ -807,7 +807,7 @@
         const f = A.free;
         if (f.drill === 'land' && f.rung === 'song') {
           if (!f.song) break;
-          CT.songUI.startFromOpen(f.song, { path: 'guitar', degs: f.plan === 'fixed' ? [f.deg] : ['R', '3', '5'], plan: f.plan === 'live' ? 'live' : 'announced', unit: f.unit, follow: !!f.songFollow, landOn: f.songLand || 'change', repeats: f.songReps || 1, style: A.settings.style, tempo: CT.styleOpts(A.settings.style).bpm || CT.songUI.songView(CT.songs.get(f.song)).tempo });
+          CT.songUI.startFromOpen(f.song, { path: 'guitar', degs: f.plan === 'fixed' ? [f.deg] : ['R', '3', '5'], plan: f.plan === 'live' ? 'live' : 'announced', unit: f.unit, follow: !!f.songFollow, landOn: f.songLand === 'bar2' ? 'bar2' : 'bar', repeats: f.songReps || 1, style: A.settings.style, tempo: CT.styleOpts(A.settings.style).bpm || CT.songUI.songView(CT.songs.get(f.song)).tempo });
           break;
         }
         startSession(freeCfg()); break;

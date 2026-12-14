@@ -44,30 +44,30 @@ const html = fs.readFileSync(__dirname + '/fixtures/abc.html', 'utf8');
   const bl = ['F7', 'Bb7', 'F7', 'F7', 'Bb7', 'Bb7', 'F7', 'D7', 'G-7', 'C7', 'F7 D7', 'G-7 C7'];
   for (let i = 0; i < 12; i++) { await page.click(`.lbar[data-bar="${i}"]`); await page.fill('#sgchords', bl[i]); await page.click('[data-act=sg-setchords]'); }
   await page.click('[data-act=sg-edit]'); await page.waitForTimeout(100); await shot('blues');
-  // practice on the Screen pathway, tapping the right fret on each landing
+  // practice: notes fed straight to the run on each landing (as if heard by the mic)
   await page.click('[data-act=sg-back]'); await page.click('.sgrow:has-text("ABC")'); await page.click('[data-act=sg-tempo]'); await page.fill('#sgbpm', '240'); await page.dispatchEvent('#sgbpm', 'change'); await page.click('[data-act=sg-sheetx]');
-  await page.click('[data-act=sg-practice]'); await page.click('[data-act=sg-pp][data-v=screen]'); await page.waitForTimeout(100); await shot('practice-sheet');
-  await page.click('[data-act=sg-pstart]');
+  await page.click('[data-act=sg-practice]'); await page.waitForTimeout(100); await shot('practice-sheet');
+  if (await page.$('[data-act=sg-pp]')) throw new Error('screen option still there');
+  await page.click('[data-act=sg-pland][data-v=bar2]'); await page.click('[data-act=sg-pstart]');
+  const chk = await page.evaluate(() => { const r = CT.songState.run; return { n: r.lands.length, items: r.items.length, beat1: r.lands.every(l => l.b === 0 && l.k % 2 === 0), perBar: new Set(r.lands.map(l => l.k)).size === r.lands.length }; });
+  console.log('landings', JSON.stringify(chk)); if (!chk.beat1 || !chk.perBar) throw new Error('landing rule');
   await page.evaluate(async () => {
     const w = ms => new Promise(r => setTimeout(r, ms)); const t0 = Date.now(); const done = new Set();
     while (Date.now() - t0 < 150000) {
       const r = CT.songState.run; if (!r || r.status === 'done') break;
+      r.inputMode = 'mic'; r.view.notice = null;
       const now = r.env.ctx.currentTime;
-      for (const l of r.lands) { if (done.has(l) || l.state !== 'pending') continue; const t = r.tOfBeat(l.beat); if (now >= t - 0.02) { done.add(l); if (Math.random() < 0.85) { const tn = l.pl.tones.find(x => x.deg === l.deg); if (tn) r.tap(tn.s, tn.f); } } }
-      if (r.where().k === 12 && !window.__shot) { window.__shot = 1; }
+      for (const l of r.lands) { if (done.has(l) || l.state !== 'pending') continue; const t = r.tOfBeat(l.beat); if (now >= t - 0.02) { done.add(l); if (Math.random() < 0.85) { const tn = l.pl.tones.find(x => x.deg === l.deg); if (tn) { r.notes.push({ t: now, midi: tn.midi }); } } } }
       await w(10);
     }
   });
   await shot('result');
   const res = await page.evaluate(() => CT.songState.result);
-  console.log('screen result', JSON.stringify({ n: res.n, ok: res.ok, med: res.med }));
-  if (!res.n || res.ok / res.n < 0.6) throw new Error('screen practice scoring');
+  console.log('result', JSON.stringify({ n: res.n, ok: res.ok, med: res.med }));
+  if (!res.n || res.ok / res.n < 0.6) throw new Error('practice scoring');
   // guitar pathway practice screen (fake mic)
-  await page.click('[data-act=sg-resdone]'); await page.click('[data-act=sg-practice]'); await page.click('[data-act=sg-pp][data-v=guitar]'); await page.click('[data-act=sg-pstart]'); await page.waitForTimeout(4500); await shot('practice-guitar');
+  await page.click('[data-act=sg-resdone]'); await page.click('[data-act=sg-practice]'); await page.click('[data-act=sg-pland][data-v=bar]'); await page.click('[data-act=sg-pstart]'); await page.waitForTimeout(4500); await shot('practice-guitar');
   await page.click('[data-act=sg-ppause]'); await page.waitForTimeout(100); await shot('practice-paused'); await page.click('[data-act=sg-pquit]');
-  // screen practice frame
-  await page.click('[data-act=sg-practice]'); await page.click('[data-act=sg-pp][data-v=screen]'); await page.click('[data-act=sg-pstart]'); await page.waitForTimeout(4500); await shot('practice-screen');
-  await page.click('[data-act=sg-ppause]'); await page.click('[data-act=sg-pquit]');
   // Open mode with a song
   await page.click('[data-act=sg-back]'); await page.click('[data-act=sg-close]');
   await page.evaluate(() => { A.pathway = 'guitar'; A.tab = 'free'; A.free.drill = 'land'; A.free.rung = 'song'; A.render(); }); await page.waitForTimeout(100); await shot('open-song', true);

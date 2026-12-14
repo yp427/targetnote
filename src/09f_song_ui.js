@@ -159,22 +159,22 @@
   // ------------------------------------------------------------------ practice setup
   function pset() {
     const st = A.settings;
-    st.songPractice = Object.assign({ degs: ['R', '3', '5'], plan: 'announced', landOn: 'change', unit: 'CA', follow: false }, st.songPractice || {});
+    st.songPractice = Object.assign({ degs: ['R', '3', '5'], plan: 'announced', landOn: 'bar', unit: 'CA', follow: false }, st.songPractice || {});
+    if (st.songPractice.landOn !== 'bar2') st.songPractice.landOn = 'bar';
     return st.songPractice;
   }
   function practiceSheet(song, v) {
-    const p = pset(), st = A.settings, path = G.path || A.pathway || st.pathway || 'guitar';
+    const p = pset(), st = A.settings;
     const chip = (act, attrs, label, on, extra) => `<button class="chip${on ? ' on' : ''}${extra || ''}" data-act="${act}" ${attrs}>${label}</button>`;
     const seg = (act, opts, curV) => `<div class="seg">${opts.map(o => `<button class="${String(o[0]) === String(curV) ? 'on' : ''}" data-act="${act}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`;
-    let h = `<h3>Practice over ${esc(song.title)}</h3><div class="small">Land a chord tone on each chord as the song plays. ${v.tempo} bpm, ${v.reps}× through, ${esc(STYLE_NAME(v.style))}.</div>`;
-    h += `<div class="field"><label>Pathway</label><div class="seg"><button class="${path === 'screen' ? 'on' : ''}" data-act="sg-pp" data-k="path" data-v="screen">${I('phone', 16)} Screen</button><button class="${path === 'guitar' ? 'on' : ''}" data-act="sg-pp" data-k="path" data-v="guitar">${I('guitar', 16)} Guitar</button></div></div>`;
+    let h = `<h3>Practice over ${esc(song.title)}</h3><div class="small">Play the target on beat 1 as the song plays. The mic listens. ${v.tempo} bpm, ${v.reps}× through, ${esc(STYLE_NAME(v.style))}.</div>`;
     h += `<div class="field"><label>Targets</label><div class="chips">${['R', '3', '5', '7'].map(d => chip('sg-pdeg', `data-v="${d}"`, `<span class="dg-${d}">${d}</span>`, p.degs.indexOf(d) >= 0, d === '7' ? ' extra' : '')).join('')}</div></div>`;
     h += `<div class="field"><label>Targets show</label>${seg('sg-pplan', [['announced', 'Ahead'], ['live', 'Called live']], p.plan)}</div>`;
-    h += `<div class="field"><label>Land on</label>${seg('sg-pland', [['change', 'Each chord change'], ['bar', 'Every bar']], p.landOn)}</div>`;
+    h += `<div class="field"><label>Land on</label>${seg('sg-pland', [['bar', 'Every bar'], ['bar2', 'Every other bar']], p.landOn)}</div>`;
     h += `<div class="field"><label>Shape</label><div class="chips">${CT.UNITS.concat([{ id: 'ALL', name: 'Mixed' }]).map(u => chip('sg-punit', `data-v="${u.id}"`, u.name.replace(' shape', ''), p.unit === u.id)).join('')}</div></div>`;
     h += `<div class="field"><label>Position</label>${seg('sg-pfollow', [['0', 'Stay in the key'], ['1', 'Move with each chord']], p.follow ? '1' : '0')}</div>`;
     h += `<div class="field"><label>Where to land</label>${seg('sg-ptiming', [['beat', 'On the beat'], ['anticip', 'Just before'], ['either', 'Either']], st.timing)}</div>`;
-    if (path === 'guitar' && !(window.isSecureContext && navigator.mediaDevices)) h += `<div class="notice">The mic needs the app opened from its https address. Without it the band still plays, unscored.</div>`;
+    if (!(window.isSecureContext && navigator.mediaDevices)) h += `<div class="notice">The mic needs the app opened from its https address. Without it the band still plays, unscored.</div>`;
     h += `<div class="row" style="margin-top:14px"><button class="btn primary grow" data-act="sg-pstart">${I('play', 18)}Start</button><button class="btn ghost" data-act="sg-sheetx">Cancel</button></div>`;
     return h;
   }
@@ -222,8 +222,9 @@
   // ------------------------------------------------------------------ practice screen
   function startPractice(song, opts) {
     A.ensureAudio(); stopRun();
-    const v = songView(song), p = pset(), path = opts && opts.path || G.path || A.pathway || A.settings.pathway || 'guitar';
-    const o = Object.assign({ mode: 'practice', path, degs: p.degs.slice(), plan: p.plan, landOn: p.landOn, unit: p.unit, follow: !!p.follow, tempo: v.tempo, style: v.style, repeats: v.reps, transpose: v.tr, flats: v.flats }, opts || {});
+    const v = songView(song), p = pset();
+    const o = Object.assign({ mode: 'practice', path: 'guitar', degs: p.degs.slice(), plan: p.plan, landOn: p.landOn, unit: p.unit, follow: !!p.follow, tempo: v.tempo, style: v.style, repeats: v.reps, transpose: v.tr, flats: v.flats }, opts || {}, { path: 'guitar' });
+    if (o.landOn !== 'bar2') o.landOn = 'bar';
     if (!o.degs.length) o.degs = ['R'];
     const run = G.run = new CT.SongRun(song, o, env());
     if (!run.lands.length) { G.run = null; toast('No chords to land on with these targets.'); return; }
@@ -285,8 +286,7 @@
     const beatN = w.countIn ? -1 : Math.floor(w.beat);
     const it = run.items[w.k], bar = it ? run.tl.bars[it.bar] : null;
     const sec = (() => { if (!it) return ''; for (let b = it.bar; b >= 0; b--) if (run.tl.bars[b].section) return run.tl.bars[b].section; return ''; })();
-    const tap = run.view.lastTap && performance.now() - run.view.lastTap.t < 600 ? run.view.lastTap : null;
-    const sig = [w.k, w.countIn, beatN, nt && nt.beat, hidden, fb && fb.t, run.status, tap && tap.t, run.view.heard && run.view.heard.t, run.view.notice].join('|');
+    const sig = [w.k, w.countIn, beatN, nt && nt.beat, hidden, fb && fb.t, run.status, run.view.heard && run.view.heard.t, run.view.notice].join('|');
     if (sig === G.sig) return; G.sig = sig;
     const pos = $('#sgpos'); if (pos) pos.textContent = (sec ? (sec === 'i' ? 'Intro' : sec) + ' · ' : '') + 'bar ' + (w.k + 1) + '/' + run.items.length;
     const panel = $('#sgpanel');
@@ -303,19 +303,11 @@
     const board = $('#sgboard');
     if (board) {
       const l = nt || run.lands.slice().reverse().find(x => x.state === 'done');
-      const bsig = [l && l.beat, hidden, run.o.path, tap && tap.t, l && l.result && l.result.ok].join('|');
+      const bsig = [l && l.beat, hidden].join('|');
       if (l && bsig !== G.bsig) {
         G.bsig = bsig;
-        if (run.o.path === 'screen') {
-          const dots = [];
-          if (st.showRoots && l.deg !== 'R' && !hidden) l.pl.tones.filter(t => t.deg === 'R').forEach(t => dots.push({ s: t.s, f: t.f, kind: 'root' }));
-          if (l.result && l.result.ok && l.result.s != null) dots.push({ s: l.result.s, f: l.result.f, kind: 'found', deg: l.deg, label: CT.degLabel(l.deg, l.pl.q) });
-          if (tap && !(l.result && l.result.s === tap.s && l.result.f === tap.f)) { const pc = mod(CT.OPEN[tap.s] + tap.f, 12), okT = nt && nt.pcs.indexOf(pc) >= 0; dots.push(okT ? { s: tap.s, f: tap.f, kind: 'hint', deg: nt.deg, label: '•' } : { s: tap.s, f: tap.f, kind: 'wrong' }); }
-          board.innerHTML = `<div class="sgshape small">${esc(l.pl.shapeLabel)} · ${l.pl.follow ? 'moves with the chord' : 'key position'}</div>` + U.boardSVG({ pl: l.pl, orient: 'h', dots, interactive: true });
-        } else {
-          const dm = st.shapeDiagram || 'always';
-          board.innerHTML = dm === 'off' ? '' : `<div class="cagedwrap">${U.cagedDiagram(l.pl, { noVoicing: !l.pl.follow, scale: 1.6 })}</div><div class="sgshape small">${esc(l.pl.shapeLabel)} · ${l.pl.follow ? 'moves with the chord' : 'key position'}</div>`;
-        }
+        const dm = st.shapeDiagram || 'always';
+        board.innerHTML = dm === 'off' ? '' : `<div class="cagedwrap">${U.cagedDiagram(l.pl, { noVoicing: !l.pl.follow, scale: 1.6 })}</div><div class="sgshape small">${esc(l.pl.shapeLabel)} · ${l.pl.follow ? 'moves with the chord' : 'key position'}</div>`;
       }
     }
   }
@@ -323,7 +315,7 @@
     const r = G.result, run = G.lastRun; if (!r || !run) return '';
     const col = r.acc >= 0.9 ? 'var(--acc)' : 'var(--R)';
     let h = `<div class="sgtop"><div class="grow"></div><button class="xbtn" data-act="sg-resdone" aria-label="Close">${I('x', 22)}</button></div><div class="sgscroll">`;
-    h += `<div class="rhead">${K.pill(run.o.path === 'screen' ? 'phone' : 'guitar', esc(run.song.title))}</div>`;
+    h += `<div class="rhead">${K.pill('guitar', esc(run.song.title))}</div>`;
     if (r.unscored || !r.n) h += `<div class="card"><b>Not scored</b><div class="small">${run.inputMode === 'off' ? "The mic wasn't working." : 'No landings were played.'}</div></div>`;
     else {
       h += `<div class="rring">${K.ring(r.acc, 170, 14, col, 0.9, `<div class="rbig">${Math.round(r.acc * 100)}%</div><span class="rstat">${r.ok}/${r.n} LANDED</span>`)}</div>`;
@@ -463,8 +455,7 @@
       case 'sg-shareall': { const all = S.all(); const link = S.encodeLink(all, 'targetnote'); if (!download('targetnote-charts.html', shareHTML(all, link), 'text/html')) copy(link); return true; }
       case 'sg-delete': G.sheet = { type: 'delete' }; draw(); return true;
       case 'sg-dodelete': stopRun(); S.remove(G.id); G.sheet = null; G.id = null; open('lib'); return true;
-      case 'sg-practice': G.path = G.path || A.pathway || A.settings.pathway || 'guitar'; G.sheet = { type: 'practice' }; G.practiceFrom = 'chart'; draw(); return true;
-      case 'sg-pp': G.path = d.v; draw(); return true;
+      case 'sg-practice': G.sheet = { type: 'practice' }; G.practiceFrom = 'chart'; draw(); return true;
       case 'sg-pdeg': { const p = pset(), i = p.degs.indexOf(d.v); if (i >= 0) { if (p.degs.length > 1) p.degs.splice(i, 1); } else p.degs.push(d.v); CT.saveSettings(A.settings); draw(); return true; }
       case 'sg-pplan': pset().plan = d.v; CT.saveSettings(A.settings); draw(); return true;
       case 'sg-pland': pset().landOn = d.v; CT.saveSettings(A.settings); draw(); return true;
@@ -501,19 +492,10 @@
     if (t.id === 'sgfree') { A.free.song = t.value; return; }
   }
   function onKey(e) { if (e.target.id === 'sgchords' && e.key === 'Enter') { e.preventDefault(); click('sg-setchords', e.target, e); } }
-  function onPointer(e) {
-    if (G.view !== 'practice' || !G.run) return;
-    const hit = e.target.closest && e.target.closest('#songroot .hit'); if (!hit) return;
-    e.preventDefault();
-    const s = +hit.dataset.s, f = +hit.dataset.f;
-    if (A.settings.fretSound && A.fret) A.fret.play(s, f);
-    G.run.tap(s, f); drawPracticeSig();
-  }
   function init() {
     root();
     document.addEventListener('click', e => { const el = e.target.closest('#songroot [data-act]'); if (!el) return; const act = el.dataset.act; if (act.startsWith('sg-') && click(act, el, e)) { e.stopPropagation(); } }, true);
     document.addEventListener('input', onInput); document.addEventListener('change', onChange); document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onPointer, { passive: false });
     document.addEventListener('visibilitychange', () => { if (document.hidden && G.run && G.run.status === 'running') { G.run.pause(); draw(); } });
     window.addEventListener('resize', () => { if (G.view && G.view !== 'practice') draw(); else if (G.view === 'practice') { G.staffSig = ''; G.bsig = ''; draw(); } });
   }

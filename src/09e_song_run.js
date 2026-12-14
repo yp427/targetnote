@@ -1,7 +1,7 @@
 'use strict';
 // Playing a lead sheet: the band follows the song's form (repeats, endings, D.S./D.C., coda) bar by bar.
-// In practice mode every chord change (or every bar's first chord) is a landing: a chord tone to sound on
-// that beat, heard through the mic (Guitar) or tapped on the fretboard (Screen). The landing window and the
+// In practice mode beat 1 of every bar (or of every other bar) is a landing: a chord tone to sound on that
+// beat, heard through the mic. Lead sheet practice is Guitar only. The landing window and the
 // 170 ms on-time rule are the same as the loop drills.
 (function () {
   const S = CT.songs, mod = (n, m) => ((n % m) + m) % m;
@@ -17,11 +17,11 @@
     return out;
   }
   class SongRun {
-    // o: { mode: 'listen'|'practice', path: 'guitar'|'screen', degs, plan: 'announced'|'live', landOn: 'change'|'bar',
+    // o: { mode: 'listen'|'practice', path: 'guitar', degs, plan: 'announced'|'live', landOn: 'bar'|'bar2',
     //      unit, follow, tempo, style, repeats, transpose, flats, fromItem }
     constructor(song, o, env) {
       this.song = song; this.o = o; this.env = env; this.id = 'song-' + Date.now().toString(36);
-      this.status = 'idle'; this.notes = []; this.events = []; this.view = {}; this.inputMode = o.mode === 'practice' ? (o.path === 'guitar' ? 'mic' : 'tap') : 'none';
+      this.status = 'idle'; this.notes = []; this.events = []; this.view = {}; this.inputMode = o.mode === 'practice' ? 'mic' : 'none';
       this.build();
     }
     get st() { return this.env.getSettings(); }
@@ -36,19 +36,16 @@
       const keyPC = mod(ki.pc + (o.transpose || 0), 12), keyQ = ki.minor ? 'minor' : 'major';
       const keyPl = {};
       const unitsAll = CT.UNITS.map(u => u.id);
-      let prev = null, lastDeg = null, lastT = -9;
-      this.items.forEach((it, k) => it.segs.forEach(sg => {
-        const c = sg.chord, beat = this.cum[k] + sg.b;
-        const change = c && (!prev || prev.raw !== c.raw);
-        prev = c;
+      // one landing per bar, on beat 1 (Yash: more than one target a bar is too much); 'bar2' lands every other bar
+      let lastDeg = null;
+      this.items.forEach((it, k) => {
+        if (o.landOn === 'bar2' && k % 2) return;
+        const sg = it.segs[0], c = sg && sg.chord, beat = this.cum[k];
         if (!c || c.root == null) return;
-        if (o.landOn === 'bar' ? sg.b !== 0 : !change) return;
-        if (sg.d < 2 && o.landOn !== 'bar') return;          // a passing chord shorter than two beats
-        if (beat - lastT < 2) return;
         const avail = o.degs.filter(d => d === 'R' || d === '5' || (d === '3' && c.third != null) || (d === '7' && c.seventh != null));
         if (!avail.length) return;
         let deg = pick(avail); if (avail.length > 1 && deg === lastDeg && Math.random() < 0.7) deg = pick(avail.filter(d => d !== deg));
-        lastDeg = deg; lastT = beat;
+        lastDeg = deg;
         const unit = o.unit === 'ALL' ? pick(unitsAll) : o.unit, q = c.third === 3 ? 'minor' : 'major';
         let win;
         if (o.follow) win = CT.movePlacement(unit, c.root, q, { limit });
@@ -56,8 +53,8 @@
         const showDegs = ['R', '3', '5'].concat(o.degs.indexOf('7') >= 0 ? ['7'] : []);
         const tones = tonesIn(c, win.lo, win.hi, showDegs);
         const pl = { key: c.root, q, lo: win.lo, hi: win.hi, parts: win.parts, tones, unit, shapeLabel: win.shapeLabel, label: S.chordText(c), follow: !!o.follow };
-        this.lands.push({ k, b: sg.b, beat, chord: c, deg, pcs: [mod(c.root + INT(c, deg), 12)], pl, state: 'pending', name: S.chordText(c) });
-      }));
+        this.lands.push({ k, b: 0, beat, chord: c, deg, pcs: [mod(c.root + INT(c, deg), 12)], pl, state: 'pending', name: S.chordText(c) });
+      });
     }
     timeOf(k) { return this.base + (this.cum[k] - this.cum[this.k0]) * this.spb; }
     tOfBeat(beat) { return this.base + (beat - this.cum[this.k0]) * this.spb; }
@@ -116,15 +113,6 @@
       this.view.heard = { midi: n.midi, t: performance.now() };
       this.emit();
     }
-    // Screen pathway: a tap is a note at the moment it was heard (output latency taken off)
-    tap(s, f) {
-      if (this.status !== 'running') return null;
-      const ctx = this.env.ctx, lat = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
-      const n = { t: ctx.currentTime - lat, midi: CT.OPEN[s] + f, s, f };
-      this.notes.push(n); if (this.notes.length > 100) this.notes.shift();
-      this.view.lastTap = { s, f, t: performance.now() };
-      return n;
-    }
     evaluate(l) {
       const st = this.st, spb = this.spb, t = this.tOfBeat(l.beat), mode = st.timing || 'beat';
       l.state = 'done';
@@ -136,10 +124,10 @@
       if (good.length) {
         let best = null, bd = 1e9;
         good.forEach(n => [[t, 'b'], [idealA, 'a']].forEach(([ideal, an]) => { if (mode === 'beat' && an === 'a') return; if (mode === 'anticip' && an === 'b') return; const d = Math.abs(n.t - ideal); if (d < bd) { bd = d; best = { n, ideal, an }; } }));
-        l.result = { ok: true, off: Math.round((best.n.t - best.ideal) * 1000), note: CT.noteName(best.n.midi), s: best.n.s, f: best.n.f };
+        l.result = { ok: true, off: Math.round((best.n.t - best.ideal) * 1000), note: CT.noteName(best.n.midi) };
       } else {
         const w = notes[0];
-        l.result = { ok: false, note: w ? CT.noteName(w.midi) : null, s: w && w.s, f: w && w.f };
+        l.result = { ok: false, note: w ? CT.noteName(w.midi) : null };
       }
       const r = l.result;
       CT.log.add({ t: Date.now(), s: this.id, d: 'song', u: l.pl.unit, k: l.chord.root, q: l.chord.third === 3 ? 'm' : 'M', g: l.deg, i: this.inputMode, ins: st.instrument, st: this.o.style, tp: this.o.tempo, ch: l.name, song: this.song.title, c: r.ok ? 1 : 0, off: r.ok ? r.off : undefined, n: 1, e: r.ok ? 0 : 1 });
@@ -157,7 +145,7 @@
       clearInterval(this.timer); this.timer = null;
       try { this.env.band.close(); } catch (e) { }
       if (this.micOff) { this.micOff(); this.micOff = null; }
-      if (this.env.mic && this.inputMode !== 'tap' && this.inputMode !== 'none') { this.env.mic.setMinGate(0); if (this.env.mic.running) this.env.mic.stop(); }
+      if (this.env.mic && this.inputMode !== 'none') { this.env.mic.setMinGate(0); if (this.env.mic.running) this.env.mic.stop(); }
     }
     stop() { if (this.status === 'done' || this.status === 'stopped') return; this.status = 'stopped'; this.teardown(); CT.log.flush(); this.emit(); }
     finish() { if (this.status === 'done') return; this.status = 'done'; this.teardown(); CT.log.flush(); this.results = this.summary(); this.emit(); }
