@@ -49,6 +49,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (last.length >= 2 && prev === last[last.length - 2]) W[prev] = 0;
       let r = Math.random() * (W.stab + W.hold + W.mix + W.rest); kind = 'rest';
       for (const k of ['stab', 'hold', 'mix', 'rest']) { if (r < W[k]) { kind = k; break; } r -= W[k]; }
+      if (kind === 'rest' && this.isPhraseTop(info.t0)) kind = 'mix';
       last.push(kind); if (last.length > 4) last.shift();
     }
     if (kind === 'rest') { this.lastCell = 'rest'; return []; }

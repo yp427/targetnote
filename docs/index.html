@@ -2077,7 +2077,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const gf = (type, f, q, gain) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; if (gain != null) n.gain.value = gain; return n; };
       const gchain = [gf('highpass', 60, 0.5), gf('lowshelf', 180, 0.7, funkG ? 0 : 5), gf('peaking', 550, 0.8, funkG ? 0 : -7),
         gf('lowpass', GT * (0.75 + 0.4 * cfg.brightness), 0.5), gf('peaking', 1700, 1.2, funkG ? 0 : 6)];
-      this.gtrIn = c.createGain(); let gn = this.gtrIn; gchain.forEach(n => { gn.connect(n); gn = n; }); gn.connect(keysLevel);
+      this.gtrIn = c.createGain(); this.gtrIn.gain.value = funkG ? 0.63 : 1; let gn = this.gtrIn;   // funk guitar 4 dB down gchain.forEach(n => { gn.connect(n); gn = n; }); gn.connect(keysLevel);
       const gs = c.createGain(); gs.gain.value = 0.55; gn.connect(gs); gs.connect(conv);
       const dr = c.createGain(); dr.gain.value = 0.12; this.drums.connect(dr); dr.connect(conv);
       // direct hall send for the brushes, scaled with the drum level like roomIn
@@ -2116,7 +2116,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (st.vinyl && cfg.vinyl) {
         const n = c.createBufferSource(); n.buffer = this.noiseBuf; n.loop = true;
         const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2800; bp.Q.value = 0.4;
-        const g = c.createGain(); g.gain.value = 0.012; n.connect(bp); bp.connect(g); g.connect(master); n.start(); this.nodes.push(n);
+        const g = c.createGain(); g.gain.value = 0.0048; n.connect(bp); bp.connect(g); g.connect(master); n.start(); this.nodes.push(n);
       }
     }
     close() {
@@ -2188,10 +2188,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = soft ? 3800 + 4200 * v : 7000 + 9000 * v; lp.Q.value = 0.4;
       const g = c.createGain();
       if (soft) {
-        // brushes: 6 dB under the old level, a slower 6 ms attack, and the wash cut short so the
-        // stroke stays dry and close; a bigger share goes to the hall reverb, which carries the tail
+        // brushes: 6 dB under the old level, a slower 6 ms attack, and the wash shortened (halfway between
+        // the full ride-buffer tail and a 70 ms cut, per Yash); a bigger share goes to the hall reverb
         const pk = v * 0.022; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.006);
-        g.gain.setTargetAtTime(0, t + 0.07, 0.11);
+        g.gain.setTargetAtTime(0, t + 0.15, 0.5);
         if (this.hallIn) { const hs = c.createGain(); hs.gain.value = 0.3; g.connect(hs); hs.connect(this.hallIn); }
       } else g.gain.value = v * 0.04;
       s.connect(lp); lp.connect(g); g.connect(this.drums); s.start(t);
@@ -2234,7 +2234,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     tick(t, v) {
       const c = this.ctx, n = this.noiseSrc(t, 0.01), f = c.createBiquadFilter(), g = c.createGain();
-      f.type = 'highpass'; f.frequency.value = 2500; this.env(g, t, v, 0.0005, 0.006); n.connect(f); f.connect(g); g.connect(this.master);
+      f.type = 'highpass'; f.frequency.value = 2500; this.env(g, t, v * 0.4, 0.0005, 0.006); n.connect(f); f.connect(g); g.connect(this.master);   // crackle 8 dB down
     }
     click(t, accent) {
       const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = accent ? 1560 : 1040;
@@ -2242,6 +2242,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     bassNote(t, midi, dur, v, style) {
       // round bass for every style; ring = how long the note takes to fade, bright = pluck amount
+      if (this.isPhraseTop(t, 0.03)) v = Math.min(1, v * 1.12);   // the 1 of each 4-bar phrase is firm
       const P = { jazz: { ring: 0.5, bright: 1 }, lofi: { ring: 0.9, bright: 0.6 }, rnb: { ring: 1.2, bright: 0.4 }, funk: { ring: 0.3, bright: 1.3 }, bossa: { ring: 0.75, bright: 0.45 } }[style] || { ring: 0.6, bright: 1 };
       this.roundBass(t, midi, dur, v, P.ring, P.bright);
     }
@@ -2364,6 +2365,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const st = this.style, T = b => info.t0 + b * info.spb;
       if (info.countIn) { this.barNo = 0; this.feelBar = 0; this.drumBar = 0; for (let b = 0; b < 4; b++) this.click(T(b), b === 0); return; }
       const o = this.opts = this.readOpts(); this.applyMix();
+      this.markPhrase(info.t0, 4 * info.spb);
       if (st.id === 'jazz') this.jazzSetup(info);
       if (st.id === 'funk') this.funkSetup();
       this.compCell = o.comp !== 'none' ? this.compPart(info) : null;
@@ -2522,6 +2524,15 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const jit = o.jit != null ? o.jit : 0.02;
       const gtr = this.opts && this.opts.comp === 'guitar';
       let hits = cell.map(h => Object.assign({}, h));
+      // every style: the 1 of each 4-bar phrase gets a firm chord on the downbeat
+      if (!info.sustain && !info.sliceIdx && this.isPhraseTop(info.t0)) {
+        const first = hits.length ? Math.min(...hits.map(h => h.b)) : 4;
+        if (first < 0.05) hits.forEach(h => { if (h.b < 0.05) h.v = Math.max(h.v || 1, 1.1); });
+        else {
+          const funk = this.style.id === 'funk';
+          hits.unshift({ b: 0, d: funk ? 0.13 : clamp(first - 0.12, 0.2, 1.8), v: 1.1, att: funk ? 0.004 : undefined, roll: funk ? 0.002 : undefined });
+        }
+      }
       if (gtr && !info.sustain && !o.cell) {
         // guitar: most chords ring into the next one (legato), a few are cut short
         hits.forEach((h, k) => {
@@ -2578,6 +2589,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (this.motifLeft < 3 && n > 1 && chance(0.22)) return cells[(this.motif + 1 + Math.floor(Math.random() * (n - 1))) % n];
       return cells[this.motif];
     }
+    // the first bar of each 4-bar phrase (counted from the count-in) is marked so every part can land on its 1
+    markPhrase(t0, len) { const p = (this.barNo || 0) % 4; this.phraseT0 = p === 0 ? t0 : null; this.nextTopT = p === 3 ? t0 + len : null; }
+    isNextTop(t) { return this.nextTopT != null && Math.abs(t - this.nextTopT) < 0.002; }
+    isPhraseTop(t, tol) { return this.phraseT0 != null && Math.abs(t - this.phraseT0) < (tol || 0.002); }
     // slow random walk per player, so timing wanders like a person instead of jittering like noise
     drift(key, sd) {
       const x = clamp((this.drifts[key] || 0) * 0.8 + gauss() * sd, -0.012, 0.012);
@@ -2621,9 +2636,11 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         this.bassNote(at(3.5), nextR, spb * 0.45, 0.46, 'bossa');
       } else {
         // first bar of a play has no anticipation to lean on, so it gets a soft root on 1
-        if (this.bassPrev == null || this.bassPrev !== mod(ch.root, 12)) this.bassNote(at(0), R, spb * 1.3, this.bassPrev == null ? 0.66 : 0.5, 'bossa');
+        // the 1 of each 4-bar phrase always gets a firm root, and the bar before it doesn't tie over the barline
+        const top = this.isPhraseTop(T(0)), preTop = this.isNextTop(T(4));
+        if (top || this.bassPrev == null || this.bassPrev !== mod(ch.root, 12)) this.bassNote(at(0), R, spb * 1.3, top ? 0.8 : this.bassPrev == null ? 0.66 : 0.5, 'bossa');
         this.bassNote(at(1.5), chance(0.8) ? fifth : R + 12 > 50 ? R : R + 12, spb * 1.35, 0.7, 'bossa');
-        this.bassNote(at(3), nextR, spb * 1.9, 0.76, 'bossa');
+        this.bassNote(at(3), nextR, spb * (preTop ? 0.85 : 1.9), 0.76, 'bossa');
       }
       this.bassPrev = mod(nextR, 12);
     }
@@ -2639,6 +2656,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (last.length >= 1 && last[last.length - 1] === 'rest') W.rest *= 0.4;
       let r = Math.random() * (W.stab + W.hold + W.arp + W.rest), kind = 'rest';
       for (const k of ['stab', 'hold', 'arp', 'rest']) { if (r < W[k]) { kind = k; break; } r -= W[k]; }
+      if (this.isPhraseTop(info.t0) && (kind === 'rest' || kind === 'arp')) kind = W.hold > 0 ? 'hold' : 'stab';
       last.push(kind); if (last.length > 4) last.shift();
       if (kind === 'rest') return [];
       if (kind === 'arp') { this.bossaArp(info); return []; }
@@ -2710,7 +2728,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       // bass drum: no four on the floor. A barely-there feather on the top of some phrases, and now and
       // then a single accent on a swung upbeat
       const kT = b => T(b) + this.drift('kick', 0.002);
-      if (pos === 0 && chance(0.45)) this.jazzKick(kT(0), vary(0.06, 0.15));
+      if (this.isPhraseTop(T(0))) this.jazzKick(kT(0), vary(0.13, 0.1));   // marks the 1 of each 4-bar phrase
+      else if (pos === 0 && chance(0.45)) this.jazzKick(kT(0), vary(0.06, 0.15));
       if (!phraseEnd && chance(0.16)) this.jazzKick(kT(pick([1, 2]) + off), vary(0.24, 0.15));
 
       // snare: quiet chatter on the swung eighths, sometimes answering the comping
@@ -2744,7 +2763,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const prev = this.bassPrev == null ? 40 : this.bassPrev;
       const newChord = info.barIn === 0, nextNew = (info.chordBarsLeft || 1) <= 1;
       let n1 = this.bassPlanned;
-      if (n1 == null || (newChord && mod(n1, 12) !== mod(R, 12))) n1 = near(R, prev);
+      if (n1 == null || ((newChord || this.isPhraseTop(T(0))) && mod(n1, 12) !== mod(R, 12))) n1 = near(R, prev);
       const th = R + ch.third, fi = R + ch.fifth, se = R + sevOf(ch.q), two = R + 2, six = R + 9;
       const shapes = [[th, fi], [two, th], [fi, se], [se, fi], [fi, th], [th, two], [se, six]];
       const s2 = pick(shapes);
@@ -2769,7 +2788,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const near = (pc, ref) => { let m = ref - 6 + mod(pc - (ref - 6), 12); while (m < LO) m += 12; while (m > HI) m -= 12; return m; };
       const prev = this.bassPrev == null ? 40 : this.bassPrev;
       const nextNew = (info.chordBarsLeft || 1) <= 1;
-      const n1 = (info.barIn === 0 || this.bassPlanned == null) ? near(R, prev) : this.bassPlanned;
+      const n1 = (info.barIn === 0 || this.bassPlanned == null || this.isPhraseTop(T(0))) ? near(R, prev) : this.bassPlanned;
       const nextRoot = near(nx.root, n1);
       const n3 = nextNew && chance(0.5) ? pick([nextRoot - 1, nextRoot + 1, nextRoot + 7 > HI ? nextRoot - 5 : nextRoot + 7]) : near(R + ch.fifth, n1);
       const pick2 = chance(0.3), pick4 = chance(0.25);
@@ -3008,6 +3027,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const segs = info.segs, whole = beats === 4 && segs.length === 1;
     const first = segs.find(s => s.chord) || null;
     const o = this.opts = this.readOpts();
+    this.markPhrase(info.t0, beats * spb);
     if (this.style.id === 'jazz') this.jazzSetup(Object.assign({}, info, { chord: first ? first.chord : null }));
     if (this.style.id === 'funk') this.funkSetup();
     this.compCell = null;
@@ -3015,7 +3035,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     segs.forEach((s, k) => {
       if (!s.chord) return;
       const t0 = T(s.b), end = T(s.b + s.d);
-      const si = Object.assign({}, info, { t0, chord: s.chord, next: nextOf(k), barIn: 0, chordBarsLeft: Math.max(0.5, s.d / 4) });
+      const si = Object.assign({}, info, { t0, chord: s.chord, next: nextOf(k), barIn: 0, sliceIdx: k, chordBarsLeft: Math.max(0.5, s.d / 4) });
       this.gateWin = whole ? null : [t0 - 0.3 * spb, end - 0.01, spb * 0.15];
       try {
         const cell = o.comp !== 'none' ? this.compPart(si) : null;
@@ -3086,6 +3106,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (last.length >= 2 && prev === last[last.length - 2]) W[prev] = 0;
       let r = Math.random() * (W.stab + W.hold + W.mix + W.rest); kind = 'rest';
       for (const k of ['stab', 'hold', 'mix', 'rest']) { if (r < W[k]) { kind = k; break; } r -= W[k]; }
+      if (kind === 'rest' && this.isPhraseTop(info.t0)) kind = 'mix';
       last.push(kind); if (last.length > 4) last.shift();
     }
     if (kind === 'rest') { this.lastCell = 'rest'; return []; }

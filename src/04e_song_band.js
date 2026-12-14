@@ -47,6 +47,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const segs = info.segs, whole = beats === 4 && segs.length === 1;
     const first = segs.find(s => s.chord) || null;
     const o = this.opts = this.readOpts();
+    this.markPhrase(info.t0, beats * spb);
     if (this.style.id === 'jazz') this.jazzSetup(Object.assign({}, info, { chord: first ? first.chord : null }));
     if (this.style.id === 'funk') this.funkSetup();
     this.compCell = null;
@@ -54,7 +55,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     segs.forEach((s, k) => {
       if (!s.chord) return;
       const t0 = T(s.b), end = T(s.b + s.d);
-      const si = Object.assign({}, info, { t0, chord: s.chord, next: nextOf(k), barIn: 0, chordBarsLeft: Math.max(0.5, s.d / 4) });
+      const si = Object.assign({}, info, { t0, chord: s.chord, next: nextOf(k), barIn: 0, sliceIdx: k, chordBarsLeft: Math.max(0.5, s.d / 4) });
       this.gateWin = whole ? null : [t0 - 0.3 * spb, end - 0.01, spb * 0.15];
       try {
         const cell = o.comp !== 'none' ? this.compPart(si) : null;
