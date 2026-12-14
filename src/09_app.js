@@ -200,7 +200,7 @@
       h += `<h2>Backing track</h2><div class="field"><label>Loop</label><div class="chips">${[1, 2, 3, 4].map(r => chip('free-set', `data-k="rung" data-v="${r}"`, CT.RUNG_NAME[r], f.rung === r)).join('')}${chip('free-set', 'data-k="rung" data-v="song"', 'Song', f.rung === 'song')}</div></div>`;
       if (f.rung === 'song') {
         if (!songs.some(x => x.id === f.song)) f.song = songs.length ? songs[0].id : null;
-        h += songs.length ? `<div class="field"><label>Song</label>${CT.songPick.field(f.song)}</div><div class="field"><label>Times through</label>${seg('free-set', 'songReps', [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×']], f.songReps || 1)}</div>`
+        h += songs.length ? `<div class="field"><label>Song</label>${CT.songPick.field(f.song)}</div><div class="field"><label>Times through</label>${CT.reps.html('free', f.songReps || CT.reps.DEF, !!f.songLoop, true)}</div>`
           : `<div class="notice">No songs yet. Add charts in Lead sheets on the title screen.</div><button class="btn block" data-act="sg-lib">Open Lead sheets</button>`;
       }
       h += `<div class="field"><label>Targets</label>${seg('free-set', 'plan', [['fixed', 'One degree'], ['announced', 'Shown ahead'], ['live', 'Called live']], f.plan)}</div>`;
@@ -465,7 +465,7 @@
     if (snap.countInT != null && s.land.curLoop && s.land.curLoop.idx === 0 && snap.now < snap.countInT + 2 * BL) { bars.push({ t: snap.countInT, countIn: true, slashes: sl }); t0 = snap.countInT; end = snap.countInT + BL; }
     snap.loops.forEach(loop => {
       if (loop.viewBase == null) return;
-      loop.chords.forEach(c => { for (let k = 0; k < c.bars; k++) { const t = loop.viewBase + (c.startBar + k) * BL; bars.push({ t, sym: k === 0 ? c.name : '', slashes: sl }); t0 = Math.min(t0, t); end = Math.max(end, t + BL); } });
+      loop.chords.forEach(c => { for (let k = 0; k < c.bars; k++) { const t = snap.barT(loop, c.startBar + k); bars.push({ t, sym: k === 0 ? c.name : '', slashes: sl }); t0 = Math.min(t0, t); end = Math.max(end, t + BL); } });
     });
     if (!bars.length) return null;
     const offFrac = 0.5 + (snap.swing || 0) / 6, early = st.timing === 'anticip' ? spb * (1 - offFrac) : 0;
@@ -841,13 +841,16 @@
       case 'resume-active': { const sv = CT.activeStore.get(); if (sv) { if (!A.pathway) { const sp = sv.cfg.segments[0].spec || CT.stepDef(sv.cfg.segments[0].stepKey) || {}; A.pathway = sp.mode === 'screen' ? 'screen' : 'guitar'; } startSession(null, sv); } break; }
       case 'drop-active': CT.activeStore.set(null); render(); break;
       case 'free-set': A.free[d.k] = parseV(d.v); render(); break;
+      case 'free-reps-step': A.free.songReps = CT.reps.clamp((A.free.songReps || CT.reps.DEF) + +d.v); render(); break;
+      case 'free-reps-reset': A.free.songReps = CT.reps.DEF; A.free.songLoop = false; render(); break;
+      case 'free-loop': A.free.songLoop = !A.free.songLoop; render(); break;
       case 'free-count': A.free.count = +d.v; render(); break;
       case 'free-deg': { const i = A.free.degs.indexOf(d.v); if (i >= 0) { if (A.free.degs.length > 1) A.free.degs.splice(i, 1); } else A.free.degs.push(d.v); render(); break; }
       case 'free-start': {
         const f = A.free;
         if (f.drill === 'land' && f.rung === 'song') {
           if (!f.song) break;
-          CT.songUI.startFromOpen(f.song, { path: 'guitar', degs: f.plan === 'fixed' ? [f.deg] : ['R', '3', '5'], plan: f.plan === 'live' ? 'live' : 'announced', unit: f.unit, follow: !!f.songFollow, landOn: f.songLand === 'bar2' ? 'bar2' : 'bar', repeats: f.songReps || 1, style: A.settings.style, tempo: CT.styleOpts(A.settings.style).bpm || CT.songUI.songView(CT.songs.get(f.song)).tempo });
+          CT.songUI.startFromOpen(f.song, { path: 'guitar', degs: f.plan === 'fixed' ? [f.deg] : ['R', '3', '5'], plan: f.plan === 'live' ? 'live' : 'announced', unit: f.unit, follow: !!f.songFollow, landOn: f.songLand === 'bar2' ? 'bar2' : 'bar', repeats: f.songReps || CT.reps.DEF, loop: !!f.songLoop, style: A.settings.style, tempo: CT.styleOpts(A.settings.style).bpm || CT.songUI.songView(CT.songs.get(f.song)).tempo });
           break;
         }
         startSession(freeCfg()); break;
@@ -902,7 +905,8 @@
     redraw: () => { renderSheet(); if (!A.session) render(); },
     setStyle: id => setS('style', id),
     defaultBpm: id => freeDefaultBpm(id),
-    tempoChanged: () => { },
+    tempoChanged: () => { const s = A.session; if (s && s.land && s.cfg.kind === 'free') s.landSetTempo(freeBpm()); },
+    meterChanged: () => { if (CT.songUI && CT.songUI.liveUpdate) CT.songUI.liveUpdate(); },
     mixChanged: () => { if (A.band && A.band.master) A.band.applyMix(); },
     demoOn: () => !!A.demo,
     demo: on => { if (!!A.demo !== on) demoBand(); },
@@ -911,9 +915,8 @@
   function openStyleOpts() {
     const s = A.session;
     if (s) {
-      // the band picks up the changes when the session resumes; the paused screen stays underneath
-      if (s.status === 'running') s.pause();
-      showSheet({ type: 'style', where: 'session', style: s.cfg.style });
+      // the band keeps playing and picks up each change from the next bar
+      showSheet({ type: 'style', where: 'session', style: s.cfg.style, liveTempo: s.cfg.kind === 'free' && !!s.land });
     } else showSheet({ type: 'style', where: A.tab === 'free' && A.free.drill === 'land' ? 'free' : 'settings', style: A.settings.style });
   }
   function closeSheet() {

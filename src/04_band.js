@@ -899,7 +899,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     // arp: a broken chord that rings over itself. rest: nothing. Plenty of rests leave room for the player.
     bossaComp(info) {
       if (info.sustain) return this.comp(info, [], 0.006, 0.34, { roll: 0.02, sustainAtt: 0.04 });
-      const W = this.cfg.variety === 0 ? { stab: 3, hold: 3, arp: 3, rest: 3 } : { stab: 3, hold: 2.5, arp: 2.5, rest: 3 };
+      // arpeggio bars now come from the Arpeggios option (04i_arp.js); bossa defaults to Mix
+      const W = this.cfg.variety === 0 ? { stab: 3, hold: 3, arp: 0, rest: 3 } : { stab: 3, hold: 2.5, arp: 0, rest: 3 };
       const last = this.bLast;
       if (last.length >= 1 && last[last.length - 1] !== 'rest') W[last[last.length - 1]] *= 0.35;
       if (last.length >= 2 && last[last.length - 1] === last[last.length - 2]) W[last[last.length - 1]] = 0;

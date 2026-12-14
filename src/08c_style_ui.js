@@ -34,18 +34,24 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const id = sh.style, S = CT.STYLES[id], o = CT.styleOpts(id), playing = api.demoOn();
     let h = `<div class="sheet so"><div class="so-head"><h3>${S.name}</h3><button class="iconbtn${playing ? ' on' : ''}" data-act="so-play" aria-label="${playing ? 'Stop preview' : 'Preview'}">${IC[playing ? 'stop' : 'play']}</button><button class="iconbtn" data-act="close-sheet" aria-label="Close">${IC.close}</button></div>`;
     if (sh.where !== 'session') h += `<div class="so-styles">${Object.values(CT.STYLES).map(s => `<button class="so-st${s.id === id ? ' on' : ''}" data-act="so-style" data-v="${s.id}">${s.name}${CT.styleOptsChanged(s.id) || CT.styleOpts(s.id).bpm != null ? '<i></i>' : ''}</button>`).join('')}</div>`;
-    if (sh.where === 'free') {
+    if (sh.where === 'free' || sh.liveTempo) {
       const def = api.defaultBpm(id), bpm = o.bpm || def, lo = Math.max(30, def - 100), hi = def + 100;
       h += `<div class="so-lab">Tempo</div><div class="so-tempo"><button class="iconbtn" data-act="so-bpm-step" data-v="-1" aria-label="Slower">−</button><input class="so-bpm" type="number" inputmode="numeric" data-act="so-bpm-box" min="30" max="320" value="${bpm}" aria-label="Tempo in bpm"><span class="small">bpm</span><button class="iconbtn" data-act="so-bpm-step" data-v="1" aria-label="Faster">+</button>
         <button class="so-reset${o.bpm != null && o.bpm !== def ? '' : ' hide'}" data-act="so-bpm-reset" aria-label="Back to ${def} bpm">${IC.reset}<span>${def}</span></button></div>
         <input type="range" data-act="so-bpm" min="${lo}" max="${hi}" step="1" value="${Math.min(hi, Math.max(lo, bpm))}">`;
     }
     h += `<div class="so-lab">Feel</div><div class="so-tiles c3">${FEELS.map(f => tile('so-set', `data-k="feel" data-v="${f[0]}"`, f[0], f[1], o.feel === f[0])).join('')}</div>`;
-    // shuffle: a switch, plus a button that opens the amount slider
-    const M = CT.meterFor(null), eighthM = M.unit === 8 && CT.meterSetting() !== 'auto';
-    h += `<div class="switch so-shuf" data-act="so-shuf"><div><div>Shuffle</div><div class="small">${eighthM ? 'Not used in ' + M.id : o.shuffle ? Math.round(o.shufAmt * 100) + '%' : 'Straight eighths'}</div></div>
-      <button class="iconbtn so-shufbtn${sh.shufOpen ? ' on' : ''}" data-act="so-shuf-open" aria-label="Shuffle amount" aria-expanded="${sh.shufOpen ? 'true' : 'false'}">${IC.gear}</button><div class="tg${o.shuffle ? ' on' : ''}"></div></div>`;
-    if (sh.shufOpen) h += `<label class="so-vol so-shufamt"><span>Light</span><input type="range" data-act="so-shuf-amt" min="0.05" max="1" step="0.05" value="${o.shufAmt}" aria-label="Shuffle amount"><b>Heavy</b></label>`;
+    // shuffle: a switch; when it is on, the amount slider shows under it. Meters in eighths have no
+    // shuffle, so there the switch shows off and can't be turned on.
+    const M = CT.meterFor(null), noShuf = M.unit === 8 && CT.meterSetting() !== 'auto', shufOn = o.shuffle && !noShuf;
+    h += `<div class="switch so-shuf${noShuf ? ' dis' : ''}" data-act="${noShuf ? 'so-noop' : 'so-shuf'}" aria-disabled="${noShuf}"><div>Shuffle</div><div class="tg${shufOn ? ' on' : ''}"></div></div>`;
+    if (shufOn) h += `<label class="so-vol so-shufamt"><span>Light</span><input type="range" data-act="so-shuf-amt" min="0.05" max="1" step="0.05" value="${o.shufAmt}" aria-label="Shuffle amount"><b>Heavy</b></label>`;
+    // arpeggios: same pattern, a switch and then a slider with four stops
+    if (CT.ARP_STYLES.indexOf(id) >= 0) {
+      const ai = Math.max(0, CT.ARPS.indexOf(o.arp));
+      h += `<div class="switch so-shuf" data-act="so-arp"><div>Arpeggios</div><div class="tg${ai ? ' on' : ''}"></div></div>`;
+      if (ai) h += `<div class="so-arpamt"><input type="range" data-act="so-arp-amt" min="0" max="3" step="1" value="${ai}" aria-label="Arpeggios"><div class="so-stops">${['Off', 'Some', 'Lots', 'Mix'].map((l, k) => `<span class="${k === ai ? 'on' : ''}">${l}</span>`).join('')}</div></div>`;
+    }
     h += `<div class="so-lab">Band</div><div class="so-tiles c3">${tile('so-tog', 'data-k="drums"', 'drums', 'Drums', o.drums, o.drums ? '' : ' x')}${tile('so-tog', 'data-k="bass"', 'bass', 'Bass', o.bass, o.bass ? '' : ' x')}<div></div></div>`;
     h += `<div class="so-lab">Comping</div><div class="so-tiles c3">${COMPS.map(c => tile('so-set', `data-k="comp" data-v="${c[0]}"`, c[0] === 'none' ? 'off' : c[0], c[1], o.comp === c[0])).join('')}</div>`;
     const cy = CT.CYMBALS[id];
@@ -56,7 +62,6 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const ms = CT.meterSetting();
     h += `<div class="so-lab so-labrow"><span>Time signature</span><button class="so-reset${ms === 'auto' ? ' hide' : ''}" data-act="so-meter" data-v="auto" aria-label="Back to Auto">${IC.reset}<span>Auto</span></button></div>
       <div class="so-meters">${['auto'].concat(CT.METER_IDS).map(m => `<button class="so-st${ms === m ? ' on' : ''}" data-act="so-meter" data-v="${m}">${m === 'auto' ? 'Auto' : m}</button>`).join('')}</div>`;
-    if (sh.where === 'session' && sh.meter0 != null && sh.meter0 !== ms) h += `<div class="small so-note">The new time signature starts next time you press play.</div>`;
     const ci = !window.A || !A.settings || A.settings.countIn !== false;
     h += `<div class="switch so-countin" data-act="so-countin"><div><div>Count-in</div><div class="small">A bar of clicks before the band starts</div></div><div class="tg${ci ? ' on' : ''}"></div></div>`;
     h += `<button class="btn block ghost so-restore" data-act="so-restore" ${CT.styleOptsChanged(id) ? '' : 'disabled'}>${IC.reset}Restore ${S.name} defaults</button></div>`;
@@ -75,10 +80,15 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     else if (act === 'so-bpm-step') return setBpm((CT.styleOpts(id).bpm || api.defaultBpm(id)) + Number(d.v), api, true);
     else if (act === 'so-play') api.demo(!api.demoOn());
     else if (act === 'so-shuf') CT.setStyleOpt(id, 'shuffle', !CT.styleOpts(id).shuffle);
-    else if (act === 'so-shuf-open') sh.shufOpen = !sh.shufOpen;
+    else if (act === 'so-noop') return true;
+    else if (act === 'so-arp') {
+      const cur = CT.styleOpts(id).arp, def = CT.STYLE_DEFAULTS[id].arp;
+      CT.setStyleOpt(id, 'arp', cur && cur !== 'off' ? 'off' : (def && def !== 'off' ? def : 'some'));
+    }
     else if (act === 'so-meter') {
       if (sh.meter0 == null) sh.meter0 = CT.meterSetting();
       A.settings.meter = d.v; CT.saveSettings(A.settings);
+      if (api.meterChanged) api.meterChanged();
     }
     else if (act === 'so-countin') { A.settings.countIn = A.settings.countIn === false; CT.saveSettings(A.settings); }
     else return false;
@@ -111,6 +121,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const rs = document.querySelector('[data-act="so-restore"]'); if (rs) rs.disabled = !CT.styleOptsChanged(sh.style);
       return true;
     }
+    if (el.dataset.act === 'so-arp-amt') {
+      const sh = api.sheet(); if (!sh) return true;
+      const k = Math.round(parseFloat(el.value)); CT.setStyleOpt(sh.style, 'arp', CT.ARPS[k]);
+      el.parentNode.querySelectorAll('.so-stops span').forEach((x, i) => x.classList.toggle('on', i === k));
+      const rs = document.querySelector('[data-act="so-restore"]'); if (rs) rs.disabled = !CT.styleOptsChanged(sh.style);
+      return true;
+    }
     if (el.dataset.act === 'so-vol') {
       const sh = api.sheet(); if (!sh) return true;
       const v = Math.round(parseFloat(el.value) * 20) / 20;
@@ -124,6 +141,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   function change(el, api) {
     if (el.dataset.act === 'so-bpm-box') return setBpm(parseFloat(el.value), api, true);
+    // the arpeggio slider let go on Off: the switch goes off and the slider hides
+    if (el.dataset.act === 'so-arp-amt') { if (Math.round(parseFloat(el.value)) === 0) api.redraw(); return true; }
     return false;
   }
   // compact summary for the Free page: icons for the current setup, tap to open the pop-up

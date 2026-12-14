@@ -20,10 +20,14 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     lofi: Object.assign({}, BASE, { cymbal: 'hat', shufAmt: 0.45 }),
     rnb: Object.assign({}, BASE, { cymbal: 'shaker' }),
     funk: Object.assign({}, BASE, { cymbal: 'hat' }),
-    bossa: Object.assign({}, BASE, { cymbal: 'shaker', comp: 'guitar' }),
+    bossa: Object.assign({}, BASE, { cymbal: 'shaker', comp: 'guitar', arp: 'mix' }),
     rock: Object.assign({}, BASE, { cymbal: 'hat' })
   };
-  const KEYS = ['feel', 'drums', 'bass', 'comp', 'cymbal', 'vDrums', 'vBass', 'vComp', 'shuffle', 'shufAmt'];
+  // arpeggios (rock, lo-fi, R&B, bossa): off | some | lots | mix. Mix = full arpeggio bars plus bars that
+  // start with a chord and break it up after. Bossa is on Mix by default (Yash, 2026-12-14).
+  const ARP_STYLES = ['rock', 'lofi', 'bossa', 'rnb'], ARPS = ['off', 'some', 'lots', 'mix'];
+  ARP_STYLES.forEach(id => { if (!STYLE_DEFAULTS[id].arp) STYLE_DEFAULTS[id].arp = 'off'; });
+  const KEYS = ['arp', 'feel', 'drums', 'bass', 'comp', 'cymbal', 'vDrums', 'vBass', 'vComp', 'shuffle', 'shufAmt'];
   let cache = null;
   function all() {
     if (!cache) {
@@ -61,6 +65,6 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function swingFor(id) { const o = styleOpts(id); return o.shuffle ? Math.max(0, Math.min(1, +o.shufAmt || 0)) : 0; }
   function setAllStyleOpts(v) { cache = v && typeof v === 'object' ? v : {}; CT.store.set('styleOpts', cache); }
 
-  Object.assign(CT, { CYMBALS, STYLE_DEFAULTS, styleOpts, setStyleOpt, resetStyleOpts, resetStyleTempo, styleOptsChanged, swingFor, allStyleOpts: () => all(), setAllStyleOpts });
+  Object.assign(CT, { CYMBALS, STYLE_DEFAULTS, styleOpts, setStyleOpt, resetStyleOpts, resetStyleTempo, styleOptsChanged, swingFor, ARP_STYLES, ARPS, allStyleOpts: () => all(), setAllStyleOpts });
   if (typeof module !== 'undefined') module.exports = CT;
 })();

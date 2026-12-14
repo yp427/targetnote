@@ -27,6 +27,7 @@ Design rules and history: HANDOFF.md (read only when the task touches pathway or
 | 04d_fretsound.js | fret tap sounds in Screen drills | fret_sound |
 | 04g_rock.js | Rock Dreams style: drums, bass, comping | meter |
 | 04h_meter.js | playback time signatures (METERS, meterFor, remapSegs, `meterBar` groove for non-4/4) | meter |
+| 04i_arp.js | Arpeggios option (rock, lo-fi, R&B, bossa): Off/Some/Lots/Mix | meter |
 | 05_program.js | pathway steps, `how` text, mastery rules | packet, order |
 | 06_session.js | Session class: prompts, taps, play/sweep, Screen timing, finish | drills, screen, screen_timing, screen_variety |
 | 06b_land.js | Session landing methods (`land*`, `buildLoopFor`) | land, land_ls, guided_land |
@@ -35,6 +36,8 @@ Design rules and history: HANDOFF.md (read only when the task touches pathway or
 | 08b_ui_kit.js | icons, glyphs, rings, steppers, coach cards | ui_smoke |
 | 08c_style_ui.js | band options pop-up | style_opts |
 | 09_app.js | app state `A`, all screens, click routing, calibration, splash, init | ui_smoke, lifecycle, nav_bpm, splash, staff |
+| 08f_reps.js | times-through picker (1 to 10, default 3, Loop) | songs, live |
+| 09e_song_run.js | SongRun: song playback, `update()` live changes, Loop | songs, live |
 | 09h_song_pick.js | Open mode song search picker (title/composer, playlist chips, recent, capped rows) | song_pick |
 | style.css | all CSS; colours only through theme variables | |
 | template.html | page shell; build.py fills BRAND, SPLASH, CSS, JS | |

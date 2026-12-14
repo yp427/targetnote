@@ -105,8 +105,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (L.ending && !L.events.some(e => e.state === 'pending') && now > L.endAt) { this.landFinishSegment(); }
     },
     landScheduleBar() {
-      const L = this.land, st = this.settings, ctx = this.env.ctx, band = this.env.band, spb = L.spb;
-      const t0 = L.nextBarT;
+      const L = this.land, st = this.settings, ctx = this.env.ctx, band = this.env.band;
+      // band options apply from the next bar while it plays: time signature, tempo (Open mode), shuffle
+      L.meter = CT.meterFor(null); L.barLen = L.meter.beats * L.spb;
+      const spb = L.spb, t0 = L.nextBarT;
       if (L.countIn) {
         band.loopBar({ t0, spb, chord: L.curLoop.chords[0], countIn: true, meter: L.meter });
         L.countInT = t0; L.bars.push({ t0, countIn: true, loopIdx: L.loopIdx, barInLoop: -1 });
@@ -114,6 +116,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       }
       const loop = L.curLoop, b = L.loopBarIdx;
       L.swing = CT.swingFor(this.cfg.style);   // the shuffle option is heard from the next bar
+      (loop.barT = loop.barT || [])[b] = t0;
       if (b === 0) { loop.startT = t0; if (!L.nextLoop && L.loopIdx + 1 < L.loopsBudget) L.nextLoop = this.buildLoopFor(L.loopIdx + 1); }
       // find chord for this bar
       let ci = 0; for (let i = 0; i < loop.chords.length; i++) if (b >= loop.chords[i].startBar) ci = i;
@@ -151,6 +154,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         else this.persistSoft();
       }
     },
+    // Open mode tempo from the band pop-up, heard from the next bar
+    landSetTempo(bpm) {
+      const L = this.land; if (!L || !(bpm > 0)) return;
+      L.tempo = bpm; L.spb = 60 / bpm; L.barLen = L.meter.beats * L.spb; this.cfg.tempo = bpm;
+      if (this.view.land) this.view.land.tempo = bpm;
+    },
     landCurrentBar(now) {
       const L = this.land; let cur = null;
       for (const b of L.bars) if (now >= b.t0) cur = b;
@@ -161,15 +170,22 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const now = ctx.currentTime, cur = this.landCurrentBar(now), spb = L.spb;
       const beat = cur ? clamp((now - cur.t0) / spb, 0, L.meter.beats - 0.001) : null;
       const loops = [L.prevLoop, L.curLoop, L.nextLoop].filter(Boolean), targets = [];
+      // when each bar starts: as scheduled, or counted on from the last scheduled bar at the current length
+      const barT = (loop, bar) => {
+        const T = loop.barT || [];
+        if (T[bar] != null) return T[bar];
+        for (let j = Math.min(bar, T.length) - 1; j >= 0; j--) if (T[j] != null) return T[j] + (bar - j) * L.barLen;
+        return loop.viewBase == null ? null : loop.viewBase + bar * L.barLen;
+      };
       let prevEnd = null;
       loops.forEach(loop => {
         let base = loop.startT;
         if (base == null) base = prevEnd != null ? prevEnd : (loop === L.curLoop && L.countInT != null ? L.countInT + L.barLen : null);
-        prevEnd = base == null ? null : base + loop.bars * L.barLen;
         loop.viewBase = base;
+        prevEnd = base == null ? null : barT(loop, loop.bars);
         if (base == null) return;
         loop.landings.forEach(l => {
-          const t = base + l.bar * L.barLen, ev = L.events.find(e => e.loopIdx === loop.idx && e.bar === l.bar);
+          const t = barT(loop, l.bar), ev = L.events.find(e => e.loopIdx === loop.idx && e.bar === l.bar);
           targets.push({ loopIdx: loop.idx, bar: l.bar, t, deg: l.deg, chord: loop.chords[l.chordIdx], ev, hidden: L.spec.plan === 'live' && now < t - 2 * spb });
         });
       });
@@ -177,7 +193,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const nextTarget = targets.find(t => t.t > now - spb * 0.8) || null;
       let loop = L.curLoop;
       if (cur && !cur.countIn) loop = loops.find(l => l.idx === cur.loopIdx) || L.curLoop;
-      return { now, cur, beat, spb, meter: L.meter, barLen: L.barLen, tempo: L.tempo, loop, loops, countInT: L.countInT, swing: L.swing, targets, nextTarget, countIn: !!(cur && cur.countIn), ask: L.ask, jam: L.jam, plan: L.spec.plan, rung: L.rung, loopIdx: L.loopIdx, loopsTotal: L.loopsBudget };
+      return { now, cur, beat, spb, barT, meter: L.meter, barLen: L.barLen, tempo: L.tempo, loop, loops, countInT: L.countInT, swing: L.swing, targets, nextTarget, countIn: !!(cur && cur.countIn), ask: L.ask, jam: L.jam, plan: L.spec.plan, rung: L.rung, loopIdx: L.loopIdx, loopsTotal: L.loopsBudget };
     },
     landEvaluate(ev) {
       const L = this.land, spb = ev.spb;

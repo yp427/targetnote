@@ -52,43 +52,28 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
   };
 
-  // Comping: one gesture a bar. hold = one chord left to ring, halves = 1 and 3, pulse = soft quarters,
-  // arp = a broken chord in eighths that rings over itself. Never the same gesture three bars running.
+  // Comping: standard rock rhythms with a little syncopation (the push on 2&, the anticipation on 4&).
+  // One rhythm holds for a 4-bar phrase, the 4th bar sometimes answers with a push into the next 1.
+  // Arpeggio bars come from the Arpeggios option (04i_arp.js), not from here.
+  const ROCK = [
+    [{ b: 0, d: 1.4 }, { b: 1.5, d: 1.4, v: 1.05 }, { b: 3, d: 0.9 }],                       // 1, 2&, 4
+    [{ b: 0, d: 1.4 }, { b: 1.5, d: 1.9, v: 1.05 }, { b: 3.5, d: 0.45, v: 1.05, next: true }], // 1, 2& (tied), push on 4&
+    [{ b: 0, d: 1.4 }, { b: 1.5, d: 2.3, v: 1.05 }],                                         // dotted quarter, then ring
+    [{ b: 0, d: 1.85 }, { b: 2, d: 1.35 }, { b: 3.5, d: 0.45, v: 1.05, next: true }],         // halves, push on 4&
+    [{ b: 0, d: 0.9 }, { b: 1, d: 0.4, v: 0.85 }, { b: 1.5, d: 0.9, v: 1.05 }, { b: 2.5, d: 0.9 }, { b: 3.5, d: 0.45, next: true }]  // eighth drive with pushes
+  ];
+  const ANSWER = [[{ b: 0, d: 2.9 }, { b: 3.5, d: 0.45, v: 1.1, next: true }], [{ b: 0, d: 1.4 }, { b: 1.5, d: 1.9, v: 1.05 }, { b: 3.5, d: 0.45, v: 1.1, next: true }]];
   P.rockComp = function (info, off) {
     if (info.sustain) return this.comp(info, [], 0.008, 0.34, { roll: 0.02, sustainAtt: 0.05 });
-    const gtr = this.opts && this.opts.comp === 'guitar';
-    const W = gtr ? { hold: 2, halves: 3, pulse: 1, arp: 3 } : { hold: 4, halves: 3, pulse: 2, arp: 1.5 };
-    const last = this.rkLast || (this.rkLast = []);
-    if (last.length >= 2 && last[last.length - 1] === last[last.length - 2]) W[last[last.length - 1]] = 0;
-    let r = Math.random() * (W.hold + W.halves + W.pulse + W.arp), kind = 'hold';
-    for (const k of ['hold', 'halves', 'pulse', 'arp']) { if (r < W[k]) { kind = k; break; } r -= W[k]; }
-    if (this.cfg.variety === 0) kind = ['hold', 'halves', 'hold', 'arp'][(this.barNo || 0) % 4];
-    if (kind === 'arp' && this.isPhraseTop(info.t0)) kind = 'hold';
-    last.push(kind); if (last.length > 4) last.shift();
-    if (kind === 'arp') { this.rockArp(info, off); return []; }
-    const CELLS = {
-      hold: [[{ b: 0, d: 3.8, att: 0.04 }], [{ b: 0, d: 2.9, att: 0.03 }, { b: 3, d: 0.9 }]],
-      halves: [[{ b: 0, d: 1.85 }, { b: 2, d: 1.85 }]],
-      pulse: [[{ b: 0, d: 0.7 }, { b: 1, d: 0.6, v: 0.85 }, { b: 2, d: 0.7 }, { b: 3, d: 0.6, v: 0.85 }]]
-    };
-    const cell = pick(CELLS[kind]).map(h => Object.assign({}, h, { v: (h.v || 1) * (0.92 + Math.random() * 0.12) }));
-    return this.comp(info, [], 0.006, 0.34, { roll: 0.016, jit: 0.006, cell });
-  };
-  P.rockArp = function (info, off) {
-    const spb = info.spb, ch = info.chord, gtr = this.opts.comp === 'guitar' && CT.gtrSamples && CT.gtrSamples();
-    let notes = gtr ? this.shellVoicing(ch, 4 * spb).slice(0, 3) : CT.voicing(ch, this.prevVoicing, null).slice();
-    if (!gtr) this.prevVoicing = notes;
-    notes.sort((a, b) => a - b);
-    const hi = notes[notes.length - 1]; let top = hi + mod(ch.root - hi, 12); if (top <= hi) top += 12;
-    if (top <= 74) notes.push(top);
-    const n = notes.length, up = [0, 1, 2, 3, 2, 1, 2, 3].map(k => Math.min(k, n - 1));
-    const order = chance(0.5) ? up : [0, 2, 1, 3, 0, 2, 1, 3].map(k => Math.min(k, n - 1));
-    const dest = gtr ? this.arpGtr : this.arpKeys;
-    order.forEach((k, i) => {
-      const b = CT.sw8(i / 2, off), t = info.t0 + b * spb + 0.008 + (Math.random() - 0.5) * 0.008;
-      const v = (i === 0 ? 0.34 : i % 2 ? 0.24 : 0.28) * (0.9 + Math.random() * 0.2), dur = Math.max(spb * 1.2, (4 - b) * spb + 0.2);
-      if (gtr) this.guitarNote(t, notes[k], dur, v, null, dest); else this.rhodes(t, notes[k], dur, v * 0.9, 0.015, dest);
-    });
+    const pos = (this.barNo || 0) % 4;
+    if (this.rkCell == null || pos === 0) {
+      let i = this.cfg.variety === 0 ? 0 : Math.floor(Math.random() * ROCK.length);
+      if (i === this.rkCell && ROCK.length > 1) i = (i + 1) % ROCK.length;
+      this.rkCell = i; this.rkAnswer = chance(0.5);
+    }
+    const base = pos === 3 && this.rkAnswer ? pick(ANSWER) : ROCK[this.rkCell];
+    const cell = base.map(h => Object.assign({}, h, { v: (h.v || 1) * (0.93 + Math.random() * 0.1) }));
+    return this.comp(info, [], 0.006, 0.34, { roll: 0.012, jit: 0.005, cell });
   };
   if (typeof module !== 'undefined') module.exports = CT;
 })();

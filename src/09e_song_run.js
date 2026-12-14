@@ -26,7 +26,8 @@
     }
     get st() { return this.env.getSettings(); }
     build() {
-      const o = this.o, tl = S.songTimeline(this.song, { transpose: o.transpose, flats: o.flats, repeats: o.repeats });
+      // Loop: the song keeps going chorus after chorus until stopped (tick() adds the next chorus in time)
+      const o = this.o, tl = S.songTimeline(this.song, { transpose: o.transpose, flats: o.flats, repeats: o.loop ? Math.max(1, o.loopReps || 1) : o.repeats });
       this.tl = tl; this.items = tl.list; this.spb = 60 / o.tempo;
       // playback time signature (band pop-up): every bar becomes one bar of that meter, chord changes kept in
       // place; on 'auto' bars keep their own meter, played with that meter's groove where we have one
@@ -70,7 +71,7 @@
     planEnding() {
       const last = this.items.length - 1, it = this.items[last];
       this.ending = null; this.ringSec = 0;
-      if (!it) return;
+      if (!it || this.o.loop) return;
       const first = this.items.map(x => x.segs.find(s => s.chord && s.chord.root != null)).find(Boolean);
       const tonic = CT.tonicChord(this.song, this.o.transpose, first && first.chord);
       if (!tonic) return;
@@ -91,9 +92,7 @@
         try { await env.mic.start(); this.micOff = env.mic.onNote(n => this.onNote(n)); env.mic.onFail = () => this.micDown('Microphone stopped'); env.mic.setMinGate(CT.bleedGate(st)); }
         catch (e) { this.micDown('Microphone not working'); }
       }
-      let keysGain = 1;
-      if (this.inputMode === 'mic' && st.keysWithMic === 'quiet') keysGain = 0.4; if (this.inputMode === 'mic' && st.keysWithMic === 'off') keysGain = 0;
-      env.band.open({ style: o.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain, variety: 1 });
+      this.openBand(env.band);
       this.k0 = Math.max(0, Math.min(this.items.length - 1, fromK || 0)); this.next = this.k0;
       const cb = this.items[this.k0] ? this.items[this.k0].beats : 4;
       this.hasCountIn = st.countIn !== false;
@@ -105,11 +104,40 @@
       clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 25);
       this.emit();
     }
+    openBand(band) {
+      const st = this.st; let keysGain = 1;
+      if (this.inputMode === 'mic' && st.keysWithMic === 'quiet') keysGain = 0.4; if (this.inputMode === 'mic' && st.keysWithMic === 'off') keysGain = 0;
+      band.open({ style: this.o.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain, variety: 1 });
+    }
+    // A change made while the song plays (tempo, times through, loop, key, band style, time signature) is
+    // heard from the next bar not yet scheduled, with no count-in: the bars after it are rebuilt and the clock
+    // is re-anchored so that bar starts exactly where it was going to.
+    update(ch) {
+      const styleCh = ch && ch.style && ch.style !== this.o.style;
+      Object.assign(this.o, ch || {});
+      if (this.status !== 'running') {
+        this.build();
+        if (this.resumeAt != null) this.resumeAt = Math.min(this.resumeAt, this.items.length - 1);
+        return this.emit();
+      }
+      const k = this.next, tK = k < this.items.length ? this.timeOf(k) : null, keep = this.lands.filter(l => l.k < k);
+      this.build();
+      this.lands = keep.concat(this.lands.filter(l => l.k >= k));
+      if (tK != null && k < this.items.length) this.base = tK - (this.cum[k] - this.cum[this.k0]) * this.spb;
+      if (styleCh) {
+        // a fresh band for the new style; the old one finishes what it already scheduled, then closes
+        const env = this.env, old = env.band, nb = new CT.Band(env.ctx);
+        this.openBand(nb); env.band = nb; if (env.setBand) env.setBand(nb);
+        setTimeout(() => { try { old.close(); } catch (e) { } }, 1200);
+      }
+      this.emit();
+    }
     micDown(msg) { if (this.inputMode !== 'mic') return; this.inputMode = 'off'; this.view.notice = msg + '. The band keeps playing, unscored.'; this.emit(); }
     tick() {
       if (this.status !== 'running') return;
       const now = this.env.ctx.currentTime;
       let guard = 0;
+      if (this.o.loop && this.next >= this.items.length - 1) { this.o.loopReps = (this.o.loopReps || 1) + 1; this.update(); }
       while (this.next < this.items.length && this.timeOf(this.next) - now < 0.45 && guard++ < 4) this.scheduleItem(this.next++);
       for (const l of this.lands) if (l.state === 'pending' && l.k >= this.k0 && now >= this.tOfBeat(l.beat) + this.spb * 0.75) this.evaluate(l);
       const end = this.ending ? this.tOfBeat(this.endBeat) + this.ringSec : this.timeOf(this.items.length);

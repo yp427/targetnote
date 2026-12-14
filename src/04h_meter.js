@@ -85,7 +85,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const nextOf = k => { for (let j = k + 1; j < segs.length; j++) if (segs[j].chord) return segs[j].chord; return info.next || (segs[k] && segs[k].chord); };
     segs.forEach((s, k) => {
       if (!s.chord) return;
-      const si = Object.assign({}, info, { t0: T(s.b), chord: s.chord, next: nextOf(k), b0: s.b, d: s.d, sliceIdx: k });
+      const si = Object.assign({}, info, { t0: T(s.b), chord: s.chord, next: nextOf(k), b0: s.b, d: s.d, sliceIdx: k, swing: sw });
       this.gateWin = [info.t0 + s.b * spb - 0.3 * spb, info.t0 + (s.b + s.d) * spb - 0.01, spb * 0.15];
       try {
         if (o.comp !== 'none') this.meterComp(si, M, T, off);
@@ -179,6 +179,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // comping: one chord a group start (or one held chord), with a rest bar now and then for space
   P.meterComp = function (si, M, T, off) {
     const id = this.style.id, spb = si.spb, q = M.q, from = si.b0, to = si.b0 + si.d;
+    // Arpeggios option: the chord broken up in eighths (quarter meters) or on every pulse (eighth meters)
+    const ak = CT.ARP_STYLES.indexOf(id) >= 0 ? this.arpPick(si) : null;
+    if (ak) {
+      const step = M.unit === 4 ? 0.5 : q, n = Math.max(1, Math.round(si.d / step)), ord = [0, 1, 2, 3, 2, 1];
+      this.arpPlay(si, Array.from({ length: n }, (_, i) => [i * step, ord[i % ord.length]]), 0, si.d);
+      return;
+    }
     const starts = M.starts.map(s => s * q).filter(b => b >= from - 1e-6 && b < to - 1e-6);
     if (!starts.length || starts[0] > from + 1e-6) starts.unshift(from);
     const W = { rnb: [4, 1, 1], lofi: [3, 2, 1], bossa: [2, 2, 2], jazz: [2, 2, 2], funk: [1, 3, 1], rock: [3, 3, 0.5] }[id] || [2, 2, 1];

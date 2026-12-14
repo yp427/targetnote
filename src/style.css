@@ -577,9 +577,26 @@ html.fit #view{padding-left:calc(16px + var(--safe-l));padding-right:calc(16px +
 .spkrow{padding:10px 14px}.spkrow b{font-size:15px}.spkrow.on{background:var(--accs)}
 .spkck{color:var(--acc);display:flex;flex:none}
 .so-shuf{margin-top:6px;gap:10px}.so-shuf>div:first-child{flex:1}
-.so-shuf .so-shufbtn{width:40px;height:40px}.so-shuf .so-shufbtn svg{width:20px;height:20px}
 .so-shufamt{margin:2px 0 4px}.so-shufamt b{text-align:left;color:var(--dim)}
 .so-labrow{display:flex;align-items:center;min-height:30px}.so-labrow .so-reset{text-transform:none;letter-spacing:0}
 .so-meters{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .so-meters .so-st{font-size:14px;font-variant-numeric:tabular-nums}
 .so-note{margin-top:6px}
+.so-shuf.dis{opacity:.4}
+.so-arpamt{margin:2px 0 4px}.so-arpamt input{width:100%}
+.so-stops{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--dim2);margin-top:2px}
+.so-stops span.on{color:var(--acc)}
+/* times through (08f_reps.js) */
+.reps{display:flex;flex-direction:column;align-items:center}
+.reps-n{font-size:84px;font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--text);margin:4px 0 10px}
+.reps-btns{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:320px}
+.reps-b{width:64px;height:64px;padding:0;background:none;border:0;color:var(--acc)}
+.reps-b svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.reps-b.reset{color:var(--text);width:56px;height:56px}
+.reps-b:disabled{opacity:.3}
+.reps-loop{width:100%;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.reps.compact{flex-direction:row;flex-wrap:wrap;gap:10px}
+.reps.compact .reps-n{font-size:40px;font-weight:400;margin:0;min-width:48px;text-align:center}
+.reps.compact .reps-btns{flex:1;max-width:none;justify-content:flex-start;gap:14px}
+.reps.compact .reps-b{width:44px;height:44px}.reps.compact .reps-b.reset{width:38px;height:38px}
+.reps.compact .reps-loop{margin-top:4px}

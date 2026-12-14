@@ -42,10 +42,10 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
   await page.click('[data-act="free-start"]'); await page.waitForTimeout(1500);
   r.bandOpts = await page.evaluate(() => A.band.opts);
   await page.click('.gearbtn'); await page.waitForTimeout(150);
-  r.paused = await page.evaluate(() => A.session.status);
+  r.statusWithPopup = await page.evaluate(() => A.session.status); if (r.statusWithPopup !== 'running') errs.push('session stopped when the pop-up opened');
   await page.screenshot({ path: '/tmp/so-sheet-session.png' });
   await page.click('[data-act="so-set"][data-k="feel"][data-v="four"]');
-  await page.click('[data-act="close-sheet"]'); await page.click('[data-act="s-resume"]'); await page.waitForTimeout(1500);
+  await page.click('[data-act="close-sheet"]'); await page.waitForTimeout(4500);   // the band plays on while the pop-up is open
   r.bandOptsAfter = await page.evaluate(() => A.band.opts.feel);
   r.liveTempo = await page.evaluate(() => A.session.land.tempo);
   console.log(JSON.stringify(r, null, 1)); console.log('ERRORS', errs.length ? errs.join('\n') : 'none'); await browser.close();
