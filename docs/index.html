@@ -409,6 +409,27 @@ h2.shead .revert:active{transform:scale(.92)}
 .sglist{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .sgrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line)}
 .sgrow:last-child{border-bottom:0}.sgrow b{font-size:16px}
+.sgrow .sgopen{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:0;color:inherit}
+.sgrow:has(.sgopen){padding:0 0 0 14px;gap:0}.sgrow:has(.sgopen) .sgopen{padding:12px 0}
+.sgrow .grow{min-width:0}.sgrow .grow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sgmore{align-self:stretch;width:46px;display:flex;align-items:center;justify-content:center;color:var(--dim);flex:none}
+.sglist.picking .sgrow{padding-left:10px}.sgrow.on{background:var(--accs)}
+.sgck{color:var(--dim);display:flex;flex:none}.sgrow.on .sgck{color:var(--acc)}
+.sgpls{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sgpls::-webkit-scrollbar{display:none}
+.sgpls .chip{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
+.sgpls .chip span{opacity:.7;font-weight:500}
+.sgplhead{display:flex;align-items:center;gap:10px;padding:4px 2px 10px;color:var(--acc)}
+.sgplhead b{font-size:18px;color:var(--text);display:block}.sgplhead .small{color:var(--dim)}
+.sgempty.sm{padding-top:6vh}
+.sgselbar{display:flex;justify-content:space-around;gap:4px;padding:8px 8px calc(8px + var(--safe-b));background:var(--panel);border-top:1px solid var(--line)}
+.sgselbar button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--acc);padding:4px 6px;min-width:58px}
+.sgselbar button.bad{color:var(--bad)}.sgselbar button[disabled]{opacity:.35}
+.sgmenu{display:flex;flex-direction:column;margin-top:12px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sgmrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);font-size:15px;color:var(--text)}
+.sgmrow:last-child{border-bottom:0}.sgmrow>svg{color:var(--acc);flex:none}.sgmrow.bad,.sgmrow.bad>svg{color:var(--bad)}
+.sgmrow.on>svg{color:var(--acc)}.sgmrow.on span:first-of-type{color:var(--acc);font-weight:600}.sgmrow[disabled]{opacity:.35}
+.sgmpair{display:flex;border-bottom:1px solid var(--line)}.sgmpair .sgmrow{border-bottom:0;flex:1}.sgmpair .sgmrow+.sgmrow{border-left:1px solid var(--line)}
 .sgmeta{display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-weight:700}
 .sgcount{text-align:center;margin-top:12px}
 .sgempty{text-align:center;padding:12vh 12px 0;display:flex;flex-direction:column;align-items:center;gap:6px}.sgempty .pico{color:var(--acc);margin-bottom:6px}
@@ -850,7 +871,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     logFlush();
     return JSON.stringify({
       app: 'targetnote', version: 1, exported: new Date().toISOString(),
-      settings: get('settings', {}), log: logAll(), sessions: sessions(), progress: progress(), tiers: tiers(), styleOpts: get('styleOpts', {}), songs: get('songs', [])
+      settings: get('settings', {}), log: logAll(), sessions: sessions(), progress: progress(), tiers: tiers(), styleOpts: get('styleOpts', {}), songs: get('songs', []), playlists: get('playlists', [])
     });
   }
   function importAll(text) {
@@ -860,6 +881,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     set('progress', o.progress || {}); set('tiers', o.tiers || {});
     if (o.styleOpts && CT.setAllStyleOpts) CT.setAllStyleOpts(o.styleOpts);
     if (Array.isArray(o.songs)) set('songs', o.songs);
+    if (Array.isArray(o.playlists)) set('playlists', o.playlists);
+    else if (Array.isArray(o.songs)) set('playlists', []);
   }
   function exportCSV() {
     const rows = logAll();
@@ -1240,11 +1263,18 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   // Every song in a shared chart file (HTML export), a pasted link, or a text with several links.
   function importText(text) {
-    const out = [], lists = [];
+    // groups keep each link's playlist name with its songs, in the link's order
+    const out = [], lists = [], groups = [];
     const re = /(irealb(?:ook)?:\/\/[^"'<>\s]+)/g; let m;
     const t = String(text).replace(/&amp;/g, '&');
-    while ((m = re.exec(t))) { const d = decodeLink(m[1]); if (d) { d.songs.forEach(s => out.push(s)); if (d.playlist) lists.push(d.playlist); } }
-    return { songs: out.map(s => normSong(s)), playlists: lists };
+    while ((m = re.exec(t))) {
+      const d = decodeLink(m[1]); if (!d || !d.songs.length) continue;
+      const songs = d.songs.map(s => normSong(s)); songs.forEach(s => out.push(s));
+      const name = d.playlist && d.playlist.trim() ? d.playlist.trim() : null;
+      if (name) lists.push(name);
+      const g = groups.find(x => x.name === name); if (g) songs.forEach(s => g.songs.push(s)); else groups.push({ name, songs });
+    }
+    return { songs: out, playlists: lists, groups };
   }
   function normSong(s) {
     return {
@@ -1286,20 +1316,85 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (i >= 0) list[i] = song; else list.push(song);
     return saveAll(list);
   }
-  function remove(id) { return saveAll(all().filter(s => s.id !== id)); }
+  function remove(id) {
+    const ids = [].concat(id), drop = new Set(ids);
+    const ok = saveAll(all().filter(s => !drop.has(s.id)));
+    const pl = lists(); let ch = false;
+    pl.forEach(p => { const n = p.ids.filter(x => !drop.has(x)); if (n.length !== p.ids.length) { p.ids = n; ch = true; } });
+    if (ch) saveLists(pl);
+    return ok;
+  }
   function addMany(songs) {
-    // a song with the same title and chart as one already here is skipped
-    const list = all(), have = new Set(list.map(s => s.title + '|' + s.music));
-    let added = 0;
-    songs.forEach(s => { if (have.has(s.title + '|' + s.music)) return; have.add(s.title + '|' + s.music); list.push(normSong(Object.assign({}, s, { id: uid() }))); added++; });
-    return { added, ok: saveAll(list) };
+    // a song with the same title and chart as one already here is skipped; ids maps each input to its library song
+    const list = all(), have = new Map(list.map(s => [s.title + '|' + s.music, s.id]));
+    let added = 0; const ids = [];
+    songs.forEach(s => {
+      const k = s.title + '|' + s.music;
+      if (have.has(k)) { ids.push(have.get(k)); return; }
+      const n = normSong(Object.assign({}, s, { id: uid() })); list.push(n); have.set(k, n.id); ids.push(n.id); added++;
+    });
+    return { added, ids, ok: saveAll(list) };
+  }
+  function duplicate(id, listId) {
+    // a copy of the song, placed right after the original in the playlist it was copied from
+    const s = get(id); if (!s) return null;
+    const titles = new Set(all().map(x => x.title)), base = s.title.replace(/ \(copy(?: \d+)?\)$/, '');
+    let t = base + ' (copy)', n = 2; while (titles.has(t)) t = base + ' (copy ' + n++ + ')';
+    const c = normSong(Object.assign({}, s, { id: uid(), title: t, created: Date.now() }));
+    if (!save(c)) return null;
+    if (listId) { const pl = lists(), p = pl.find(x => x.id === listId); if (p) { const i = p.ids.indexOf(id); p.ids.splice(i < 0 ? p.ids.length : i + 1, 0, c.id); saveLists(pl); } }
+    return c;
+  }
+
+  // ------------------------------------------------------------------ playlists
+  // Stored as ct1.playlists: [{ id, name, ids: [song ids in order], created }]. A song can sit in many playlists;
+  // the library (All songs) holds every song once.
+  function normList(p) {
+    if (!p || typeof p !== 'object') return null;
+    return { id: p.id || uid(), name: String(p.name || 'Playlist'), ids: Array.isArray(p.ids) ? p.ids.filter((x, i, a) => typeof x === 'string' && a.indexOf(x) === i) : [], created: p.created || Date.now() };
+  }
+  function lists() { return (store().get('playlists', []) || []).map(normList).filter(Boolean); }
+  function saveLists(pl) { return store().set('playlists', pl); }
+  function getList(id) { return lists().find(p => p.id === id) || null; }
+  function listByName(name) { const n = String(name).trim().toLowerCase(); return lists().find(p => p.name.trim().toLowerCase() === n) || null; }
+  function listSongs(id) { const p = getList(id); if (!p) return []; const m = new Map(all().map(s => [s.id, s])); return p.ids.map(x => m.get(x)).filter(Boolean); }
+  function createList(name, ids) { const pl = lists(), p = normList({ name: String(name || '').trim() || 'New playlist', ids: ids || [] }); pl.push(p); return saveLists(pl) ? p : null; }
+  function editList(id, fn) { const pl = lists(), p = pl.find(x => x.id === id); if (!p) return null; const r = fn(p, pl); saveLists(pl); return r === undefined ? p : r; }
+  function renameList(id, name) { return editList(id, p => { p.name = String(name || '').trim() || p.name; }); }
+  function deleteList(id) { return saveLists(lists().filter(p => p.id !== id)); }
+  function dupList(id) {
+    const src = getList(id); if (!src) return null;
+    const names = new Set(lists().map(p => p.name)); let t = src.name + ' copy', n = 2; while (names.has(t)) t = src.name + ' copy ' + n++;
+    const pl = lists(), c = normList({ name: t, ids: src.ids.slice() }), i = pl.findIndex(p => p.id === id);
+    pl.splice(i + 1, 0, c); return saveLists(pl) ? c : null;
+  }
+  // add songs to a playlist (end), skipping ones already there; returns how many were added
+  function addToList(id, songIds) { let n = 0; editList(id, p => { [].concat(songIds).forEach(x => { if (p.ids.indexOf(x) < 0) { p.ids.push(x); n++; } }); }); return n; }
+  function removeFromList(id, songIds) { const drop = new Set([].concat(songIds)); return editList(id, p => { p.ids = p.ids.filter(x => !drop.has(x)); }); }
+  function moveToList(from, to, songIds) { if (from === to) return 0; const n = addToList(to, songIds); removeFromList(from, songIds); return n; }
+  function moveInList(id, songId, delta) {
+    return editList(id, p => { const i = p.ids.indexOf(songId); if (i < 0) return; const j = delta === -Infinity ? 0 : delta === Infinity ? p.ids.length - 1 : Math.max(0, Math.min(p.ids.length - 1, i + delta)); p.ids.splice(i, 1); p.ids.splice(j, 0, songId); });
+  }
+  function listsOf(songId) { return lists().filter(p => p.ids.indexOf(songId) >= 0); }
+  // import: each named group becomes a playlist (a playlist with the same name gets the new songs added)
+  function importGroups(groups, fallbackList) {
+    let added = 0, total = 0, ok = true; const made = [], into = [], allIds = [];
+    groups.forEach(g => {
+      const r = addMany(g.songs); added += r.added; total += g.songs.length; ok = ok && r.ok; r.ids.forEach(x => allIds.push(x));
+      if (g.name) {
+        const ex = listByName(g.name);
+        if (ex) { addToList(ex.id, r.ids); into.push(ex); } else { const p = createList(g.name, r.ids); if (p) made.push(p); }
+      } else if (fallbackList) addToList(fallbackList, r.ids);
+    });
+    return { added, total, ok, made, into, ids: allIds };
   }
 
   CT.songs = {
     parseChord, chordParts, chordText, prettyQual, pcOf, keyInfo, keyName, flatsFor, spellPC, transposeRaw,
     parseChart, serializeChart, resolveBars, playOrder, songTimeline, TS_BEATS, tsLabel,
     decodeLink, encodeLink, importText, unpackMusic, packMusic, composerDisplay, normSong, styleFor, defaultBpm,
-    all, get, save, remove, addMany, saveAll, uid
+    all, get, save, remove, addMany, saveAll, uid, duplicate,
+    lists, saveLists, getList, listByName, listSongs, createList, renameList, deleteList, dupList, addToList, removeFromList, moveToList, moveInList, listsOf, importGroups
   };
   if (typeof module !== 'undefined') module.exports = CT;
 })();
@@ -5438,12 +5533,20 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
     file: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".8" fill="currentColor"/>',
+    more: '<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h7"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>',
+    listadd: '<path d="M4 6h12M4 12h12M4 18h7"/><path d="M18 15v6M15 18h6"/>',
+    move: '<path d="M4 12h14M13 7l5 5-5 5"/><path d="M4 5v14"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/>',
+    circle: '<circle cx="12" cy="12" r="9"/>',
     dup: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M14 11v6M11 14h6M16 8V4H4v12h4"/>'
   };
   const Ic = (n, s) => P[n] ? `<svg class="ic" aria-hidden="true" width="${s || 22}" height="${s || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>` : I(n, s);
   const STYLE_NAME = id => (CT.STYLES[id] || CT.STYLES.jazz).name;
   const KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-  const G = { view: null, id: null, edit: false, sel: null, undo: [], q: '', sheet: null, run: null, mode: null, toast: null };
+  const G = { view: null, id: null, edit: false, sel: null, undo: [], q: '', sheet: null, run: null, mode: null, toast: null, pl: null, picking: false, picked: [] };
   CT.songState = G;
 
   // ------------------------------------------------------------------ helpers
@@ -5466,16 +5569,35 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
 
   // ------------------------------------------------------------------ library
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  function curList() { if (G.pl && !S.getList(G.pl)) G.pl = null; return G.pl ? S.getList(G.pl) : null; }
   function libHTML() {
-    const list = S.all().sort((a, b) => a.title.localeCompare(b.title)), q = G.q.trim().toLowerCase();
+    const all = S.all(), pl = curList(), lists = S.lists(), q = G.q.trim().toLowerCase();
+    const list = pl ? S.listSongs(pl.id) : all.sort((a, b) => a.title.localeCompare(b.title));
     const shown = q ? list.filter(s => (s.title + ' ' + s.composer + ' ' + s.style).toLowerCase().indexOf(q) >= 0) : list;
-    let h = `<div class="sgtop"><button class="iconbtn" data-act="sg-close" aria-label="Back">${I('back', 20)}</button><h1 class="grow">Lead sheets</h1><button class="iconbtn" data-act="sg-import" aria-label="Import">${Ic('import', 20)}</button><button class="iconbtn" data-act="sg-new" aria-label="New song">${I('plus', 20)}</button></div>`;
-    h += `<div class="sgscroll">`;
+    const picked = new Set(G.picked);
+    let h = `<div class="sgtop"><button class="iconbtn" data-act="${G.picking ? 'sg-pickx' : 'sg-close'}" aria-label="${G.picking ? 'Cancel' : 'Back'}">${G.picking ? I('x', 20) : I('back', 20)}</button><h1 class="grow">${G.picking ? (G.picked.length ? G.picked.length + ' selected' : 'Select songs') : 'Lead sheets'}</h1>`;
+    if (G.picking) h += `<button class="btn sm ghost" data-act="sg-pickall">${shown.length && shown.every(s => picked.has(s.id)) ? 'None' : 'All'}</button>`;
+    else h += `${list.length ? `<button class="iconbtn" data-act="sg-pick" aria-label="Select songs">${Ic('check', 20)}</button>` : ''}<button class="iconbtn" data-act="sg-import" aria-label="Import">${Ic('import', 20)}</button><button class="iconbtn" data-act="sg-new" aria-label="New song">${I('plus', 20)}</button>`;
+    h += `</div><div class="sgscroll">`;
+    if (all.length || lists.length) {
+      h += `<div class="sgpls"><button class="chip${pl ? '' : ' on'}" data-act="sg-pl" data-id="">All songs <span>${all.length}</span></button>${lists.map(p => `<button class="chip${pl && pl.id === p.id ? ' on' : ''}" data-act="sg-pl" data-id="${esc(p.id)}">${esc(p.name)} <span>${S.listSongs(p.id).length}</span></button>`).join('')}<button class="chip extra" data-act="sg-plnew" aria-label="New playlist">${I('plus', 14)} Playlist</button></div>`;
+      if (pl) h += `<div class="sgplhead">${Ic('list', 20)}<div class="grow"><b>${esc(pl.name)}</b><div class="small">${plural(list.length, 'song')}</div></div><button class="iconbtn" data-act="sg-plmenu" aria-label="Playlist options">${Ic('more', 20)}</button></div>`;
+    }
     if (list.length > 6) h += `<label class="sgsearch">${Ic('search', 18)}<input id="sgq" type="search" placeholder="Search" value="${esc(G.q)}" autocomplete="off"></label>`;
-    if (!list.length) h += `<div class="sgempty"><span class="pico big">${Ic('sheet', 44)}</span><b>No songs yet</b><div class="small">Import a chart file or link, or write a new chart.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-import">${Ic('import', 18)}Import</button><button class="btn" data-act="sg-new">${I('plus', 18)}New</button></div></div>`;
-    else h += `<div class="sglist">${shown.map(s => { const v = songView(s); return `<button class="sgrow" data-act="sg-open" data-id="${esc(s.id)}"><div class="grow"><b>${esc(s.title)}</b><div class="small">${esc(S.composerDisplay(s.composer))}</div></div><div class="sgmeta"><span>${esc(v.keyText.replace(' major', '').replace(' minor', 'm'))}</span><span class="small">${esc(STYLE_NAME(v.style))}</span></div></button>`; }).join('')}</div>`;
-    if (list.length) h += `<div class="small sgcount">${list.length} song${list.length === 1 ? '' : 's'}</div>`;
-    return h + '</div>';
+    if (!all.length) h += `<div class="sgempty"><span class="pico big">${Ic('sheet', 44)}</span><b>No songs yet</b><div class="small">Import a chart file or link, or write a new chart.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-import">${Ic('import', 18)}Import</button><button class="btn" data-act="sg-new">${I('plus', 18)}New</button></div></div>`;
+    else if (pl && !list.length) h += `<div class="sgempty sm"><b>This playlist is empty</b><div class="small">In All songs, tap ⋯ on a song or select several, then Add to playlist.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="sg-pl" data-id="">All songs</button><button class="btn" data-act="sg-new">${I('plus', 18)}New song</button></div></div>`;
+    else h += `<div class="sglist${G.picking ? ' picking' : ''}">${shown.map(s => { const v = songView(s), on = picked.has(s.id);
+      const main = `<div class="grow"><b>${esc(s.title)}</b><div class="small">${esc(S.composerDisplay(s.composer))}</div></div><div class="sgmeta"><span>${esc(v.keyText.replace(' major', '').replace(' minor', 'm'))}</span><span class="small">${esc(STYLE_NAME(v.style))}</span></div>`;
+      return G.picking ? `<button class="sgrow${on ? ' on' : ''}" data-act="sg-pickone" data-id="${esc(s.id)}"><span class="sgck">${Ic(on ? 'check' : 'circle', 22)}</span>${main}</button>`
+        : `<div class="sgrow"><button class="sgopen" data-act="sg-open" data-id="${esc(s.id)}">${main}</button><button class="sgmore" data-act="sg-songmenu" data-id="${esc(s.id)}" aria-label="Song options">${Ic('more', 18)}</button></div>`; }).join('')}</div>`;
+    if (list.length && !G.picking) h += `<div class="small sgcount">${plural(list.length, 'song')}</div>`;
+    h += '</div>';
+    if (G.picking) {
+      const n = G.picked.length, dis = n ? '' : ' disabled';
+      h += `<div class="sgselbar"><button data-act="sg-bulk" data-v="add"${dis}>${Ic('listadd', 22)}<span>Add to</span></button>${pl ? `<button data-act="sg-bulk" data-v="move"${dis}>${Ic('move', 22)}<span>Move to</span></button>` : ''}<button data-act="sg-bulk" data-v="dup"${dis}>${Ic('dup', 22)}<span>Duplicate</span></button>${pl ? `<button data-act="sg-bulk" data-v="remove"${dis}>${I('x', 22)}<span>Remove</span></button>` : ''}<button class="bad" data-act="sg-bulk" data-v="delete"${dis}>${Ic('trash', 22)}<span>Delete</span></button></div>`;
+    }
+    return h;
   }
 
   // ------------------------------------------------------------------ chart view
@@ -5484,7 +5606,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const v = songView(song), run = G.run && G.run.o.mode === 'listen' ? G.run : null, playing = run && run.status === 'running';
     let h = `<div class="sgtop"><button class="iconbtn" data-act="sg-back" aria-label="Back">${I('back', 20)}</button><div class="grow"></div>`;
     if (G.edit) h += `<button class="iconbtn" data-act="sg-undo" aria-label="Undo" ${G.undo.length ? '' : 'disabled'}>${Ic('undo', 20)}</button><button class="iconbtn" data-act="sg-meta" aria-label="Song details">${Ic('info', 20)}</button><button class="btn sm primary" data-act="sg-edit">Done</button>`;
-    else h += `<div class="sgpills"><button data-act="sg-edit" aria-label="Edit chart">${Ic('edit', 20)}</button><button data-act="sg-share" aria-label="Share">${Ic('share', 20)}</button><button data-act="sg-delete" aria-label="Delete">${Ic('trash', 20)}</button></div>`;
+    else h += `<div class="sgpills"><button data-act="sg-edit" aria-label="Edit chart">${Ic('edit', 20)}</button><button data-act="sg-lists" aria-label="Playlists">${Ic('listadd', 20)}</button><button data-act="sg-share" aria-label="Share">${Ic('share', 20)}</button><button data-act="sg-delete" aria-label="Delete">${Ic('trash', 20)}</button></div>`;
     h += `</div><div class="sgscroll" id="sgscroll"><div class="sghead"><div class="sgst">${esc(song.style || '')}${song.style ? '<br>' : ''}<span>${esc(STYLE_NAME(v.style))}</span></div><div class="sgt"><b>${esc(song.title)}</b><span>${esc(S.composerDisplay(song.composer))}</span></div></div>`;
     const w = run && G.view === 'chart' ? run.where() : null;
     h += `<div id="sgchart">${CT.songChart.chartHTML(song, { width: chartWidth(), transpose: v.tr, flats: v.flats, edit: G.edit, sel: G.sel, cur: w && !w.countIn ? run.items[w.k].bar : null })}</div>`;
@@ -5574,8 +5696,70 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         <div class="field"><label>Chart style</label><input class="sgin" id="sgm-style" value="${esc(song.style)}" placeholder="Medium Swing"></div><div class="field"><label>Chart tempo</label><input class="sgin" id="sgm-bpm" type="number" inputmode="numeric" value="${song.bpm || ''}" placeholder="${S.defaultBpm(song)}"></div>
         <div class="row" style="margin-top:12px"><button class="btn primary grow" data-act="sg-savemeta">Save</button><button class="btn ghost" data-act="sg-sheetx">Cancel</button></div>`;
     } else if (sh.type === 'practice') h = practiceSheet(song, v);
+    else h = listSheet(sh);
     return `<div class="sheet-bg" data-act="sg-sheetbg"><div class="sheet sgsheet">${h}</div></div>`;
   }
+  // ------------------------------------------------------------------ playlist sheets
+  function listSheet(sh) {
+    const close = `<button class="btn ghost" data-act="sg-sheetx">Cancel</button>`;
+    const msg = sh.msg ? `<div class="small sgmsg">${esc(sh.msg)}</div>` : '';
+    if (sh.type === 'plname') {
+      const p = sh.id ? S.getList(sh.id) : null;
+      return `<h3>${p ? 'Rename playlist' : 'New playlist'}</h3>${sh.ids && sh.ids.length ? `<div class="small">${sh.op === 'move' ? 'Moves' : 'Adds'} ${plural(sh.ids.length, 'song')} to it.</div>` : ''}<div class="field"><input class="sgin" id="sgplname" value="${esc(p ? p.name : '')}" placeholder="Playlist name" autocomplete="off" maxlength="60"></div>${msg}<div class="row" style="margin-top:12px"><button class="btn primary grow" data-act="sg-plsave">${p ? 'Save' : 'Create'}</button>${close}</div>`;
+    }
+    if (sh.type === 'plmenu') {
+      const p = S.getList(sh.id); if (!p) return '';
+      const row = (act, ic, label, cls) => `<button class="sgmrow${cls ? ' ' + cls : ''}" data-act="${act}">${ic}<span>${label}</span></button>`;
+      return `<h3>${esc(p.name)}</h3><div class="small">${plural(S.listSongs(p.id).length, 'song')}</div><div class="sgmenu">${row('sg-plrename', Ic('edit', 20), 'Rename')}${row('sg-pldup', Ic('dup', 20), 'Duplicate playlist')}${row('sg-plshare', Ic('share', 20), 'Share as chart link')}${row('sg-pick', Ic('check', 20), 'Select songs')}${row('sg-pldel', Ic('trash', 20), 'Delete playlist', 'bad')}</div><div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act="sg-sheetx">Close</button></div>`;
+    }
+    if (sh.type === 'pldelete') {
+      const p = S.getList(sh.id); if (!p) return '';
+      return `<h3>Delete playlist “${esc(p.name)}”?</h3><div class="small">The songs stay in All songs and in any other playlist.</div><div class="row" style="margin-top:14px"><button class="btn bad grow" data-act="sg-pldodel">${Ic('trash', 18)}Delete playlist</button><button class="btn grow" data-act="sg-sheetx">Keep</button></div>`;
+    }
+    if (sh.type === 'songmenu') {
+      const s = S.get(sh.id), pl = curList(); if (!s) return '';
+      const row = (act, ic, label, cls, dis) => `<button class="sgmrow${cls ? ' ' + cls : ''}" data-act="${act}" data-id="${esc(s.id)}"${dis ? ' disabled' : ''}>${ic}<span>${label}</span></button>`;
+      const inl = S.listsOf(s.id), at = pl ? pl.ids.indexOf(s.id) : -1;
+      let h = `<h3>${esc(s.title)}</h3><div class="small">${inl.length ? 'In ' + inl.map(p => esc(p.name)).join(', ') : 'Not in a playlist'}</div><div class="sgmenu">`;
+      h += row('sg-smadd', Ic('listadd', 20), 'Add to playlist…');
+      if (pl) h += row('sg-smmove', Ic('move', 20), 'Move to playlist…');
+      h += row('sg-smdup', Ic('dup', 20), 'Duplicate song');
+      if (pl && pl.ids.length > 1) h += `<div class="sgmpair">${row('sg-smup', Ic('up', 20), 'Up', '', at <= 0)}${row('sg-smdown', Ic('down', 20), 'Down', '', at >= pl.ids.length - 1)}</div>`;
+      if (pl) h += row('sg-smremove', I('x', 20), 'Remove from “' + esc(pl.name) + '”');
+      h += row('sg-smdel', Ic('trash', 20), 'Delete song', 'bad');
+      return h + `</div><div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act="sg-sheetx">Close</button></div>`;
+    }
+    if (sh.type === 'target') {
+      // pick the playlist to add to or move to; op toggle (chart view) switches membership for one song
+      const pl = curList(), lists = S.lists().filter(p => sh.op !== 'move' || !pl || p.id !== pl.id), ids = sh.ids;
+      const title = sh.op === 'move' ? 'Move to playlist' : sh.op === 'toggle' ? 'Playlists' : 'Add to playlist';
+      const sub = sh.op === 'toggle' ? 'Tap a playlist to add or remove this song.' : plural(ids.length, 'song');
+      let h = `<h3>${title}</h3><div class="small">${sub}</div><div class="sgmenu">`;
+      h += lists.map(p => { const has = ids.every(x => p.ids.indexOf(x) >= 0); return `<button class="sgmrow${has ? ' on' : ''}" data-act="sg-target" data-id="${esc(p.id)}">${Ic(has ? 'check' : 'list', 20)}<span class="grow">${esc(p.name)}</span><span class="small">${p.ids.length}</span></button>`; }).join('');
+      h += `<button class="sgmrow" data-act="sg-targetnew">${I('plus', 20)}<span>New playlist…</span></button></div>${msg}<div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act="sg-sheetx">${sh.op === 'toggle' ? 'Done' : 'Cancel'}</button></div>`;
+      return h;
+    }
+    if (sh.type === 'delmany') {
+      const n = sh.ids.length, one = n === 1 ? S.get(sh.ids[0]) : null;
+      return `<h3>Delete ${one ? '“' + esc(one.title) + '”' : plural(n, 'song')}?</h3><div class="small">${n === 1 ? 'The chart is' : 'The charts are'} removed from this phone and from every playlist.</div><div class="row" style="margin-top:14px"><button class="btn bad grow" data-act="sg-dodelmany">${Ic('trash', 18)}Delete</button><button class="btn grow" data-act="sg-sheetx">Keep</button></div>`;
+    }
+    return '';
+  }
+  function endPick() { G.picking = false; G.picked = []; }
+  function applyTarget(listId, sh) {
+    const p = S.getList(listId); if (!p) return;
+    if (sh.op === 'toggle') {
+      const id = sh.ids[0];
+      if (p.ids.indexOf(id) >= 0) S.removeFromList(p.id, id); else S.addToList(p.id, id);
+      draw(); return;
+    }
+    const from = curList();
+    const n = sh.op === 'move' && from ? S.moveToList(from.id, p.id, sh.ids) : S.addToList(p.id, sh.ids);
+    const skip = sh.ids.length - n;
+    G.sheet = null; endPick();
+    toast(`${sh.op === 'move' ? 'Moved' : 'Added'} ${plural(sh.op === 'move' ? sh.ids.length : n, 'song')} to ${p.name}${skip && sh.op !== 'move' ? ', ' + skip + ' already there' : ''}`);
+  }
+
   // ------------------------------------------------------------------ practice setup
   function pset() {
     const st = A.settings;
@@ -5782,20 +5966,25 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function doImport(text) {
     const r = S.importText(text || '');
     if (!r.songs.length) { G.sheet.msg = 'No chart links found in that text.'; draw(); return; }
-    const a = S.addMany(r.songs);
+    const pl = curList(), a = S.importGroups(r.groups, pl && pl.id);
     if (!a.ok) { G.sheet.msg = 'Storage is full. Some songs were not saved.'; draw(); return; }
     G.sheet = null;
-    const skipped = r.songs.length - a.added;
-    toast(a.added ? `Added ${a.added} song${a.added === 1 ? '' : 's'}${skipped ? ', ' + skipped + ' already here' : ''}` : 'Those songs are already in the library');
-    if (r.songs.length === 1 && a.added) { const s = S.all().find(x => x.title === r.songs[0].title && x.music === r.songs[0].music); if (s) { open('chart', s.id); return; } }
+    const skipped = r.songs.length - a.added, lists = a.made.concat(a.into);
+    let t = a.added ? `Added ${plural(a.added, 'song')}${skipped ? ', ' + skipped + ' already here' : ''}` : 'Those songs are already in the library';
+    if (a.made.length === 1) t += `. New playlist: ${a.made[0].name}`; else if (a.made.length > 1) t += `. ${a.made.length} new playlists`;
+    else if (a.into.length === 1) t += `. Playlist: ${a.into[0].name}`;
+    toast(t);
+    // a whole playlist opens on that playlist; one loose song opens its chart
+    if (lists.length === 1) { G.pl = lists[0].id; G.view = 'lib'; G.keepScroll = false; draw(); return; }
+    if (r.songs.length === 1 && a.ids.length === 1) { open('chart', a.ids[0]); return; }
     G.view = 'lib'; draw();
   }
   function download(name, text, type) {
     try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); return true; } catch (e) { return false; }
   }
-  function shareHTML(songs, link) {
+  function shareHTML(songs, link, name) {
     const rows = songs.map(s => `<li><a href="${esc(link)}">${esc(s.title)}</a> · ${esc(S.composerDisplay(s.composer))}</li>`).join('');
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(songs.length === 1 ? songs[0].title : 'Charts')}</title></head><body style="font-family:-apple-system,system-ui,sans-serif;padding:20px"><h3>${songs.length === 1 ? esc(songs[0].title) : songs.length + ' charts'}</h3><ul>${rows}</ul><p style="color:#888;font-size:13px">Chart link from targetnote. Import this file in targetnote, or open the link in a chart app.</p></body></html>`;
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(name || (songs.length === 1 ? songs[0].title : 'Charts'))}</title></head><body style="font-family:-apple-system,system-ui,sans-serif;padding:20px"><h3>${name ? esc(name) : songs.length === 1 ? esc(songs[0].title) : songs.length + ' charts'}</h3><ul>${rows}</ul><p style="color:#888;font-size:13px">Chart link from targetnote. Import this file in targetnote, or open the link in a chart app.</p></body></html>`;
   }
   async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Copied'); } catch (e) { toast('Could not copy. Select the text and copy it.'); } }
 
@@ -5804,12 +5993,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const d = el.dataset, song = cur();
     switch (act) {
       case 'sg-lib': open('lib'); return true;
-      case 'sg-close': close(); return true;
+      case 'sg-close': endPick(); close(); return true;
       case 'sg-open': G.edit = false; G.sel = null; G.undo = []; open('chart', d.id); return true;
       case 'sg-back': if (G.edit) { G.edit = false; G.sel = null; draw(); return true; } stopRun(); open('lib'); return true;
       case 'sg-new': {
         const s = S.normSong({ title: 'New song', composer: '', style: 'Medium Swing', key: 'C', music: '{*AT44' + '    |'.repeat(7) + '    }' + '[*B' + '    |'.repeat(7) + '    Z', band: 'jazz' });
-        S.save(s); G.edit = true; G.sel = 0; G.undo = []; open('chart', s.id); G.sheet = { type: 'meta' }; draw(); return true;
+        S.save(s); if (curList()) S.addToList(G.pl, s.id); G.edit = true; G.sel = 0; G.undo = []; open('chart', s.id); G.sheet = { type: 'meta' }; draw(); return true;
       }
       case 'sg-import': G.sheet = { type: 'import' }; draw(); return true;
       case 'sg-doimport': doImport(($('#sgpaste') || {}).value); return true;
@@ -5882,6 +6071,55 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       case 'sg-savehtml': { const link = S.encodeLink([song]); if (!download(song.title.replace(/[^\w -]+/g, '') + '.html', shareHTML([song], link), 'text/html')) copy(link); return true; }
       case 'sg-shareall': { const all = S.all(); const link = S.encodeLink(all, 'targetnote'); if (!download('targetnote-charts.html', shareHTML(all, link), 'text/html')) copy(link); return true; }
       case 'sg-delete': G.sheet = { type: 'delete' }; draw(); return true;
+      // playlists
+      case 'sg-pl': G.pl = d.id || null; G.q = ''; G.picked = []; G.keepScroll = false; draw(); return true;
+      case 'sg-plnew': G.sheet = { type: 'plname' }; draw(); focusSoon('#sgplname'); return true;
+      case 'sg-plmenu': G.sheet = { type: 'plmenu', id: G.pl }; draw(); return true;
+      case 'sg-plrename': G.sheet = { type: 'plname', id: G.pl }; draw(); focusSoon('#sgplname', true); return true;
+      case 'sg-plsave': {
+        const sh = G.sheet, name = (($('#sgplname') || {}).value || '').trim();
+        if (!name) { sh.msg = 'Give the playlist a name.'; draw(); focusSoon('#sgplname'); return true; }
+        if (sh.id) { S.renameList(sh.id, name); G.sheet = null; draw(); return true; }
+        const p = S.createList(name); if (!p) { sh.msg = 'Storage is full.'; draw(); return true; }
+        if (sh.ids && sh.ids.length) { applyTarget(p.id, { op: sh.op, ids: sh.ids }); if (sh.op === 'toggle') { G.sheet = { type: 'target', op: 'toggle', ids: sh.ids }; draw(); } return true; }
+        G.sheet = null; G.pl = p.id; G.keepScroll = false; draw(); return true;
+      }
+      case 'sg-pldup': { const c = S.dupList(G.pl); G.sheet = null; if (c) { G.pl = c.id; toast('Made ' + c.name); } else draw(); return true; }
+      case 'sg-plshare': {
+        const p = curList(), songs = p ? S.listSongs(p.id) : []; if (!songs.length) { G.sheet = null; toast('The playlist is empty'); return true; }
+        const link = S.encodeLink(songs, p.name); G.sheet = null;
+        if (!download(p.name.replace(/[^\w -]+/g, '').trim() + '.html', shareHTML(songs, link, p.name), 'text/html')) copy(link); else draw();
+        return true;
+      }
+      case 'sg-pldel': G.sheet = { type: 'pldelete', id: G.pl }; draw(); return true;
+      case 'sg-pldodel': { const p = curList(); S.deleteList(G.sheet.id); G.sheet = null; G.pl = null; toast('Deleted playlist ' + (p ? p.name : '')); return true; }
+      case 'sg-pick': G.sheet = null; G.picking = true; G.picked = []; draw(); return true;
+      case 'sg-pickx': endPick(); draw(); return true;
+      case 'sg-pickone': { const i = G.picked.indexOf(d.id); if (i >= 0) G.picked.splice(i, 1); else G.picked.push(d.id); draw(); return true; }
+      case 'sg-pickall': {
+        const pl = curList(), list = pl ? S.listSongs(pl.id) : S.all(), q = G.q.trim().toLowerCase();
+        const shown = (q ? list.filter(s => (s.title + ' ' + s.composer + ' ' + s.style).toLowerCase().indexOf(q) >= 0) : list).map(s => s.id);
+        G.picked = shown.every(x => G.picked.indexOf(x) >= 0) ? [] : shown; draw(); return true;
+      }
+      case 'sg-bulk': {
+        const ids = G.picked.slice(); if (!ids.length) return true;
+        if (d.v === 'add' || d.v === 'move') { G.sheet = { type: 'target', op: d.v, ids }; draw(); return true; }
+        if (d.v === 'dup') { ids.forEach(x => S.duplicate(x, G.pl)); endPick(); toast('Duplicated ' + plural(ids.length, 'song')); return true; }
+        if (d.v === 'remove') { const p = curList(); if (p) S.removeFromList(p.id, ids); endPick(); toast(`Removed ${plural(ids.length, 'song')} from ${p ? p.name : 'the playlist'}`); return true; }
+        if (d.v === 'delete') { G.sheet = { type: 'delmany', ids }; draw(); return true; }
+        return true;
+      }
+      case 'sg-dodelmany': { const ids = G.sheet.ids; S.remove(ids); G.sheet = null; endPick(); toast('Deleted ' + plural(ids.length, 'song')); return true; }
+      case 'sg-songmenu': G.sheet = { type: 'songmenu', id: d.id }; draw(); return true;
+      case 'sg-smadd': G.sheet = { type: 'target', op: 'add', ids: [d.id] }; draw(); return true;
+      case 'sg-smmove': G.sheet = { type: 'target', op: 'move', ids: [d.id] }; draw(); return true;
+      case 'sg-smdup': { const c = S.duplicate(d.id, G.pl); G.sheet = null; if (c) toast('Made ' + c.title); else toast('Storage is full. The copy was not saved.'); return true; }
+      case 'sg-smup': case 'sg-smdown': if (G.pl) S.moveInList(G.pl, d.id, act === 'sg-smup' ? -1 : 1); draw(); return true;
+      case 'sg-smremove': { const p = curList(); if (p) S.removeFromList(p.id, d.id); G.sheet = null; toast('Removed from ' + (p ? p.name : 'the playlist')); return true; }
+      case 'sg-smdel': G.sheet = { type: 'delmany', ids: [d.id] }; draw(); return true;
+      case 'sg-lists': G.sheet = { type: 'target', op: 'toggle', ids: [G.id] }; draw(); return true;
+      case 'sg-target': applyTarget(d.id, G.sheet); return true;
+      case 'sg-targetnew': { const sh = G.sheet; G.sheet = { type: 'plname', op: sh.op, ids: sh.ids }; draw(); focusSoon('#sgplname'); return true; }
       case 'sg-dodelete': stopRun(); S.remove(G.id); G.sheet = null; G.id = null; open('lib'); return true;
       case 'sg-practice': G.path = G.path || A.pathway || A.settings.pathway || 'guitar'; G.sheet = { type: 'practice' }; G.practiceFrom = 'chart'; draw(); return true;
       case 'sg-pp': G.path = d.v; draw(); return true;
@@ -5901,6 +6139,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     return false;
   }
+  function focusSoon(sel, selectAll) { setTimeout(() => { const i = $(sel); if (i) { i.focus(); if (selectAll) try { i.select(); } catch (e) { } } }, 30); }
   function setTempo(v) { const song = cur(); song.tempo = Math.max(30, Math.min(320, Math.round(v))); S.save(song); restartIfPlaying(); draw(); }
   function restartIfPlaying() {
     const run = G.run, song = cur(); if (!run || run.o.mode !== 'listen' || !song) return;
@@ -5920,7 +6159,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (t.id === 'sgtext') { editBars(bars => { const b = bars[G.sel]; if (t.value) b.text = t.value; else delete b.text; }); return; }
     if (t.id === 'sgfree') { A.free.song = t.value; return; }
   }
-  function onKey(e) { if (e.target.id === 'sgchords' && e.key === 'Enter') { e.preventDefault(); click('sg-setchords', e.target, e); } }
+  function onKey(e) {
+    if (e.target.id === 'sgchords' && e.key === 'Enter') { e.preventDefault(); click('sg-setchords', e.target, e); }
+    if (e.target.id === 'sgplname' && e.key === 'Enter') { e.preventDefault(); click('sg-plsave', e.target, e); }
+  }
   function onPointer(e) {
     if (G.view !== 'practice' || !G.run) return;
     const hit = e.target.closest && e.target.closest('#songroot .hit'); if (!hit) return;

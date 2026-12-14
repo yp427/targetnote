@@ -350,11 +350,18 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   // Every song in a shared chart file (HTML export), a pasted link, or a text with several links.
   function importText(text) {
-    const out = [], lists = [];
+    // groups keep each link's playlist name with its songs, in the link's order
+    const out = [], lists = [], groups = [];
     const re = /(irealb(?:ook)?:\/\/[^"'<>\s]+)/g; let m;
     const t = String(text).replace(/&amp;/g, '&');
-    while ((m = re.exec(t))) { const d = decodeLink(m[1]); if (d) { d.songs.forEach(s => out.push(s)); if (d.playlist) lists.push(d.playlist); } }
-    return { songs: out.map(s => normSong(s)), playlists: lists };
+    while ((m = re.exec(t))) {
+      const d = decodeLink(m[1]); if (!d || !d.songs.length) continue;
+      const songs = d.songs.map(s => normSong(s)); songs.forEach(s => out.push(s));
+      const name = d.playlist && d.playlist.trim() ? d.playlist.trim() : null;
+      if (name) lists.push(name);
+      const g = groups.find(x => x.name === name); if (g) songs.forEach(s => g.songs.push(s)); else groups.push({ name, songs });
+    }
+    return { songs: out, playlists: lists, groups };
   }
   function normSong(s) {
     return {
@@ -396,20 +403,85 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (i >= 0) list[i] = song; else list.push(song);
     return saveAll(list);
   }
-  function remove(id) { return saveAll(all().filter(s => s.id !== id)); }
+  function remove(id) {
+    const ids = [].concat(id), drop = new Set(ids);
+    const ok = saveAll(all().filter(s => !drop.has(s.id)));
+    const pl = lists(); let ch = false;
+    pl.forEach(p => { const n = p.ids.filter(x => !drop.has(x)); if (n.length !== p.ids.length) { p.ids = n; ch = true; } });
+    if (ch) saveLists(pl);
+    return ok;
+  }
   function addMany(songs) {
-    // a song with the same title and chart as one already here is skipped
-    const list = all(), have = new Set(list.map(s => s.title + '|' + s.music));
-    let added = 0;
-    songs.forEach(s => { if (have.has(s.title + '|' + s.music)) return; have.add(s.title + '|' + s.music); list.push(normSong(Object.assign({}, s, { id: uid() }))); added++; });
-    return { added, ok: saveAll(list) };
+    // a song with the same title and chart as one already here is skipped; ids maps each input to its library song
+    const list = all(), have = new Map(list.map(s => [s.title + '|' + s.music, s.id]));
+    let added = 0; const ids = [];
+    songs.forEach(s => {
+      const k = s.title + '|' + s.music;
+      if (have.has(k)) { ids.push(have.get(k)); return; }
+      const n = normSong(Object.assign({}, s, { id: uid() })); list.push(n); have.set(k, n.id); ids.push(n.id); added++;
+    });
+    return { added, ids, ok: saveAll(list) };
+  }
+  function duplicate(id, listId) {
+    // a copy of the song, placed right after the original in the playlist it was copied from
+    const s = get(id); if (!s) return null;
+    const titles = new Set(all().map(x => x.title)), base = s.title.replace(/ \(copy(?: \d+)?\)$/, '');
+    let t = base + ' (copy)', n = 2; while (titles.has(t)) t = base + ' (copy ' + n++ + ')';
+    const c = normSong(Object.assign({}, s, { id: uid(), title: t, created: Date.now() }));
+    if (!save(c)) return null;
+    if (listId) { const pl = lists(), p = pl.find(x => x.id === listId); if (p) { const i = p.ids.indexOf(id); p.ids.splice(i < 0 ? p.ids.length : i + 1, 0, c.id); saveLists(pl); } }
+    return c;
+  }
+
+  // ------------------------------------------------------------------ playlists
+  // Stored as ct1.playlists: [{ id, name, ids: [song ids in order], created }]. A song can sit in many playlists;
+  // the library (All songs) holds every song once.
+  function normList(p) {
+    if (!p || typeof p !== 'object') return null;
+    return { id: p.id || uid(), name: String(p.name || 'Playlist'), ids: Array.isArray(p.ids) ? p.ids.filter((x, i, a) => typeof x === 'string' && a.indexOf(x) === i) : [], created: p.created || Date.now() };
+  }
+  function lists() { return (store().get('playlists', []) || []).map(normList).filter(Boolean); }
+  function saveLists(pl) { return store().set('playlists', pl); }
+  function getList(id) { return lists().find(p => p.id === id) || null; }
+  function listByName(name) { const n = String(name).trim().toLowerCase(); return lists().find(p => p.name.trim().toLowerCase() === n) || null; }
+  function listSongs(id) { const p = getList(id); if (!p) return []; const m = new Map(all().map(s => [s.id, s])); return p.ids.map(x => m.get(x)).filter(Boolean); }
+  function createList(name, ids) { const pl = lists(), p = normList({ name: String(name || '').trim() || 'New playlist', ids: ids || [] }); pl.push(p); return saveLists(pl) ? p : null; }
+  function editList(id, fn) { const pl = lists(), p = pl.find(x => x.id === id); if (!p) return null; const r = fn(p, pl); saveLists(pl); return r === undefined ? p : r; }
+  function renameList(id, name) { return editList(id, p => { p.name = String(name || '').trim() || p.name; }); }
+  function deleteList(id) { return saveLists(lists().filter(p => p.id !== id)); }
+  function dupList(id) {
+    const src = getList(id); if (!src) return null;
+    const names = new Set(lists().map(p => p.name)); let t = src.name + ' copy', n = 2; while (names.has(t)) t = src.name + ' copy ' + n++;
+    const pl = lists(), c = normList({ name: t, ids: src.ids.slice() }), i = pl.findIndex(p => p.id === id);
+    pl.splice(i + 1, 0, c); return saveLists(pl) ? c : null;
+  }
+  // add songs to a playlist (end), skipping ones already there; returns how many were added
+  function addToList(id, songIds) { let n = 0; editList(id, p => { [].concat(songIds).forEach(x => { if (p.ids.indexOf(x) < 0) { p.ids.push(x); n++; } }); }); return n; }
+  function removeFromList(id, songIds) { const drop = new Set([].concat(songIds)); return editList(id, p => { p.ids = p.ids.filter(x => !drop.has(x)); }); }
+  function moveToList(from, to, songIds) { if (from === to) return 0; const n = addToList(to, songIds); removeFromList(from, songIds); return n; }
+  function moveInList(id, songId, delta) {
+    return editList(id, p => { const i = p.ids.indexOf(songId); if (i < 0) return; const j = delta === -Infinity ? 0 : delta === Infinity ? p.ids.length - 1 : Math.max(0, Math.min(p.ids.length - 1, i + delta)); p.ids.splice(i, 1); p.ids.splice(j, 0, songId); });
+  }
+  function listsOf(songId) { return lists().filter(p => p.ids.indexOf(songId) >= 0); }
+  // import: each named group becomes a playlist (a playlist with the same name gets the new songs added)
+  function importGroups(groups, fallbackList) {
+    let added = 0, total = 0, ok = true; const made = [], into = [], allIds = [];
+    groups.forEach(g => {
+      const r = addMany(g.songs); added += r.added; total += g.songs.length; ok = ok && r.ok; r.ids.forEach(x => allIds.push(x));
+      if (g.name) {
+        const ex = listByName(g.name);
+        if (ex) { addToList(ex.id, r.ids); into.push(ex); } else { const p = createList(g.name, r.ids); if (p) made.push(p); }
+      } else if (fallbackList) addToList(fallbackList, r.ids);
+    });
+    return { added, total, ok, made, into, ids: allIds };
   }
 
   CT.songs = {
     parseChord, chordParts, chordText, prettyQual, pcOf, keyInfo, keyName, flatsFor, spellPC, transposeRaw,
     parseChart, serializeChart, resolveBars, playOrder, songTimeline, TS_BEATS, tsLabel,
     decodeLink, encodeLink, importText, unpackMusic, packMusic, composerDisplay, normSong, styleFor, defaultBpm,
-    all, get, save, remove, addMany, saveAll, uid
+    all, get, save, remove, addMany, saveAll, uid, duplicate,
+    lists, saveLists, getList, listByName, listSongs, createList, renameList, deleteList, dupList, addToList, removeFromList, moveToList, moveInList, listsOf, importGroups
   };
   if (typeof module !== 'undefined') module.exports = CT;
 })();
