@@ -1189,9 +1189,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // Shared output stage for everything the app plays (band, fret taps, splash). The band used to end in a
   // single DynamicsCompressor, which adds about +1.8 dB of automatic makeup gain and lets fast low-end peaks
   // through, so funk and R&B sat within 3 dB of full scale and went over with the mix sliders up. Now:
-  // a limiter (makeup gain cancelled) holds peaks near -4.5 dBFS, then a 4x oversampled soft clip, linear up
+  // a limiter (makeup gain cancelled) holds peaks near -7 dBFS, then a 4x oversampled soft clip, linear up
   // to -3 dBFS, rounds off anything that still gets past it under -1 dBFS, so nothing can hit 0 dBFS.
-  const OUT_LIM = -6, OUT_KNEE = 3;
+  const OUT_LIM = -9, OUT_KNEE = 3;
   // Web Audio's compressor makeup gain: (1 / gain at 0 dBFS) ^ 0.6, see the spec's DynamicsCompressorNode
   function makeupDb(thr, knee, ratio) { const top = thr + knee / 2, g0 = top + (0 - top) / ratio; return -0.6 * g0; }
   function safeOut(ctx) {
@@ -1239,9 +1239,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const unmake = c.createGain(); unmake.gain.value = Math.pow(10, -makeupDb(-10, 10, 2.5) / 20);
       master.connect(comp); comp.connect(unmake); unmake.connect(safeOut(c));
       const mk = (lvl, muted) => { const g = c.createGain(); g.gain.value = muted ? 0 : lvl; g.connect(master); return g; };
-      // drums and bass lose only the sub-bass under about 35 Hz (below the lowest bass note): it adds level
+      // drums and bass lose only the sub-bass under about 40 Hz (below the lowest bass note): it adds level
       // and woofer excursion in a car without being heard as pitch
-      const sub = () => { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 35; f.Q.value = 0.6; f.connect(master); return f; };
+      const sub = () => { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 40; f.Q.value = 0.6; f.connect(master); return f; };
       const mkS = (lvl, muted) => { const g = c.createGain(); g.gain.value = muted ? 0 : lvl; g.connect(sub()); return g; };
       this.drums = mkS(cfg.levels.drums, cfg.mute.drums); this.bass = mkS(cfg.levels.bass, cfg.mute.bass);
       const keysLevel = c.createGain(); keysLevel.gain.value = cfg.mute.keys ? 0 : cfg.levels.keys * (cfg.keysGain == null ? 1 : cfg.keysGain); keysLevel.connect(master);
@@ -1328,8 +1328,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     kick(t, v) {
       const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
-      o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.1);
-      this.env(g, t, v * 0.95, 0.004, 0.32); o.connect(g); g.connect(this.drums); o.start(t); o.stop(t + 0.4);
+      // stops at 60 Hz with a shorter tail: the old 48 Hz boom was mostly sub that laptop and phone speakers
+      // can't play, so they distorted on it. A little 2nd harmonic keeps the thump audible on small speakers.
+      o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.08);
+      this.env(g, t, v * 0.6, 0.004, 0.22); o.connect(g); g.connect(this.drums); o.start(t); o.stop(t + 0.32);
+      const o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'sine';
+      o2.frequency.setValueAtTime(260, t); o2.frequency.exponentialRampToValueAtTime(120, t + 0.08);
+      this.env(g2, t, v * 0.16, 0.003, 0.09); o2.connect(g2); g2.connect(this.drums); o2.start(t); o2.stop(t + 0.15);
     }
     snare(t, v, ghost) {
       const c = this.ctx, n = this.noiseSrc(t, 0.25), f = c.createBiquadFilter(), g = c.createGain();
@@ -1417,7 +1422,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       // mostly sine with a quieter octave partial so it reads on small speakers without pushing the low end into distortion
       const c = this.ctx, f = 440 * Math.pow(2, (midi - 69) / 12), g = c.createGain(), lp = c.createBiquadFilter();
       lp.type = 'lowpass'; lp.Q.value = 0.6; lp.frequency.setValueAtTime(260 + 520 * v * bright, t); lp.frequency.setTargetAtTime(240, t + 0.005, 0.06);
-      const end = t + Math.max(0.12, dur * 0.85), pk = v * 0.62;
+      const end = t + Math.max(0.12, dur * 0.85), pk = v * 0.5;
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(pk, t + 0.012);
       g.gain.setTargetAtTime(pk * 0.08, t + 0.02, ring * 0.45);
       g.gain.setTargetAtTime(0.0001, end, 0.03);
