@@ -107,7 +107,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const L = this.land, st = this.settings, ctx = this.env.ctx, band = this.env.band, spb = L.spb;
       const t0 = L.nextBarT;
       if (L.countIn) {
-        band.scheduleBar({ t0, spb, chord: L.curLoop.chords[0], next: L.curLoop.chords[0], countIn: true, swing: L.swing });
+        band.loopBar({ t0, spb, chord: L.curLoop.chords[0], countIn: true });
         L.countInT = t0; L.bars.push({ t0, countIn: true, loopIdx: L.loopIdx, barInLoop: -1 });
         L.countIn = false; L.nextBarT = t0 + 4 * spb; return;
       }
@@ -115,7 +115,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (b === 0) { loop.startT = t0; if (!L.nextLoop && L.loopIdx + 1 < L.loopsBudget) L.nextLoop = this.buildLoopFor(L.loopIdx + 1); }
       // find chord for this bar
       let ci = 0; for (let i = 0; i < loop.chords.length; i++) if (b >= loop.chords[i].startBar) ci = i;
-      const chord = loop.chords[ci], barIn = b - chord.startBar, left = chord.bars - barIn;
+      const chord = loop.chords[ci];
       let nextChord;
       if (b + 1 < loop.bars) { const nb = b + 1; let nci = 0; for (let i = 0; i < loop.chords.length; i++) if (nb >= loop.chords[i].startBar) nci = i; nextChord = loop.chords[nci]; }
       else {
@@ -130,11 +130,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         const ev = { t: t0, idealA, deg: target, chord, loopIdx: L.loopIdx, bar: b, state: 'pending', pl: loop.pl, evalAt: t0 + spb * 0.75, mode: st.timing, spb, plan: L.spec.plan, key: loop.pl.key, q: loop.pl.q, revealAt: L.spec.plan === 'live' ? t0 - 2 * spb : -1 };
         ev.pcs = [degPC(chord.root, target, chord)];
         L.events.push(ev);
-        // sustain landing chord
       }
-      const sustain = !!landing || (chord.land && barIn === 0 && chord.bars > 1);
+      // the same bar a lead sheet plays (04e loopBar): no held chord on landing bars
       band.cfg.variety = L.variety;
-      band.scheduleBar({ t0, spb, chord, next: nextChord, barIn, chordBarsLeft: left, sustain: !!landing && chord.bars >= 1 && L.rung !== 4 ? true : (L.rung === 4 ? barIn === 0 && Math.random() < 0.3 : false), swing: L.swing, brush: Math.random() < 0.25, walking: L.tempo < 200 && (L.variety > 0 ? Math.random() < 0.6 : (this.sessBand.walk = this.sessBand.walk == null ? Math.random() < 0.5 : this.sessBand.walk)) });
+      band.loopBar({ t0, spb, chord, next: nextChord, swing: L.swing, walking: L.tempo < 200 && (L.variety > 0 ? Math.random() < 0.6 : (this.sessBand.walk = this.sessBand.walk == null ? Math.random() < 0.5 : this.sessBand.walk)) });
       L.bars.push({ t0, loopIdx: L.loopIdx, barInLoop: b, chordIdx: ci, countIn: false });
       if (L.bars.length > 24) L.bars.shift();
       L.loopBarIdx++; L.nextBarT = t0 + 4 * spb;

@@ -2300,8 +2300,17 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (this.opts && this.opts.comp === 'guitar' && CT.gtrSamples && CT.gtrSamples()) return this.strum(t, o.shell || this.shellVoicing(chord, dur), dur, vel, o);
       const notes = voicing(chord, this.prevVoicing, this.cfg.variety === 0 ? this.form : null);
       this.prevVoicing = notes;
-      const roll = o.roll != null ? o.roll : 0.011;
-      notes.forEach((m, i) => this.rhodes(t + i * roll + (Math.random() - 0.5) * 0.004, m, dur, vel * (0.88 + Math.random() * 0.24), o.att));
+      // Yash (2026-12-14): rolling every chord sounds forced. Most hits land together (a few ms of human
+      // spread, no bottom-up order); some roll lightly, a few roll the full amount, never two full rolls running.
+      // Short stabs are nearly always together. o.rolled keeps a deliberate roll (the song's last chord).
+      let roll = o.roll != null ? o.roll : 0.011, spread = 0.004;
+      if (!o.rolled) {
+        const r = Math.random(), stab = dur < 0.3;
+        const kind = stab ? (r < 0.85 ? 'flat' : 'light') : (r < 0.5 ? 'flat' : r < 0.8 || this.lastRoll === 'full' ? 'light' : 'full');
+        if (kind === 'flat') { roll = 0; spread = 0.007; } else if (kind === 'light') roll *= 0.4;
+        this.lastRoll = kind;
+      }
+      notes.forEach((m, i) => this.rhodes(t + i * roll + (Math.random() - 0.5) * spread, m, dur, vel * (0.88 + Math.random() * 0.24), o.att));
     }
 
     // ---- comping guitar. Shell voicings: root low on the 6th or 5th string with the 3rd and 7th above
@@ -3067,6 +3076,15 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (this.style.id === 'lofi' && this.cfg.vinyl) for (let i = 0; i < 4; i++) if (Math.random() < 0.5) this.tick(T(Math.random() * beats), 0.05 + Math.random() * 0.11);
     this.feelBar++; this.barNo++;
   };
+  // One whole bar of a drill loop (Open and pathway landings, the style demo) played exactly as a lead sheet bar.
+  // info: { t0, spb, chord, next, swing, walking, countIn }. No held "sustain" chord on landing bars: the band
+  // comps, accents the phrase top and lets the drums answer the comping the same way it does under a song.
+  P.loopBar = function (info) {
+    if (info.countIn) return this.songBar({ countIn: true, t0: info.t0, spb: info.spb, beats: 4 });
+    const i = Object.assign({}, info, { beats: 4, segs: [{ b: 0, d: 4, chord: info.chord }], sustain: false });
+    delete i.barIn; delete i.chordBarsLeft; delete i.brush;
+    this.songBar(i);
+  };
   // The tonic of a song in its played key: 6/9 for major keys, m6 for minor. Without a key, the first chord's root.
   function tonicChord(song, transpose, firstChord) {
     const S = CT.songs, ki = song.key ? S.keyInfo(song.key) : null;
@@ -3115,7 +3133,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     if (o.comp !== 'none') {
       this.compCell = null;
-      this.chordHit(t + 0.01, ch, ring, 0.55, { roll: 0.035, att: 0.02 });
+      this.chordHit(t + 0.01, ch, ring, 0.55, { roll: 0.035, att: 0.02, rolled: true });
     }
   };
   CT.bandChord = bandChord;
@@ -4052,7 +4070,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const L = this.land, st = this.settings, ctx = this.env.ctx, band = this.env.band, spb = L.spb;
       const t0 = L.nextBarT;
       if (L.countIn) {
-        band.scheduleBar({ t0, spb, chord: L.curLoop.chords[0], next: L.curLoop.chords[0], countIn: true, swing: L.swing });
+        band.loopBar({ t0, spb, chord: L.curLoop.chords[0], countIn: true });
         L.countInT = t0; L.bars.push({ t0, countIn: true, loopIdx: L.loopIdx, barInLoop: -1 });
         L.countIn = false; L.nextBarT = t0 + 4 * spb; return;
       }
@@ -4060,7 +4078,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (b === 0) { loop.startT = t0; if (!L.nextLoop && L.loopIdx + 1 < L.loopsBudget) L.nextLoop = this.buildLoopFor(L.loopIdx + 1); }
       // find chord for this bar
       let ci = 0; for (let i = 0; i < loop.chords.length; i++) if (b >= loop.chords[i].startBar) ci = i;
-      const chord = loop.chords[ci], barIn = b - chord.startBar, left = chord.bars - barIn;
+      const chord = loop.chords[ci];
       let nextChord;
       if (b + 1 < loop.bars) { const nb = b + 1; let nci = 0; for (let i = 0; i < loop.chords.length; i++) if (nb >= loop.chords[i].startBar) nci = i; nextChord = loop.chords[nci]; }
       else {
@@ -4075,11 +4093,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         const ev = { t: t0, idealA, deg: target, chord, loopIdx: L.loopIdx, bar: b, state: 'pending', pl: loop.pl, evalAt: t0 + spb * 0.75, mode: st.timing, spb, plan: L.spec.plan, key: loop.pl.key, q: loop.pl.q, revealAt: L.spec.plan === 'live' ? t0 - 2 * spb : -1 };
         ev.pcs = [degPC(chord.root, target, chord)];
         L.events.push(ev);
-        // sustain landing chord
       }
-      const sustain = !!landing || (chord.land && barIn === 0 && chord.bars > 1);
+      // the same bar a lead sheet plays (04e loopBar): no held chord on landing bars
       band.cfg.variety = L.variety;
-      band.scheduleBar({ t0, spb, chord, next: nextChord, barIn, chordBarsLeft: left, sustain: !!landing && chord.bars >= 1 && L.rung !== 4 ? true : (L.rung === 4 ? barIn === 0 && Math.random() < 0.3 : false), swing: L.swing, brush: Math.random() < 0.25, walking: L.tempo < 200 && (L.variety > 0 ? Math.random() < 0.6 : (this.sessBand.walk = this.sessBand.walk == null ? Math.random() < 0.5 : this.sessBand.walk)) });
+      band.loopBar({ t0, spb, chord, next: nextChord, swing: L.swing, walking: L.tempo < 200 && (L.variety > 0 ? Math.random() < 0.6 : (this.sessBand.walk = this.sessBand.walk == null ? Math.random() < 0.5 : this.sessBand.walk)) });
       L.bars.push({ t0, loopIdx: L.loopIdx, barInLoop: b, chordIdx: ci, countIn: false });
       if (L.bars.length > 24) L.bars.shift();
       L.loopBarIdx++; L.nextBarT = t0 + 4 * spb;
@@ -5703,7 +5720,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         if (!loop || bi >= loop.bars) { loop = CT.buildLoop({ rung: 3, quality: 'major', key: Math.floor(Math.random() * 12), richness: st.richness, variety: 2, sess }); bi = 0; loop.chords.forEach((c, i) => { c.startBar = loop.chords.slice(0, i).reduce((a, x) => a + x.bars, 0); }); }
         let ci = 0; loop.chords.forEach((c, i) => { if (bi >= c.startBar) ci = i; });
         const c = loop.chords[ci], nx = loop.chords[Math.min(ci + 1, loop.chords.length - 1)];
-        A.band.scheduleBar({ t0: t, spb, chord: c, next: bi + 1 >= loop.bars ? loop.chords[0] : (loop.chords[ci + 1] && bi + 1 >= loop.chords[ci + 1].startBar ? loop.chords[ci + 1] : c), barIn: bi - c.startBar, chordBarsLeft: c.bars - (bi - c.startBar), swing: st.swing >= 0 ? st.swing : CT.STYLES[st.style].swing, sustain: c.land && bi === c.startBar, walking: Math.random() < 0.6, brush: Math.random() < 0.2 });
+        A.band.loopBar({ t0: t, spb, chord: c, next: bi + 1 >= loop.bars ? loop.chords[0] : (loop.chords[ci + 1] && bi + 1 >= loop.chords[ci + 1].startBar ? loop.chords[ci + 1] : c), swing: st.swing >= 0 ? st.swing : CT.STYLES[st.style].swing, walking: Math.random() < 0.6 });
         t += 4 * spb; bi++;
       }
     };
