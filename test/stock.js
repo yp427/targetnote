@@ -14,6 +14,16 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   ok(st.n === 30 && st.v === 1 && st.lists.length === 1 && st.lists[0][0] === 'Jazz 30' && st.lists[0][1] === 30, 'seed ' + JSON.stringify(st));
   const bad = await ev(() => CT.songs.all().filter(s => { try { const t = CT.songs.songTimeline(s); return !t || !t.order || !t.order.length; } catch (e) { return true; } }).map(s => s.title));
   ok(!bad.length, 'timelines ' + bad.join(', '));
+  // no blank bars: a section mark before the bar line belongs to the bar it opens (regression: blank bar at each section)
+  const blank = await ev(() => CT.songs.all().flatMap(s => CT.songs.parseChart(s.music).filter(b => !b.filler && !b.cells.some(c => c && (c.c || c.x || c.r || c.n || c.p))).map(() => s.title)));
+  ok(!blank.length, 'blank bars in ' + blank.join(', '));
+  for (const [t, f] of [['All The Things You Are', '03-attya'], ['Girl From Ipanema, The', '04-ipanema'], ['Night And Day', '05-night-and-day']]) {
+    const id = await ev(t => CT.songs.all().find(s => s.title === t).id, t);
+    await page.goto('http://localhost:8765/index.html'); await page.waitForTimeout(400);
+    await page.click('[data-act=sg-lib]'); await page.waitForTimeout(150);
+    await page.click(`[data-act=sg-open][data-id="${id}"]`); await page.waitForTimeout(200); await shot(f);
+  }
+  await page.goto('http://localhost:8765/index.html'); await page.waitForTimeout(400);
   await page.click('[data-act=sg-lib]'); await page.waitForTimeout(150); await shot('01-library');
   const rm = await ev(() => CT.songs.all().find(s => s.title === 'Round Midnight').id);
   await page.click(`[data-act=sg-open][data-id="${rm}"]`); await page.waitForTimeout(200); await shot('02-round-midnight');
