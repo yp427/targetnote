@@ -409,8 +409,21 @@ h2.shead .revert:active{transform:scale(.92)}
 .sglist{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .sgrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line)}
 .sgrow:last-child{border-bottom:0}.sgrow b{font-size:16px}
+/* swipe to delete */
+.sgrow.sw{position:relative;padding:0;overflow:hidden;touch-action:pan-y}
+.sgrow.sw .sgsw{display:flex;align-items:stretch;width:100%;background:var(--panel);position:relative;z-index:1;padding-left:14px}
+.sgrow.sw .sgsw .sgopen{padding:12px 0}
+.sgdel{position:absolute;right:0;top:0;bottom:0;width:88px;background:var(--bad);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.sgplic{color:var(--acc);display:flex;flex:none}.sgopen>svg:last-child{color:var(--dim);flex:none;margin-right:12px}
+.sgtabs{padding:0 16px 10px}.sgtabs .seg{max-width:360px}
+.sgsort{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}.sgsort::-webkit-scrollbar{display:none}
+.sgsort .chip{flex:none;padding:6px 11px;font-size:12px}.sgsort .small{flex:none;margin-right:2px}
+.sgtoast.act{display:flex;align-items:center;gap:14px;padding:6px 6px 6px 16px}
+.sgtoast.act button{background:var(--bg);color:var(--text);border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px}
+.sgmrow .grow .small{display:block;margin-top:2px;font-size:12px;line-height:1.3}
+.sgpdf{display:flex;flex-direction:column;gap:10px;margin-top:10px;max-height:56vh;overflow:auto;border-radius:10px}
+.sgpdf img{width:100%;display:block;border:1px solid var(--line);border-radius:6px;background:#fff}
 .sgrow .sgopen{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:0;color:inherit}
-.sgrow:has(.sgopen){padding:0 0 0 14px;gap:0}.sgrow:has(.sgopen) .sgopen{padding:12px 0}
 .sgrow .grow{min-width:0}.sgrow .grow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sgmore{align-self:stretch;width:46px;display:flex;align-items:center;justify-content:center;color:var(--dim);flex:none}
 .sglist.picking .sgrow{padding-left:10px}.sgrow.on{background:var(--accs)}
@@ -1263,6 +1276,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   // Every song in a shared chart file (HTML export), a pasted link, or a text with several links.
   function importText(text) {
+    // a targetnote file carries every song's own settings in a data block; its link is for chart apps
+    const tn = readTN(text); if (tn) return tn;
     // groups keep each link's playlist name with its songs, in the link's order
     const out = [], lists = [], groups = [];
     const re = /(irealb(?:ook)?:\/\/[^"'<>\s]+)/g; let m;
@@ -1275,6 +1290,42 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const g = groups.find(x => x.name === name); if (g) songs.forEach(s => g.songs.push(s)); else groups.push({ name, songs });
     }
     return { songs: out, playlists: lists, groups };
+  }
+  const TN_RE = /<script type="application\/json" id="targetnote-data">([\s\S]*?)<\/script>/;
+  function readTN(text) {
+    const m = TN_RE.exec(String(text)); if (!m) return null;
+    let o; try { o = JSON.parse(m[1].replace(/<\\\//g, '</')); } catch (e) { return null; }
+    if (!o || o.app !== 'targetnote' || !Array.isArray(o.songs)) return null;
+    const songs = o.songs.filter(x => x && x.title && x.music).map(x => normSong(Object.assign({}, x, { id: null })));
+    const name = o.playlist && String(o.playlist).trim() ? String(o.playlist).trim() : null;
+    return { songs, playlists: name ? [name] : [], groups: songs.length ? [{ name, songs }] : [] };
+  }
+  // targetnote file: an HTML page with one chart link (read by chart apps such as iReal Pro) and a data block
+  // with the full songs (tempo, band style, key, repeats) that targetnote reads back on import
+  function exportHTML(songs, playlist) {
+    const e = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const name = playlist || (songs.length === 1 ? songs[0].title : songs.length + ' songs');
+    const link = encodeLink(songs, songs.length > 1 ? (playlist || 'targetnote') : playlist);
+    const keep = songs.map(x => ({ title: x.title, composer: x.composer, style: x.style, key: x.key, music: x.music, comp: x.comp, bpm: x.bpm, repeats: x.repeats, band: x.band, tempo: x.tempo, reps: x.reps, tr: x.tr }));
+    const data = JSON.stringify({ app: 'targetnote', format: 1, exported: new Date().toISOString(), playlist: playlist || null, songs: keep }).replace(/<\//g, '<\\/');
+    const rows = songs.map(x => `<li><b>${e(x.title)}</b>${x.composer ? ' · ' + e(composerDisplay(x.composer)) : ''}</li>`).join('');
+    return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="generator" content="targetnote"><title>${e(name)}</title></head>
+<body style="font-family:-apple-system,system-ui,sans-serif;padding:20px;max-width:640px;margin:auto">
+<h2><a href="${e(link)}">${e(name)}</a></h2>
+<ul>${rows}</ul>
+<p style="color:#777;font-size:13px">targetnote file. Import it in targetnote (Lead sheets, Import), or tap the title to open ${songs.length === 1 ? 'the chart' : 'the charts'} in a chart app that reads irealb:// links, such as iReal Pro.</p>
+<script type="application/json" id="targetnote-data">${data}<\/script>
+</body></html>`;
+  }
+  // library order: title, composer (charts store the surname first), or newest added first
+  function sortSongs(list, by) {
+    const idx = new Map(all().map((x, i) => [x.id, i])), t = (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
+    const l = list.slice();
+    if (by === 'composer') l.sort((a, b) => (!a.composer - !b.composer) || a.composer.localeCompare(b.composer, undefined, { sensitivity: 'base' }) || t(a, b));
+    else if (by === 'added') l.sort((a, b) => (b.created || 0) - (a.created || 0) || (idx.get(b.id) || 0) - (idx.get(a.id) || 0));
+    else if (by === 'title') l.sort(t);
+    return l;
   }
   function normSong(s) {
     return {
@@ -1331,7 +1382,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     songs.forEach(s => {
       const k = s.title + '|' + s.music;
       if (have.has(k)) { ids.push(have.get(k)); return; }
-      const n = normSong(Object.assign({}, s, { id: uid() })); list.push(n); have.set(k, n.id); ids.push(n.id); added++;
+      const n = normSong(Object.assign({}, s, { id: uid(), created: Date.now() })); list.push(n); have.set(k, n.id); ids.push(n.id); added++;
     });
     return { added, ids, ok: saveAll(list) };
   }
@@ -1392,7 +1443,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   CT.songs = {
     parseChord, chordParts, chordText, prettyQual, pcOf, keyInfo, keyName, flatsFor, spellPC, transposeRaw,
     parseChart, serializeChart, resolveBars, playOrder, songTimeline, TS_BEATS, tsLabel,
-    decodeLink, encodeLink, importText, unpackMusic, packMusic, composerDisplay, normSong, styleFor, defaultBpm,
+    decodeLink, encodeLink, importText, exportHTML, sortSongs, unpackMusic, packMusic, composerDisplay, normSong, styleFor, defaultBpm,
     all, get, save, remove, addMany, saveAll, uid, duplicate,
     lists, saveLists, getList, listByName, listSongs, createList, renameList, deleteList, dupList, addToList, removeFromList, moveToList, moveInList, listsOf, importGroups
   };
@@ -5546,7 +5597,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   const Ic = (n, s) => P[n] ? `<svg class="ic" aria-hidden="true" width="${s || 22}" height="${s || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>` : I(n, s);
   const STYLE_NAME = id => (CT.STYLES[id] || CT.STYLES.jazz).name;
   const KEYS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-  const G = { view: null, id: null, edit: false, sel: null, undo: [], q: '', sheet: null, run: null, mode: null, toast: null, pl: null, picking: false, picked: [] };
+  const G = { view: null, id: null, edit: false, sel: null, undo: [], q: '', sheet: null, run: null, mode: null, toast: null, pl: null, picking: false, picked: [], tab: 'songs' };
   CT.songState = G;
 
   // ------------------------------------------------------------------ helpers
@@ -5561,7 +5612,14 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (!keepUndo && old && old.music !== song.music) { G.undo.push(old.music); if (G.undo.length > 60) G.undo.shift(); }
     if (!S.save(song)) toast('Storage is full. The change was not saved.');
   }
-  function toast(t) { G.toast = { t, at: Date.now() }; draw(); setTimeout(() => { if (G.toast && Date.now() - G.toast.at >= 2900) { G.toast = null; draw(); } }, 3000); }
+  function toast(t, undo) {
+    const ms = undo ? 6000 : 3000, at = Date.now(); G.toast = { t, at, undo }; draw();
+    setTimeout(() => { if (G.toast && G.toast.at === at) { G.toast = null; const el = root().querySelector('.sgtoast'); if (el) el.remove(); } }, ms);
+  }
+  // songs and playlists as they are now, for Undo after a delete
+  function snapshot() { const st = CT.store, a = st.get('songs', []), b = st.get('playlists', []); return () => { st.set('songs', a); st.set('playlists', b); }; }
+  function sortKey() { return G.pl ? 'songSortList' : 'songSort'; }
+  function sortBy() { const v = CT.store.get(sortKey(), null); return v || (G.pl ? 'order' : 'title'); }
   function root() {
     let r = $('#songroot');
     if (!r) { r = document.createElement('div'); r.id = 'songroot'; r.hidden = true; $('#app').appendChild(r); }
@@ -5571,31 +5629,51 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // ------------------------------------------------------------------ library
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   function curList() { if (G.pl && !S.getList(G.pl)) G.pl = null; return G.pl ? S.getList(G.pl) : null; }
-  function libHTML() {
-    const all = S.all(), pl = curList(), lists = S.lists(), q = G.q.trim().toLowerCase();
-    const list = pl ? S.listSongs(pl.id) : all.sort((a, b) => a.title.localeCompare(b.title));
-    const shown = q ? list.filter(s => (s.title + ' ' + s.composer + ' ' + s.style).toLowerCase().indexOf(q) >= 0) : list;
-    const picked = new Set(G.picked);
-    let h = `<div class="sgtop"><button class="iconbtn" data-act="${G.picking ? 'sg-pickx' : 'sg-close'}" aria-label="${G.picking ? 'Cancel' : 'Back'}">${G.picking ? I('x', 20) : I('back', 20)}</button><h1 class="grow">${G.picking ? (G.picked.length ? G.picked.length + ' selected' : 'Select songs') : 'Lead sheets'}</h1>`;
-    if (G.picking) h += `<button class="btn sm ghost" data-act="sg-pickall">${shown.length && shown.every(s => picked.has(s.id)) ? 'None' : 'All'}</button>`;
-    else h += `${list.length ? `<button class="iconbtn" data-act="sg-pick" aria-label="Select songs">${Ic('check', 20)}</button>` : ''}<button class="iconbtn" data-act="sg-import" aria-label="Import">${Ic('import', 20)}</button><button class="iconbtn" data-act="sg-new" aria-label="New song">${I('plus', 20)}</button>`;
-    h += `</div><div class="sgscroll">`;
-    if (all.length || lists.length) {
-      h += `<div class="sgpls"><button class="chip${pl ? '' : ' on'}" data-act="sg-pl" data-id="">All songs <span>${all.length}</span></button>${lists.map(p => `<button class="chip${pl && pl.id === p.id ? ' on' : ''}" data-act="sg-pl" data-id="${esc(p.id)}">${esc(p.name)} <span>${S.listSongs(p.id).length}</span></button>`).join('')}<button class="chip extra" data-act="sg-plnew" aria-label="New playlist">${I('plus', 14)} Playlist</button></div>`;
-      if (pl) h += `<div class="sgplhead">${Ic('list', 20)}<div class="grow"><b>${esc(pl.name)}</b><div class="small">${plural(list.length, 'song')}</div></div><button class="iconbtn" data-act="sg-plmenu" aria-label="Playlist options">${Ic('more', 20)}</button></div>`;
-    }
-    if (list.length > 6) h += `<label class="sgsearch">${Ic('search', 18)}<input id="sgq" type="search" placeholder="Search" value="${esc(G.q)}" autocomplete="off"></label>`;
-    if (!all.length) h += `<div class="sgempty"><span class="pico big">${Ic('sheet', 44)}</span><b>No songs yet</b><div class="small">Import a chart file or link, or write a new chart.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-import">${Ic('import', 18)}Import</button><button class="btn" data-act="sg-new">${I('plus', 18)}New</button></div></div>`;
-    else if (pl && !list.length) h += `<div class="sgempty sm"><b>This playlist is empty</b><div class="small">In All songs, tap ⋯ on a song or select several, then Add to playlist.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="sg-pl" data-id="">All songs</button><button class="btn" data-act="sg-new">${I('plus', 18)}New song</button></div></div>`;
-    else h += `<div class="sglist${G.picking ? ' picking' : ''}">${shown.map(s => { const v = songView(s), on = picked.has(s.id);
+  const SORTS = [['order', 'Playlist order'], ['title', 'Title'], ['composer', 'Composer'], ['added', 'Date added']];
+  // a row that slides left to show its delete button
+  const swipeRow = (inner, act, id, label) => `<div class="sgrow sw" data-swipe="1"><div class="sgsw">${inner}</div><button class="sgdel" data-act="${act}" data-id="${esc(id)}">${label}</button></div>`;
+  function songRows(shown, picked) {
+    const inPl = !!G.pl;
+    return `<div class="sglist${G.picking ? ' picking' : ''}">${shown.map(s => { const v = songView(s), on = picked.has(s.id);
       const main = `<div class="grow"><b>${esc(s.title)}</b><div class="small">${esc(S.composerDisplay(s.composer))}</div></div><div class="sgmeta"><span>${esc(v.keyText.replace(' major', '').replace(' minor', 'm'))}</span><span class="small">${esc(STYLE_NAME(v.style))}</span></div>`;
       return G.picking ? `<button class="sgrow${on ? ' on' : ''}" data-act="sg-pickone" data-id="${esc(s.id)}"><span class="sgck">${Ic(on ? 'check' : 'circle', 22)}</span>${main}</button>`
-        : `<div class="sgrow"><button class="sgopen" data-act="sg-open" data-id="${esc(s.id)}">${main}</button><button class="sgmore" data-act="sg-songmenu" data-id="${esc(s.id)}" aria-label="Song options">${Ic('more', 18)}</button></div>`; }).join('')}</div>`;
-    if (list.length && !G.picking) h += `<div class="small sgcount">${plural(list.length, 'song')}</div>`;
+        : swipeRow(`<button class="sgopen" data-act="sg-open" data-id="${esc(s.id)}">${main}</button><button class="sgmore" data-act="sg-songmenu" data-id="${esc(s.id)}" aria-label="Song options">${Ic('more', 18)}</button>`, inPl ? 'sg-swremove' : 'sg-swdel', s.id, inPl ? 'Remove' : 'Delete'); }).join('')}</div>`;
+  }
+  function libHTML() {
+    const all = S.all(), pl = curList(), q = G.q.trim().toLowerCase();
+    if (pl) G.tab = 'lists';
+    const top = (title, back) => `<div class="sgtop"><button class="iconbtn" data-act="${G.picking ? 'sg-pickx' : back}" aria-label="${G.picking ? 'Cancel' : 'Back'}">${G.picking ? I('x', 20) : I('back', 20)}</button><h1 class="grow">${G.picking ? (G.picked.length ? G.picked.length + ' selected' : 'Select songs') : title}</h1>`;
+    let h;
+    // ---- playlists tab
+    if (G.tab === 'lists' && !pl) {
+      const lists = S.lists();
+      h = top('Lead sheets', 'sg-close') + `<button class="iconbtn" data-act="sg-import" aria-label="Import">${Ic('import', 20)}</button><button class="iconbtn" data-act="sg-plnew" aria-label="New playlist">${I('plus', 20)}</button></div>`;
+      h += `<div class="sgtabs"><div class="seg"><button data-act="sg-tab" data-v="songs">Songs</button><button class="on" data-act="sg-tab" data-v="lists">Playlists</button></div></div><div class="sgscroll">`;
+      if (!lists.length) h += `<div class="sgempty sm"><span class="pico big">${Ic('list', 40)}</span><b>No playlists yet</b><div class="small">Import a playlist from a chart app, or make one and add songs to it.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-plnew">${I('plus', 18)}New playlist</button></div></div>`;
+      else h += `<div class="sglist">${lists.map(p => { const n = S.listSongs(p.id).length; return swipeRow(`<button class="sgopen" data-act="sg-pl" data-id="${esc(p.id)}"><span class="sgplic">${Ic('list', 20)}</span><div class="grow"><b>${esc(p.name)}</b><div class="small">${plural(n, 'song')}</div></div>${I('chev', 18)}</button>`, 'sg-swpldel', p.id, 'Delete'); }).join('')}</div><div class="small sgcount">${plural(lists.length, 'playlist')} · swipe left to delete</div>`;
+      return h + '</div>';
+    }
+    // ---- songs (whole library or one playlist)
+    const by = sortBy(), base = pl ? S.listSongs(pl.id) : all;
+    const list = by === 'order' && pl ? base : S.sortSongs(base, by === 'order' ? 'title' : by);
+    const shown = q ? list.filter(s => (s.title + ' ' + s.composer + ' ' + s.style).toLowerCase().indexOf(q) >= 0) : list;
+    const picked = new Set(G.picked);
+    h = top(pl ? esc(pl.name) : 'Lead sheets', pl ? 'sg-pl' : 'sg-close');
+    if (G.picking) h += `<button class="btn sm ghost" data-act="sg-pickall">${shown.length && shown.every(s => picked.has(s.id)) ? 'None' : 'All'}</button>`;
+    else h += `${list.length ? `<button class="iconbtn" data-act="sg-pick" aria-label="Select songs">${Ic('check', 20)}</button>` : ''}${pl ? `<button class="iconbtn" data-act="sg-plmenu" aria-label="Playlist options">${Ic('more', 20)}</button>` : `<button class="iconbtn" data-act="sg-import" aria-label="Import">${Ic('import', 20)}</button>`}<button class="iconbtn" data-act="sg-new" aria-label="New song">${I('plus', 20)}</button>`;
+    h += `</div>`;
+    if (!pl && !G.picking) h += `<div class="sgtabs"><div class="seg"><button class="on" data-act="sg-tab" data-v="songs">Songs</button><button data-act="sg-tab" data-v="lists">Playlists</button></div></div>`;
+    h += `<div class="sgscroll">`;
+    if (list.length > 1) h += `<div class="sgsort"><span class="small">Sort</span>${SORTS.filter(x => pl || x[0] !== 'order').map(x => `<button class="chip${by === x[0] ? ' on' : ''}" data-act="sg-sort" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+    if (list.length > 6) h += `<label class="sgsearch">${Ic('search', 18)}<input id="sgq" type="search" placeholder="Search" value="${esc(G.q)}" autocomplete="off"></label>`;
+    if (!all.length) h += `<div class="sgempty"><span class="pico big">${Ic('sheet', 44)}</span><b>No songs yet</b><div class="small">Import a chart file or link, or write a new chart.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-import">${Ic('import', 18)}Import</button><button class="btn" data-act="sg-new">${I('plus', 18)}New</button></div></div>`;
+    else if (pl && !list.length) h += `<div class="sgempty sm"><b>This playlist is empty</b><div class="small">In Songs, tap ⋯ on a song or select several, then Add to playlist.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="sg-tab" data-v="songs">Songs</button><button class="btn" data-act="sg-new">${I('plus', 18)}New song</button></div></div>`;
+    else h += songRows(shown, picked);
+    if (list.length && !G.picking) h += `<div class="small sgcount">${plural(list.length, 'song')} · swipe left to ${pl ? 'remove' : 'delete'}</div>`;
     h += '</div>';
     if (G.picking) {
-      const n = G.picked.length, dis = n ? '' : ' disabled';
-      h += `<div class="sgselbar"><button data-act="sg-bulk" data-v="add"${dis}>${Ic('listadd', 22)}<span>Add to</span></button>${pl ? `<button data-act="sg-bulk" data-v="move"${dis}>${Ic('move', 22)}<span>Move to</span></button>` : ''}<button data-act="sg-bulk" data-v="dup"${dis}>${Ic('dup', 22)}<span>Duplicate</span></button>${pl ? `<button data-act="sg-bulk" data-v="remove"${dis}>${I('x', 22)}<span>Remove</span></button>` : ''}<button class="bad" data-act="sg-bulk" data-v="delete"${dis}>${Ic('trash', 22)}<span>Delete</span></button></div>`;
+      const n = G.picked.length, dis = n ? '' : ' disabled', b = (v, ic, label, cls) => `<button${cls ? ' class="' + cls + '"' : ''} data-act="sg-bulk" data-v="${v}"${dis}>${ic}<span>${label}</span></button>`;
+      h += `<div class="sgselbar">${b('export', Ic('share', 22), 'Export')}${b('add', Ic('listadd', 22), 'Add to')}${pl ? b('move', Ic('move', 22), 'Move to') : ''}${b('dup', Ic('dup', 22), 'Duplicate')}${pl ? b('remove', I('x', 22), 'Remove') : ''}${b('delete', Ic('trash', 22), 'Delete', 'bad')}</div>`;
     }
     return h;
   }
@@ -5685,8 +5763,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     } else if (sh.type === 'style') {
       h = `<h3>Band style</h3><div class="small">${song.style ? 'The chart says ' + esc(song.style) + '. ' : ''}The band plays it in one of targetnote's styles.</div><div class="so-styles" style="margin-top:12px">${Object.values(CT.STYLES).map(s => `<button class="so-st${v.style === s.id ? ' on' : ''}" data-act="sg-setstyle" data-v="${s.id}">${s.name}</button>`).join('')}</div><div class="row" style="margin-top:14px"><button class="btn grow" data-act="sg-band">${Ic('mixer', 18)}Band options</button><button class="btn primary grow" data-act="sg-sheetx">Done</button></div>`;
     } else if (sh.type === 'share') {
-      const link = S.encodeLink([song]);
-      h = `<h3>Share chart</h3><div class="small">A chart link opens in targetnote (Import) and in chart apps that read irealb:// links.</div><textarea class="sgta" readonly>${esc(link)}</textarea><div class="row" style="margin-top:10px"><button class="btn primary grow" data-act="sg-copylink">${Ic('copy', 18)}Copy link</button><button class="btn grow" data-act="sg-savehtml">${Ic('file', 18)}Save file</button></div><div class="row" style="margin-top:8px"><button class="btn ghost grow" data-act="sg-shareall">Whole library as one link</button><button class="btn ghost" data-act="sg-sheetx">Close</button></div>`;
+      const row = (act, ic, label, sub) => `<button class="sgmrow" data-act="${act}">${ic}<span class="grow">${label}<span class="small">${sub}</span></span></button>`;
+      h = `<h3>Export “${esc(song.title)}”</h3><div class="sgmenu">${row('sg-savehtml', Ic('file', 20), 'targetnote file', 'An .html file. Imports into targetnote with tempo, key and band, and opens in iReal Pro.')}${row('sg-pdf', Ic('sheet', 20), 'Lead sheet PDF', 'A printable page in the style of the Real Book.')}${row('sg-copylink', Ic('copy', 20), 'Copy chart link', 'An irealb:// link for chart apps and messages.')}</div><div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act="sg-sheetx">Close</button></div>`;
+    } else if (sh.type === 'pdf') {
+      h = `<h3>Lead sheet PDF</h3>${sh.img ? `<div class="sgpdf">${sh.img.map(u => `<img src="${u}" alt="Page">`).join('')}</div>` : `<div class="small" style="padding:30px 0;text-align:center">${sh.err ? esc(sh.err) : 'Drawing the page…'}</div>`}<div class="row" style="margin-top:10px"><button class="btn primary grow" data-act="sg-pdfsave"${sh.blob ? '' : ' disabled'}>${Ic('share', 18)}Save PDF</button><button class="btn ghost" data-act="sg-sheetx">Close</button></div>`;
     } else if (sh.type === 'delete') {
       h = `<h3>Delete “${esc(song.title)}”?</h3><div class="small">The chart is removed from this phone.</div><div class="row" style="margin-top:14px"><button class="btn bad grow" data-act="sg-dodelete">${Ic('trash', 18)}Delete</button><button class="btn grow" data-act="sg-sheetx">Keep</button></div>`;
     } else if (sh.type === 'meta') {
@@ -5710,11 +5790,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (sh.type === 'plmenu') {
       const p = S.getList(sh.id); if (!p) return '';
       const row = (act, ic, label, cls) => `<button class="sgmrow${cls ? ' ' + cls : ''}" data-act="${act}">${ic}<span>${label}</span></button>`;
-      return `<h3>${esc(p.name)}</h3><div class="small">${plural(S.listSongs(p.id).length, 'song')}</div><div class="sgmenu">${row('sg-plrename', Ic('edit', 20), 'Rename')}${row('sg-pldup', Ic('dup', 20), 'Duplicate playlist')}${row('sg-plshare', Ic('share', 20), 'Share as chart link')}${row('sg-pick', Ic('check', 20), 'Select songs')}${row('sg-pldel', Ic('trash', 20), 'Delete playlist', 'bad')}</div><div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act="sg-sheetx">Close</button></div>`;
+      return `<h3>${esc(p.name)}</h3><div class="small">${plural(S.listSongs(p.id).length, 'song')}</div><div class="sgmenu">${row('sg-plrename', Ic('edit', 20), 'Rename')}${row('sg-pldup', Ic('dup', 20), 'Duplicate playlist')}${row('sg-import', Ic('import', 20), 'Import songs into it')}${row('sg-plshare', Ic('share', 20), 'Export playlist (targetnote file)')}${row('sg-pick', Ic('check', 20), 'Select songs')}${row('sg-pldel', Ic('trash', 20), 'Delete playlist', 'bad')}</div><div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act="sg-sheetx">Close</button></div>`;
     }
     if (sh.type === 'pldelete') {
       const p = S.getList(sh.id); if (!p) return '';
-      return `<h3>Delete playlist “${esc(p.name)}”?</h3><div class="small">The songs stay in All songs and in any other playlist.</div><div class="row" style="margin-top:14px"><button class="btn bad grow" data-act="sg-pldodel">${Ic('trash', 18)}Delete playlist</button><button class="btn grow" data-act="sg-sheetx">Keep</button></div>`;
+      const n = S.listSongs(p.id).length;
+      return `<h3>Delete playlist “${esc(p.name)}”?</h3><div class="small">Delete only the playlist and keep its songs in Songs, or delete the playlist and its ${plural(n, 'song')} everywhere, including any other playlist they're in.</div><div class="sgmenu"><button class="sgmrow bad" data-act="sg-pldodel" data-v="list">${Ic('list', 20)}<span>Delete playlist only</span></button>${n ? `<button class="sgmrow bad" data-act="sg-pldodel" data-v="all">${Ic('trash', 20)}<span>Delete playlist and its ${plural(n, 'song')}</span></button>` : ''}</div><div class="row" style="margin-top:10px"><button class="btn grow" data-act="sg-sheetx">Cancel</button></div>`;
     }
     if (sh.type === 'songmenu') {
       const s = S.get(sh.id), pl = curList(); if (!s) return '';
@@ -5724,6 +5805,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       h += row('sg-smadd', Ic('listadd', 20), 'Add to playlist…');
       if (pl) h += row('sg-smmove', Ic('move', 20), 'Move to playlist…');
       h += row('sg-smdup', Ic('dup', 20), 'Duplicate song');
+      h += row('sg-smexport', Ic('share', 20), 'Export…');
       if (pl && pl.ids.length > 1) h += `<div class="sgmpair">${row('sg-smup', Ic('up', 20), 'Up', '', at <= 0)}${row('sg-smdown', Ic('down', 20), 'Down', '', at >= pl.ids.length - 1)}</div>`;
       if (pl) h += row('sg-smremove', I('x', 20), 'Remove from “' + esc(pl.name) + '”');
       h += row('sg-smdel', Ic('trash', 20), 'Delete song', 'bad');
@@ -5954,9 +6036,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     else { G.view = 'lib'; body = libHTML(); }
     const sc = $('#sgscroll'), top = sc ? sc.scrollTop : 0;
     r.className = 'sgv-' + G.view + (G.edit ? ' editing' : '');
-    r.innerHTML = `<div class="sgwrap">${body}</div>${sheetHTML()}${G.toast ? `<div class="sgtoast">${esc(G.toast.t)}</div>` : ''}`;
+    r.innerHTML = `<div class="sgwrap">${body}</div>${sheetHTML()}${G.toast ? `<div class="sgtoast${G.toast.undo ? ' act' : ''}"><span>${esc(G.toast.t)}</span>${G.toast.undo ? '<button data-act="sg-undodel">Undo</button>' : ''}</div>` : ''}`;
     const sc2 = $('#sgscroll'); if (sc2 && G.keepScroll !== false) sc2.scrollTop = top; G.keepScroll = true;
-    G.hlBar = undefined; G.sig = ''; G.bsig = ''; G.staffSig = '';
+    G.hlBar = undefined; G.sig = ''; G.bsig = ''; G.staffSig = ''; SW.open = null;
     if (G.view === 'practice' && G.run) { drawPracticeSig(); framePractice(G.run); }
   }
   function open(view, id) { G.view = view; if (id != null) G.id = id; G.keepScroll = false; draw(); }
@@ -5979,12 +6061,24 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (r.songs.length === 1 && a.ids.length === 1) { open('chart', a.ids[0]); return; }
     G.view = 'lib'; draw();
   }
-  function download(name, text, type) {
-    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); return true; } catch (e) { return false; }
+  const fileName = t => (String(t || 'chart').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim() || 'chart').slice(0, 80);
+  // share sheet with the file where the phone has one (iOS: Save to Files, Mail, AirDrop), else a download
+  async function saveFile(name, data, type) {
+    const blob = data instanceof Blob ? data : new Blob([data], { type });
+    try {
+      const f = new File([blob], name, { type });
+      if (navigator.canShare && navigator.canShare({ files: [f] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) { await navigator.share({ files: [f], title: name }); return true; }
+    } catch (e) { if (e && e.name === 'AbortError') return true; }
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('Saved ' + name); return true; }
+    catch (e) { toast('Could not save the file'); return false; }
   }
-  function shareHTML(songs, link, name) {
-    const rows = songs.map(s => `<li><a href="${esc(link)}">${esc(s.title)}</a> · ${esc(S.composerDisplay(s.composer))}</li>`).join('');
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(name || (songs.length === 1 ? songs[0].title : 'Charts'))}</title></head><body style="font-family:-apple-system,system-ui,sans-serif;padding:20px"><h3>${name ? esc(name) : songs.length === 1 ? esc(songs[0].title) : songs.length + ' charts'}</h3><ul>${rows}</ul><p style="color:#888;font-size:13px">Chart link from targetnote. Import this file in targetnote, or open the link in a chart app.</p></body></html>`;
+  async function makePDF(song) {
+    const v = songView(song), sh = G.sheet = { type: 'pdf' }; draw();
+    try {
+      const r = await CT.songPDF.render(song, { transpose: v.tr, flats: v.flats });
+      if (G.sheet !== sh) return;
+      sh.img = r.pages.map(c => c.toDataURL('image/jpeg', 0.7)); sh.blob = r.pdf(); G.lastPDF = r; draw();
+    } catch (e) { if (G.sheet === sh) { sh.err = 'Could not draw the lead sheet. ' + (e && e.message || ''); draw(); } }
   }
   async function copy(text) { try { await navigator.clipboard.writeText(text); toast('Copied'); } catch (e) { toast('Could not copy. Select the text and copy it.'); } }
 
@@ -6068,11 +6162,19 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       }
       case 'sg-share': G.sheet = { type: 'share' }; draw(); return true;
       case 'sg-copylink': copy(S.encodeLink([song])); return true;
-      case 'sg-savehtml': { const link = S.encodeLink([song]); if (!download(song.title.replace(/[^\w -]+/g, '') + '.html', shareHTML([song], link), 'text/html')) copy(link); return true; }
-      case 'sg-shareall': { const all = S.all(); const link = S.encodeLink(all, 'targetnote'); if (!download('targetnote-charts.html', shareHTML(all, link), 'text/html')) copy(link); return true; }
+      case 'sg-savehtml': G.sheet = null; draw(); saveFile(fileName(song.title) + '.html', S.exportHTML([song]), 'text/html'); return true;
+      case 'sg-pdf': makePDF(song); return true;
+      case 'sg-pdfsave': { const sh = G.sheet; if (sh && sh.blob) saveFile(fileName(song.title) + '.pdf', sh.blob, 'application/pdf'); return true; }
+      case 'sg-smexport': G.id = d.id; G.sheet = { type: 'share' }; draw(); return true;
+      case 'sg-undodel': { const t = G.toast; G.toast = null; if (t && t.undo) { t.undo(); } draw(); return true; }
+      case 'sg-tab': G.tab = d.v; G.pl = null; G.q = ''; endPick(); G.keepScroll = false; draw(); return true;
+      case 'sg-sort': CT.store.set(sortKey(), d.v); G.keepScroll = false; draw(); return true;
+      case 'sg-swdel': { const s = S.get(d.id); if (!s) return true; const u = snapshot(); S.remove(d.id); toast('Deleted ' + s.title, u); return true; }
+      case 'sg-swremove': { const p = curList(); if (!p) return true; const u = snapshot(); S.removeFromList(p.id, d.id); toast('Removed from ' + p.name, u); return true; }
+      case 'sg-swpldel': G.sheet = { type: 'pldelete', id: d.id }; draw(); return true;
       case 'sg-delete': G.sheet = { type: 'delete' }; draw(); return true;
       // playlists
-      case 'sg-pl': G.pl = d.id || null; G.q = ''; G.picked = []; G.keepScroll = false; draw(); return true;
+      case 'sg-pl': G.pl = d.id || null; G.tab = 'lists'; G.q = ''; endPick(); G.keepScroll = false; draw(); return true;
       case 'sg-plnew': G.sheet = { type: 'plname' }; draw(); focusSoon('#sgplname'); return true;
       case 'sg-plmenu': G.sheet = { type: 'plmenu', id: G.pl }; draw(); return true;
       case 'sg-plrename': G.sheet = { type: 'plname', id: G.pl }; draw(); focusSoon('#sgplname', true); return true;
@@ -6086,13 +6188,16 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       }
       case 'sg-pldup': { const c = S.dupList(G.pl); G.sheet = null; if (c) { G.pl = c.id; toast('Made ' + c.name); } else draw(); return true; }
       case 'sg-plshare': {
-        const p = curList(), songs = p ? S.listSongs(p.id) : []; if (!songs.length) { G.sheet = null; toast('The playlist is empty'); return true; }
-        const link = S.encodeLink(songs, p.name); G.sheet = null;
-        if (!download(p.name.replace(/[^\w -]+/g, '').trim() + '.html', shareHTML(songs, link, p.name), 'text/html')) copy(link); else draw();
-        return true;
+        const p = curList(), songs = p ? S.listSongs(p.id) : []; G.sheet = null; if (!songs.length) { toast('The playlist is empty'); return true; }
+        draw(); saveFile(fileName(p.name) + '.html', S.exportHTML(songs, p.name), 'text/html'); return true;
       }
       case 'sg-pldel': G.sheet = { type: 'pldelete', id: G.pl }; draw(); return true;
-      case 'sg-pldodel': { const p = curList(); S.deleteList(G.sheet.id); G.sheet = null; G.pl = null; toast('Deleted playlist ' + (p ? p.name : '')); return true; }
+      case 'sg-pldodel': {
+        const p = S.getList(G.sheet.id); if (!p) return true; const u = snapshot();
+        if (d.v === 'all') S.remove(p.ids.slice());
+        S.deleteList(p.id); G.sheet = null; if (G.pl === p.id) G.pl = null; G.tab = 'lists';
+        toast(d.v === 'all' ? `Deleted ${p.name} and ${plural(p.ids.length, 'song')}` : 'Deleted playlist ' + p.name, u); return true;
+      }
       case 'sg-pick': G.sheet = null; G.picking = true; G.picked = []; draw(); return true;
       case 'sg-pickx': endPick(); draw(); return true;
       case 'sg-pickone': { const i = G.picked.indexOf(d.id); if (i >= 0) G.picked.splice(i, 1); else G.picked.push(d.id); draw(); return true; }
@@ -6104,12 +6209,18 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       case 'sg-bulk': {
         const ids = G.picked.slice(); if (!ids.length) return true;
         if (d.v === 'add' || d.v === 'move') { G.sheet = { type: 'target', op: d.v, ids }; draw(); return true; }
+        if (d.v === 'export') {
+          const pl = curList(), m = new Map(S.all().map(x => [x.id, x])), whole = pl && pl.ids.length === ids.length;
+          const songs = (pl ? S.listSongs(pl.id).map(x => x.id).filter(x => ids.indexOf(x) >= 0) : ids).map(x => m.get(x)).filter(Boolean);
+          endPick(); draw();
+          saveFile(songs.length === 1 ? fileName(songs[0].title) + '.html' : whole ? fileName(pl.name) + '.html' : `targetnote ${songs.length} songs.html`, S.exportHTML(songs, whole ? pl.name : null), 'text/html'); return true;
+        }
         if (d.v === 'dup') { ids.forEach(x => S.duplicate(x, G.pl)); endPick(); toast('Duplicated ' + plural(ids.length, 'song')); return true; }
         if (d.v === 'remove') { const p = curList(); if (p) S.removeFromList(p.id, ids); endPick(); toast(`Removed ${plural(ids.length, 'song')} from ${p ? p.name : 'the playlist'}`); return true; }
         if (d.v === 'delete') { G.sheet = { type: 'delmany', ids }; draw(); return true; }
         return true;
       }
-      case 'sg-dodelmany': { const ids = G.sheet.ids; S.remove(ids); G.sheet = null; endPick(); toast('Deleted ' + plural(ids.length, 'song')); return true; }
+      case 'sg-dodelmany': { const ids = G.sheet.ids, u = snapshot(); S.remove(ids); G.sheet = null; endPick(); toast('Deleted ' + plural(ids.length, 'song'), u); return true; }
       case 'sg-songmenu': G.sheet = { type: 'songmenu', id: d.id }; draw(); return true;
       case 'sg-smadd': G.sheet = { type: 'target', op: 'add', ids: [d.id] }; draw(); return true;
       case 'sg-smmove': G.sheet = { type: 'target', op: 'move', ids: [d.id] }; draw(); return true;
@@ -6171,8 +6282,35 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (A.settings.fretSound && A.fret) A.fret.play(s, f);
     G.run.tap(s, f); drawPracticeSig();
   }
+  // ------------------------------------------------------------------ swipe left on a row to show its delete button
+  const SW = { el: null, x0: 0, y0: 0, dx: 0, on: false, open: null, moved: false };
+  const swW = row => { const b = row.querySelector('.sgdel'); return b ? b.offsetWidth : 88; };
+  function swSet(row, x, anim) { const c = row.querySelector('.sgsw'); if (!c) return; c.style.transition = anim ? 'transform .2s ease' : 'none'; c.style.transform = x ? `translateX(${x}px)` : ''; row.classList.toggle('open', x < 0); }
+  function swClose(anim) { if (SW.open && SW.open.isConnected) swSet(SW.open, 0, anim !== false); SW.open = null; }
+  function swDown(e) {
+    SW.swallow = false;
+    const row = e.target.closest && e.target.closest('#songroot .sgrow.sw');
+    if (SW.open && (!row || row !== SW.open || !e.target.closest('.sgdel'))) { const was = SW.open; swClose(); if (row === was || !e.target.closest('.sgdel')) { SW.swallow = true; } }
+    if (!row || e.target.closest('.sgdel')) return;
+    SW.el = row; SW.x0 = e.clientX; SW.y0 = e.clientY; SW.dx = 0; SW.on = false; SW.moved = false;
+  }
+  function swMove(e) {
+    if (!SW.el) return;
+    const dx = e.clientX - SW.x0, dy = e.clientY - SW.y0;
+    if (!SW.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { SW.el = null; return; } if (dx < -8 && Math.abs(dx) > Math.abs(dy) * 1.2) SW.on = true; else return; }
+    SW.moved = true; SW.dx = Math.max(-swW(SW.el) - 40, Math.min(0, dx)); swSet(SW.el, SW.dx);
+    if (e.cancelable) e.preventDefault();
+  }
+  function swUp() {
+    const row = SW.el; SW.el = null; if (!row || !SW.on) return;
+    const w = swW(row);
+    if (SW.dx < -w * 0.45) { swSet(row, -w, true); SW.open = row; } else swSet(row, 0, true);
+    SW.swallow = true;
+  }
   function init() {
     root();
+    document.addEventListener('pointerdown', swDown, true); document.addEventListener('pointermove', swMove, { passive: false }); document.addEventListener('pointerup', swUp); document.addEventListener('pointercancel', () => { if (SW.el) { swSet(SW.el, 0, true); SW.el = null; } });
+    window.addEventListener('click', e => { if (SW.swallow) { SW.swallow = false; if (e.target.closest && e.target.closest('#songroot')) { e.stopPropagation(); e.preventDefault(); } } }, true);
     document.addEventListener('click', e => { const el = e.target.closest('#songroot [data-act]'); if (!el) return; const act = el.dataset.act; if (act.startsWith('sg-') && click(act, el, e)) { e.stopPropagation(); } }, true);
     document.addEventListener('input', onInput); document.addEventListener('change', onChange); document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onPointer, { passive: false });
@@ -6188,6 +6326,223 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   CT.songUI = { open, close, draw, click, startFromOpen, state: G, songView };
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init(); }
+})();
+
+'use strict';
+// Lead sheet PDF in the look of the Real Book: hand-lettered title, style at the top left, composer at the top
+// right, treble staves with clef and key signature, beat slashes in place of a melody, handwritten chord symbols,
+// boxed section letters, repeats, endings, segno and coda. Drawn on a canvas (Letter page) with Petaluma Script
+// (lettering) and a subset of Petaluma (music signs), both SIL Open Font License, then wrapped in a PDF.
+(function () {
+  const S = CT.songs;
+  const PW = 612, PH = 792, K = 3;               // page in points, pixels per point
+  const L = 46, R = PW - 40, SP = 6.4, PITCH = 64, INK = '#161616';
+  const TOP1 = 150, TOP2 = 78, BOTTOM = PH - 36;
+  const MUS = { clef: '', flat: '', natural: '', sharp: '', segno: '', coda: '', slash: '', rep1: '', rep2: '', tri: '' };
+  const ts = n => String(n).split('').map(d => String.fromCharCode(0xE080 + +d)).join('');
+  let fontsP = null;
+  function loadFonts() {
+    if (fontsP) return fontsP;
+    const list = [['TN Script', 'fonts/petaluma-script.woff2'], ['TN Music', 'fonts/petaluma-music.woff2']];
+    fontsP = Promise.all(list.map(([n, u]) => new FontFace(n, `url(${u})`).load().then(f => { document.fonts.add(f); }))).catch(e => { fontsP = null; throw new Error('The lettering fonts did not load.'); });
+    return fontsP;
+  }
+  // key signature: number of sharps (+) or flats (-) for a major key pitch class
+  const KEYSIG = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 5: -1, 10: -2, 3: -3, 8: -4, 1: -5, 6: -6 };
+  const SHARP_STEPS = [8, 5, 9, 6, 3, 7, 4], FLAT_STEPS = [4, 7, 3, 6, 2, 5, 1];
+  const mod = (n, m) => ((n % m) + m) % m;
+
+  function render(song, o) {
+    o = o || {};
+    return loadFonts().then(() => draw(song, o));
+  }
+  function draw(song, o) {
+    const bars = S.parseChart(song.music || ''), res = S.resolveBars(bars), rows = CT.songChart.layout(bars);
+    const ki = S.keyInfo(song.key), pc = mod(ki.pc + (o.transpose || 0), 12), major = ki.minor ? mod(pc + 3, 12) : pc, sig = KEYSIG[major] || 0;
+    const xp = c => { if (!c || !o.transpose) return c; const t = S.parseChord(S.transposeRaw(c.raw, o.transpose, o.flats)); return t || c; };
+    const pages = []; let ctx = null, y = 0, lineOnPage = 0;
+    const newPage = () => {
+      const cv = document.createElement('canvas'); cv.width = PW * K; cv.height = PH * K;
+      ctx = cv.getContext('2d'); ctx.scale(K, K); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PW, PH);
+      ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineCap = 'butt';
+      pages.push(cv); lineOnPage = 0;
+      if (pages.length === 1) header(ctx, song, o); else { setFont(ctx, 'TN Script', 12); ctx.textAlign = 'right'; ctx.fillText(up(song.title) + ' (' + pages.length + ')', R, 44); ctx.textAlign = 'left'; }
+      y = pages.length === 1 ? TOP1 : TOP2;
+    };
+    newPage();
+    let curTs = null;
+    rows.forEach((row, ri) => {
+      if (y + 4 * SP > BOTTOM) newPage();
+      const first = bars[row.bars[0]];
+      if (first && first.ys && lineOnPage) y += 10; // extra space the chart asked for
+      curTs = line(ctx, { bars, res, row, y, sig, firstLine: ri === 0, xp, curTs, last: ri === rows.length - 1 });
+      y += PITCH; lineOnPage++;
+    });
+    return { pages, pdf: () => pdf(pages) };
+  }
+  const up = t => String(t || '').toUpperCase();
+  function setFont(ctx, fam, size) { ctx.font = `${size}px "${fam}"`; }
+  // header laid out like a Real Book page: title in the middle, tempo/style top left in parentheses,
+  // composers top right, one per line, each after a dash
+  function header(ctx, song, o) {
+    ctx.textBaseline = 'alphabetic';
+    const comps = up(S.composerDisplay(song.composer || '')).split(/\s*[\/&,]\s*|\s+AND\s+/).filter(Boolean);
+    setFont(ctx, 'TN Script', 12);
+    const lines = []; comps.forEach((c, i) => { let w = ''; ('- '.repeat(i ? 0 : 1) + c).split(' ').forEach(word => { const t = w ? w + ' ' + word : word; if (ctx.measureText(t).width > 170 && w) { lines.push(w); w = word; } else w = t; }); if (w) lines.push(w); if (i && lines.length) lines[lines.length - 1 - (w ? 0 : 0)]; });
+    ctx.textAlign = 'right'; lines.slice(0, 4).forEach((t, i) => ctx.fillText(t + (i < lines.length - 1 && /\/$/.test(t) ? '' : ''), R, 66 + i * 14));
+    const compW = lines.reduce((m, t) => Math.max(m, ctx.measureText(t).width), 0);
+    const room = (PW / 2 - Math.max(80, compW) - 16) * 2;
+    ctx.textAlign = 'center';
+    let fs = 36; setFont(ctx, 'TN Script', fs);
+    while (ctx.measureText(up(song.title)).width > room && fs > 18) setFont(ctx, 'TN Script', --fs);
+    ctx.fillText(up(song.title), PW / 2, 74);
+    const style = up(song.style || '').replace(/\bMEDIUM\b/, 'MED.').replace(/\bUP TEMPO\b/, 'UP').replace(/\bSLOW\b/, 'SLOW');
+    if (style) { ctx.save(); ctx.translate(L - 10, 112); ctx.rotate(-0.06); setFont(ctx, 'TN Script', 11.5); ctx.textAlign = 'left'; ctx.fillText('(' + style + ')', 0, 0); ctx.restore(); }
+    ctx.textAlign = 'left';
+  }
+  // a glyph centred on cy (uses the glyph's own ink box)
+  function glyph(ctx, ch, x, cy, size, align) {
+    setFont(ctx, 'TN Music', size); ctx.textBaseline = 'alphabetic';
+    const m = ctx.measureText(ch), a = m.actualBoundingBoxAscent, d = m.actualBoundingBoxDescent;
+    const w = m.width, dx = align === 'center' ? -w / 2 : align === 'right' ? -w : 0;
+    ctx.fillText(ch, x + dx, cy + (a - d) / 2);
+    return w;
+  }
+  function digit(ctx, n, x, cy) { setFont(ctx, 'TN Music', 2.05 * SP); // Petaluma's digits are drawn twice the usual height
+    ctx.textBaseline = 'alphabetic'; const t = ts(n), w = ctx.measureText(t).width; ctx.fillText(t, x + (14 - w) / 2, cy); return 14; }
+  const hline = (ctx, x0, x1, yy, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x1, yy); ctx.stroke(); };
+  const vline = (ctx, x, y0, y1, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); };
+  function barline(ctx, type, x, top) {
+    const bot = top + 4 * SP, dot = yy => { ctx.beginPath(); ctx.arc(x + (type === 'rs' ? 7.5 : -7.5), yy, 1.25, 0, 7); ctx.fill(); };
+    if (type === 's') vline(ctx, x, top, bot, 0.9);
+    else if (type === 'd') { vline(ctx, x - 1.6, top, bot, 0.8); vline(ctx, x + 1.6, top, bot, 0.8); }
+    else if (type === 'z') { vline(ctx, x - 3.6, top, bot, 0.8); vline(ctx, x - 0.4, top, bot, 2.8); }
+    else if (type === 'rs') { vline(ctx, x + 1.4, top, bot, 2.8); vline(ctx, x + 4.6, top, bot, 0.8); dot(top + 1.5 * SP); dot(top + 2.5 * SP); }
+    else if (type === 're') { vline(ctx, x - 1.4, top, bot, 2.8); vline(ctx, x - 4.6, top, bot, 0.8); dot(top + 1.5 * SP); dot(top + 2.5 * SP); }
+  }
+  const startType = b => b.start === '{' ? 'rs' : b.start === '[' ? 'd' : 's';
+  const endType = b => b.end === '}' ? 're' : b.end === ']' ? 'd' : b.end === 'Z' ? 'z' : 's';
+
+  function line(ctx, a) {
+    const { bars, res, row, y: top, sig, xp } = a;
+    const bot = top + 4 * SP, stepY = st => bot - st * SP / 2;
+    const items = row.bars.filter(i => !bars[i].filler);
+    const wt = i => res[i].beats || 4, cells = items.reduce((n, i) => n + wt(i), 0);
+    // staff
+    const full = cells >= 12 || a.last === false;
+    let x = L + 2;
+    setFont(ctx, 'TN Music', 4 * SP); ctx.textBaseline = 'alphabetic';
+    ctx.fillText(MUS.clef, x, stepY(2)); x += ctx.measureText(MUS.clef).width + 4;
+    const n = Math.abs(sig), steps = sig > 0 ? SHARP_STEPS : FLAT_STEPS, acc = sig > 0 ? MUS.sharp : MUS.flat;
+    for (let k = 0; k < n; k++) { x += glyph(ctx, acc, x, stepY(steps[k]), 4 * SP) + 1; }
+    x += 6;
+    const b0 = bars[items[0]];
+    let curTs = a.curTs;
+    if (a.firstLine || (b0 && b0.ts && b0.ts !== curTs)) {
+      const t = S.tsLabel(b0 && b0.ts || res[items[0]].ts || '44');
+      const w = Math.max(digit(ctx, t[0], x, top + SP), digit(ctx, t[1], x, top + 3 * SP));
+      x += w + 6; curTs = b0 && b0.ts || curTs;
+    }
+    const x0 = x, avail = R - x0, cellW = full ? avail / cells : avail / 16;
+    const xEnd = full ? R : x0 + cells * cellW + 2;
+    for (let i = 0; i < 5; i++) hline(ctx, L, xEnd, top + i * SP, 0.6);
+    // bars
+    let bx = x0, twoBarAt = null;
+    const pos = [];
+    items.forEach(bi => { pos.push({ bi, x: bx, w: wt(bi) * cellW }); bx += wt(bi) * cellW; });
+    // endings: brackets over the ending bars
+    pos.forEach((p, k) => {
+      const b = bars[p.bi]; if (!b.ending) return;
+      let e = k; while (e + 1 < pos.length && !bars[pos[e + 1].bi].ending && !bars[pos[e + 1].bi].section && !/[}\]Z]/.test(bars[pos[e].bi].end)) e++;
+      const x1 = pos[e].x + pos[e].w - 3, yb = top - 30, closed = /[}]/.test(bars[pos[e].bi].end);
+      ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(p.x + 2, top - 16); ctx.lineTo(p.x + 2, yb); ctx.lineTo(x1, yb); if (closed) ctx.lineTo(x1, yb + 6); ctx.stroke();
+      setFont(ctx, 'TN Script', 10); ctx.fillText(b.ending + '.', p.x + 5, yb + 10);
+    });
+    pos.forEach((p, k) => {
+      const b = bars[p.bi], r = res[p.bi], prev = k ? bars[pos[k - 1].bi] : null;
+      // left edge
+      if (k === 0) { if (b.start === '{' || b.start === '[') barline(ctx, startType(b), p.x, top); }
+      else { const pe = endType(prev), st = startType(b); barline(ctx, pe !== 's' ? pe : st, p.x, top); }
+      if (k === pos.length - 1) barline(ctx, endType(b) === 's' ? 's' : endType(b), p.x + p.w, top);
+      let pad = b.start === '{' ? 10 : 4, reserve = 0;
+      if (k > 0 && b.ts && b.ts !== curTs) { const t = S.tsLabel(b.ts); const w = Math.max(digit(ctx, t[0], p.x + pad, top + SP), digit(ctx, t[1], p.x + pad, top + 3 * SP)); pad += w + 4; curTs = b.ts; }
+      // section letter: in the margin at a line start, above the staff elsewhere
+      if (b.section) {
+        const lab = b.section === 'i' ? 'INTRO' : b.section === 'V' ? 'VERSE' : b.section;
+        setFont(ctx, 'TN Script', 12); const w = ctx.measureText(lab).width + 7, bxL = k === 0 ? L + 1 : p.x + 2, by = k === 0 ? top - 21 : top - 34;
+        ctx.lineWidth = 1; ctx.strokeRect(bxL, by, w, 15); ctx.fillText(lab, bxL + 3.5, by + 12);
+        if (k !== 0) reserve += w + 2;
+      }
+      if (b.segno) { reserve += glyph(ctx, MUS.segno, p.x + pad + reserve, top - 12, 3 * SP) + 4; }
+      if (b.coda && b.codaAt !== 'end') { reserve += glyph(ctx, MUS.coda, p.x + pad + reserve, top - 12, 3 * SP) + 4; }
+      if (b.coda && b.codaAt === 'end') glyph(ctx, MUS.coda, p.x + p.w - 4, top - 12, 3 * SP, 'right');
+      if (b.ending) reserve = Math.max(reserve, 12);
+      if (b.text) { setFont(ctx, 'TN Script', 9.5); ctx.textAlign = 'right'; ctx.fillText(up(b.text), p.x + p.w - 3, bot + 13); ctx.textAlign = 'left'; }
+      const ix = p.x + pad, iw = p.w - pad - 4, beats = r.beats || 4, nc = Math.max(1, b.cells.length || 4);
+      const hasX = b.cells.some(c => c && c.x), hasR = b.cells.some(c => c && c.r);
+      if (hasR) twoBarAt = k + 1;
+      const skipSlash = hasX || hasR || twoBarAt === k;
+      if (hasX) glyph(ctx, MUS.rep1, p.x + p.w / 2, top + 2 * SP, 4 * SP, 'center');
+      if (hasR) glyph(ctx, MUS.rep2, p.x + p.w, top + 2 * SP, 4 * SP, 'center');
+      if (!skipSlash) for (let j = 0; j < beats; j++) glyph(ctx, MUS.slash, ix + j / beats * iw + 2, top + 2 * SP, 4 * SP);
+      // chord symbols over their beats
+      const pts = []; b.cells.forEach((c, i) => { if (c && (c.c || c.n)) pts.push({ i, c }); });
+      pts.forEach((q, j) => {
+        let cx = ix + q.i / nc * iw + 1; if (q.i === 0) cx += reserve;
+        const nx = j + 1 < pts.length ? ix + pts[j + 1].i / nc * iw : p.x + p.w + (k + 1 < pos.length ? 0 : 0);
+        const room = Math.max(14, nx - cx - 3);
+        if (q.c.n) { setFont(ctx, 'TN Script', 12); ctx.fillText('N.C.', cx, top - 7); return; }
+        chord(ctx, xp(q.c.c), cx, top - 7, q.c.small ? 11.5 : 15.5, room);
+      });
+    });
+    return curTs;
+  }
+  // a chord symbol: big root, raised accidental and quality, slash bass
+  function chord(ctx, c, x, y, size, room) {
+    const p = S.chordParts(c); if (!p) return;
+    const parts = () => {
+      const out = [];
+      out.push({ t: p.root, f: 'TN Script', s: 1, dy: 0 });
+      if (p.acc) out.push({ t: p.acc, f: 'TN Script', s: 0.72, dy: -0.42 });
+      if (p.qual) {
+        // the quality as the chart writes it, in raised smaller letters; Δ as a drawn triangle
+        p.qual.replace('−', '-').split(/(Δ)/).forEach(seg => { if (!seg) return; out.push(seg === 'Δ' ? { tri: 1, s: 0.62, dy: -0.36 } : { t: seg.replace(/−/g, '-'), f: 'TN Script', s: 0.62, dy: -0.36 }); });
+      }
+      if (p.bass) { out.push({ t: '/' + p.bass[0], f: 'TN Script', s: 0.74, dy: 0.08 }); if (p.bass.length > 1) out.push({ t: p.bass.slice(1), f: 'TN Script', s: 0.55, dy: -0.2 }); }
+      return out;
+    };
+    const measure = (sz) => parts().reduce((w, q) => { if (q.tri) return w + sz * q.s * 0.78; setFont(ctx, q.f, sz * q.s); return w + ctx.measureText(q.t).width + 0.3; }, 0);
+    let sz = size; while (measure(sz) > room && sz > size * 0.62) sz -= 0.5;
+    let cx = x;
+    parts().forEach(q => {
+      const fs = sz * q.s, yy = y + q.dy * sz;
+      if (q.tri) { const w = fs * 0.62, h = fs * 0.6; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(cx + 0.5, yy); ctx.lineTo(cx + w / 2 + 0.5, yy - h); ctx.lineTo(cx + w + 0.5, yy); ctx.closePath(); ctx.stroke(); cx += fs * 0.78; return; }
+      setFont(ctx, q.f, fs); ctx.fillText(q.t, cx, yy); cx += ctx.measureText(q.t).width + 0.3;
+    });
+  }
+
+  // ------------------------------------------------------------------ PDF: one JPEG image per Letter page
+  function pdf(pages) {
+    const enc = new TextEncoder(), parts = []; let len = 0; const offs = [];
+    const push = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const jpeg = cv => { const s = atob(cv.toDataURL('image/jpeg', 0.86).split(',')[1]); const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; };
+    push('%PDF-1.4\n'); push(new Uint8Array([37, 226, 227, 207, 211, 10]));
+    const n = pages.length, total = 3 + 3 * n;
+    const obj = (id, body) => { offs[id] = len; push(`${id} 0 obj\n${body}\nendobj\n`); };
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, `<< /Type /Pages /Count ${n} /Kids [${pages.map((_, i) => (3 + 3 * i) + ' 0 R').join(' ')}] >>`);
+    pages.forEach((cv, i) => {
+      const pid = 3 + 3 * i, cid = pid + 1, iid = pid + 2, img = jpeg(cv), content = `q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+      obj(pid, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${iid} 0 R >> >> /Contents ${cid} 0 R >>`);
+      obj(cid, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+      offs[iid] = len; push(`${iid} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`); push(img); push('\nendstream\nendobj\n');
+    });
+    const xref = len;
+    let x = `xref\n0 ${total}\n0000000000 65535 f \n`; for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+    push(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  CT.songPDF = { render, pdf, loadFonts };
 })();
 
 

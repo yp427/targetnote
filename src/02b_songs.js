@@ -350,6 +350,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   // Every song in a shared chart file (HTML export), a pasted link, or a text with several links.
   function importText(text) {
+    // a targetnote file carries every song's own settings in a data block; its link is for chart apps
+    const tn = readTN(text); if (tn) return tn;
     // groups keep each link's playlist name with its songs, in the link's order
     const out = [], lists = [], groups = [];
     const re = /(irealb(?:ook)?:\/\/[^"'<>\s]+)/g; let m;
@@ -362,6 +364,42 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const g = groups.find(x => x.name === name); if (g) songs.forEach(s => g.songs.push(s)); else groups.push({ name, songs });
     }
     return { songs: out, playlists: lists, groups };
+  }
+  const TN_RE = /<script type="application\/json" id="targetnote-data">([\s\S]*?)<\/script>/;
+  function readTN(text) {
+    const m = TN_RE.exec(String(text)); if (!m) return null;
+    let o; try { o = JSON.parse(m[1].replace(/<\\\//g, '</')); } catch (e) { return null; }
+    if (!o || o.app !== 'targetnote' || !Array.isArray(o.songs)) return null;
+    const songs = o.songs.filter(x => x && x.title && x.music).map(x => normSong(Object.assign({}, x, { id: null })));
+    const name = o.playlist && String(o.playlist).trim() ? String(o.playlist).trim() : null;
+    return { songs, playlists: name ? [name] : [], groups: songs.length ? [{ name, songs }] : [] };
+  }
+  // targetnote file: an HTML page with one chart link (read by chart apps such as iReal Pro) and a data block
+  // with the full songs (tempo, band style, key, repeats) that targetnote reads back on import
+  function exportHTML(songs, playlist) {
+    const e = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const name = playlist || (songs.length === 1 ? songs[0].title : songs.length + ' songs');
+    const link = encodeLink(songs, songs.length > 1 ? (playlist || 'targetnote') : playlist);
+    const keep = songs.map(x => ({ title: x.title, composer: x.composer, style: x.style, key: x.key, music: x.music, comp: x.comp, bpm: x.bpm, repeats: x.repeats, band: x.band, tempo: x.tempo, reps: x.reps, tr: x.tr }));
+    const data = JSON.stringify({ app: 'targetnote', format: 1, exported: new Date().toISOString(), playlist: playlist || null, songs: keep }).replace(/<\//g, '<\\/');
+    const rows = songs.map(x => `<li><b>${e(x.title)}</b>${x.composer ? ' · ' + e(composerDisplay(x.composer)) : ''}</li>`).join('');
+    return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="generator" content="targetnote"><title>${e(name)}</title></head>
+<body style="font-family:-apple-system,system-ui,sans-serif;padding:20px;max-width:640px;margin:auto">
+<h2><a href="${e(link)}">${e(name)}</a></h2>
+<ul>${rows}</ul>
+<p style="color:#777;font-size:13px">targetnote file. Import it in targetnote (Lead sheets, Import), or tap the title to open ${songs.length === 1 ? 'the chart' : 'the charts'} in a chart app that reads irealb:// links, such as iReal Pro.</p>
+<script type="application/json" id="targetnote-data">${data}</script>
+</body></html>`;
+  }
+  // library order: title, composer (charts store the surname first), or newest added first
+  function sortSongs(list, by) {
+    const idx = new Map(all().map((x, i) => [x.id, i])), t = (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
+    const l = list.slice();
+    if (by === 'composer') l.sort((a, b) => (!a.composer - !b.composer) || a.composer.localeCompare(b.composer, undefined, { sensitivity: 'base' }) || t(a, b));
+    else if (by === 'added') l.sort((a, b) => (b.created || 0) - (a.created || 0) || (idx.get(b.id) || 0) - (idx.get(a.id) || 0));
+    else if (by === 'title') l.sort(t);
+    return l;
   }
   function normSong(s) {
     return {
@@ -418,7 +456,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     songs.forEach(s => {
       const k = s.title + '|' + s.music;
       if (have.has(k)) { ids.push(have.get(k)); return; }
-      const n = normSong(Object.assign({}, s, { id: uid() })); list.push(n); have.set(k, n.id); ids.push(n.id); added++;
+      const n = normSong(Object.assign({}, s, { id: uid(), created: Date.now() })); list.push(n); have.set(k, n.id); ids.push(n.id); added++;
     });
     return { added, ids, ok: saveAll(list) };
   }
@@ -479,7 +517,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   CT.songs = {
     parseChord, chordParts, chordText, prettyQual, pcOf, keyInfo, keyName, flatsFor, spellPC, transposeRaw,
     parseChart, serializeChart, resolveBars, playOrder, songTimeline, TS_BEATS, tsLabel,
-    decodeLink, encodeLink, importText, unpackMusic, packMusic, composerDisplay, normSong, styleFor, defaultBpm,
+    decodeLink, encodeLink, importText, exportHTML, sortSongs, unpackMusic, packMusic, composerDisplay, normSong, styleFor, defaultBpm,
     all, get, save, remove, addMany, saveAll, uid, duplicate,
     lists, saveLists, getList, listByName, listSongs, createList, renameList, deleteList, dupList, addToList, removeFromList, moveToList, moveInList, listsOf, importGroups
   };

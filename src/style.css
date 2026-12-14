@@ -376,8 +376,21 @@ h2.shead .revert:active{transform:scale(.92)}
 .sglist{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .sgrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line)}
 .sgrow:last-child{border-bottom:0}.sgrow b{font-size:16px}
+/* swipe to delete */
+.sgrow.sw{position:relative;padding:0;overflow:hidden;touch-action:pan-y}
+.sgrow.sw .sgsw{display:flex;align-items:stretch;width:100%;background:var(--panel);position:relative;z-index:1;padding-left:14px}
+.sgrow.sw .sgsw .sgopen{padding:12px 0}
+.sgdel{position:absolute;right:0;top:0;bottom:0;width:88px;background:var(--bad);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.sgplic{color:var(--acc);display:flex;flex:none}.sgopen>svg:last-child{color:var(--dim);flex:none;margin-right:12px}
+.sgtabs{padding:0 16px 10px}.sgtabs .seg{max-width:360px}
+.sgsort{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}.sgsort::-webkit-scrollbar{display:none}
+.sgsort .chip{flex:none;padding:6px 11px;font-size:12px}.sgsort .small{flex:none;margin-right:2px}
+.sgtoast.act{display:flex;align-items:center;gap:14px;padding:6px 6px 6px 16px}
+.sgtoast.act button{background:var(--bg);color:var(--text);border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px}
+.sgmrow .grow .small{display:block;margin-top:2px;font-size:12px;line-height:1.3}
+.sgpdf{display:flex;flex-direction:column;gap:10px;margin-top:10px;max-height:56vh;overflow:auto;border-radius:10px}
+.sgpdf img{width:100%;display:block;border:1px solid var(--line);border-radius:6px;background:#fff}
 .sgrow .sgopen{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:0;color:inherit}
-.sgrow:has(.sgopen){padding:0 0 0 14px;gap:0}.sgrow:has(.sgopen) .sgopen{padding:12px 0}
 .sgrow .grow{min-width:0}.sgrow .grow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sgmore{align-self:stretch;width:46px;display:flex;align-items:center;justify-content:center;color:var(--dim);flex:none}
 .sglist.picking .sgrow{padding-left:10px}.sgrow.on{background:var(--accs)}

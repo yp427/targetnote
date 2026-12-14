@@ -37,4 +37,8 @@ for d in ('dist','docs'):
 # comping guitar samples (CC0 Shinyguitar subset, see tools/make_guitar_sprite.py)
 if os.path.exists('assets/guitar.mp3'):
     shutil.copy('assets/guitar.mp3','dist/guitar.mp3'); shutil.copy('assets/guitar.mp3','docs/guitar.mp3')
+# lead sheet PDF fonts (Petaluma Script and a Petaluma subset, SIL OFL; see assets/fonts)
+for d in ('dist','docs'):
+    os.makedirs(os.path.join(d,'fonts'),exist_ok=True)
+    for f in glob.glob('assets/fonts/*'): shutil.copy(f, os.path.join(d,'fonts',os.path.basename(f)))
 print('built',len(t)//1024,'KB')
