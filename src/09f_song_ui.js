@@ -859,7 +859,6 @@
     if (t.id === 'sgbpm' || t.id === 'sgbpmr') { setTempo(+t.value); return; }
     if (t.id === 'sgts') { editBars(bars => { const b = bars[G.sel]; if (t.value) b.ts = t.value; else delete b.ts; }); return; }
     if (t.id === 'sgtext') { editBars(bars => { const b = bars[G.sel]; if (t.value) b.text = t.value; else delete b.text; }); return; }
-    if (t.id === 'sgfree') { A.free.song = t.value; return; }
   }
   function onKey(e) {
     if (e.target.id === 'sgchords' && e.key === 'Enter') { e.preventDefault(); click('sg-setchords', e.target, e); }

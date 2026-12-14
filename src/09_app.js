@@ -200,7 +200,7 @@
       h += `<h2>Backing track</h2><div class="field"><label>Loop</label><div class="chips">${[1, 2, 3, 4].map(r => chip('free-set', `data-k="rung" data-v="${r}"`, CT.RUNG_NAME[r], f.rung === r)).join('')}${chip('free-set', 'data-k="rung" data-v="song"', 'Song', f.rung === 'song')}</div></div>`;
       if (f.rung === 'song') {
         if (!songs.some(x => x.id === f.song)) f.song = songs.length ? songs[0].id : null;
-        h += songs.length ? `<div class="field"><label>Song</label><select id="sgfree" class="sgsel">${songs.map(x => `<option value="${esc(x.id)}"${x.id === f.song ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select></div><div class="field"><label>Times through</label>${seg('free-set', 'songReps', [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×']], f.songReps || 1)}</div>`
+        h += songs.length ? `<div class="field"><label>Song</label>${CT.songPick.field(f.song)}</div><div class="field"><label>Times through</label>${seg('free-set', 'songReps', [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×']], f.songReps || 1)}</div>`
           : `<div class="notice">No songs yet. Add charts in Lead sheets on the title screen.</div><button class="btn block" data-act="sg-lib">Open Lead sheets</button>`;
       }
       h += `<div class="field"><label>Targets</label>${seg('free-set', 'plan', [['fixed', 'One degree'], ['announced', 'Shown ahead'], ['live', 'Called live']], f.plan)}</div>`;
