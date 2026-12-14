@@ -760,7 +760,7 @@
         if (!loop || bi >= loop.bars) { loop = CT.buildLoop({ rung: 3, quality: 'major', key: Math.floor(Math.random() * 12), richness: st.richness, variety: 2, sess }); bi = 0; loop.chords.forEach((c, i) => { c.startBar = loop.chords.slice(0, i).reduce((a, x) => a + x.bars, 0); }); }
         let ci = 0; loop.chords.forEach((c, i) => { if (bi >= c.startBar) ci = i; });
         const c = loop.chords[ci], nx = loop.chords[Math.min(ci + 1, loop.chords.length - 1)];
-        A.band.scheduleBar({ t0: t, spb, chord: c, next: bi + 1 >= loop.bars ? loop.chords[0] : (loop.chords[ci + 1] && bi + 1 >= loop.chords[ci + 1].startBar ? loop.chords[ci + 1] : c), barIn: bi - c.startBar, chordBarsLeft: c.bars - (bi - c.startBar), swing: st.swing >= 0 ? st.swing : CT.STYLES[st.style].swing, sustain: c.land && bi === c.startBar, walking: Math.random() < 0.6, brush: Math.random() < 0.2 });
+        A.band.loopBar({ t0: t, spb, chord: c, next: bi + 1 >= loop.bars ? loop.chords[0] : (loop.chords[ci + 1] && bi + 1 >= loop.chords[ci + 1].startBar ? loop.chords[ci + 1] : c), swing: st.swing >= 0 ? st.swing : CT.STYLES[st.style].swing, walking: Math.random() < 0.6 });
         t += 4 * spb; bi++;
       }
     };
