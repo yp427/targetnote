@@ -485,12 +485,3 @@ h2.shead .revert:active{transform:scale(.92)}
 .sgshape{text-align:center}
 .sgheard{display:inline-flex;align-items:center;gap:4px;margin-left:10px;color:var(--dim);font-weight:600}
 .sgrr{padding:6px 0}.sgrr .meter{margin:0 10px}
-/* forum browser stand-in: a web-view style header bar over numbered steps */
-.sgbrowse-bar{display:flex;align-items:center;gap:10px;margin:-6px -4px 10px;padding:0 4px 10px;border-bottom:1px solid var(--line)}
-.sgbrowse-bar b{font-size:17px}
-.sgbrowse-st{margin-top:2px}
-.sgbrowse-note{margin-bottom:6px}
-.sgsteps{margin:8px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:12px}
-.sgsteps li{color:var(--dim);font-size:14px;line-height:1.4}
-.sgsteps li::marker{color:var(--dim);font-weight:600}
-.sgsteps .btn{display:flex;text-decoration:none;width:100%}

@@ -2,7 +2,7 @@
 
 targetnote's **Import songs → Browse** opens the iReal Pro forums (`https://www.irealb.com/forums/`, which redirects to `forums.irealpro.com`) and imports whatever chart or playlist link the person taps.
 
-A plain browser can't do that. The forums refuse to be framed, and a page can't see clicks inside another site, so the web app shows a copy-link helper instead. Inside a native wrapper, the wrapper does the browsing. `src/09g_browse.js` looks for one of these, in order:
+A plain browser can't do that: a page can't see taps inside another site, and iOS offers no Copy Link on irealb:// links. So the Browse button only shows when a native wrapper is present. Inside a native wrapper, the wrapper does the browsing. `src/09g_browse.js` looks for one of these, in order:
 
 | Wrapper | How targetnote asks | How the link comes back |
 |---|---|---|

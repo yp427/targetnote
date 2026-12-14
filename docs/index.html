@@ -518,15 +518,6 @@ h2.shead .revert:active{transform:scale(.92)}
 .sgshape{text-align:center}
 .sgheard{display:inline-flex;align-items:center;gap:4px;margin-left:10px;color:var(--dim);font-weight:600}
 .sgrr{padding:6px 0}.sgrr .meter{margin:0 10px}
-/* forum browser stand-in: a web-view style header bar over numbered steps */
-.sgbrowse-bar{display:flex;align-items:center;gap:10px;margin:-6px -4px 10px;padding:0 4px 10px;border-bottom:1px solid var(--line)}
-.sgbrowse-bar b{font-size:17px}
-.sgbrowse-st{margin-top:2px}
-.sgbrowse-note{margin-bottom:6px}
-.sgsteps{margin:8px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:12px}
-.sgsteps li{color:var(--dim);font-size:14px;line-height:1.4}
-.sgsteps li::marker{color:var(--dim);font-weight:600}
-.sgsteps .btn{display:flex;text-decoration:none;width:100%}
 
 [hidden]{display:none!important}
 #sessroot{position:absolute;inset:0;z-index:5}
@@ -5523,8 +5514,6 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
     file: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9s1.2-6.4 3.8-9z"/>',
-    paste: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 4h6v2H9z"/><path d="M9 11h6M9 15h4"/>',
-    ext: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v6H4V6h6"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".8" fill="currentColor"/>',
     more: '<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h7"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>',
@@ -5664,10 +5653,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const sh = G.sheet, song = cur(); if (!sh) return '';
     const v = song ? songView(song) : null;
     let h = '';
-    if (sh.type === 'browse') return browseSheetHTML(sh);
     if (sh.type === 'import') {
       h = `<h3>Import songs</h3><div class="small">Open a chart file (.html) exported from a chart app, or paste its link (irealb:// or irealbook://). Playlists with many songs come in together.</div>
-        <div class="row" style="margin-top:12px"><label class="btn primary grow sgfile">${Ic('file', 18)}Choose file<input type="file" id="sgfile" accept=".html,.htm,.txt,text/html,text/plain" hidden></label><button class="btn grow" data-act="sg-browse">${Ic('globe', 18)}Browse</button></div>
+        <div class="row" style="margin-top:12px"><label class="btn primary grow sgfile">${Ic('file', 18)}Choose file<input type="file" id="sgfile" accept=".html,.htm,.txt,text/html,text/plain" hidden></label>${CT.browse && CT.browse.kind() ? `<button class="btn grow" data-act="sg-browse">${Ic('globe', 18)}Browse</button>` : ''}</div>
         <textarea id="sgpaste" class="sgta" placeholder="Paste a link or the file's text"></textarea><div class="row" style="margin-top:10px"><button class="btn grow" data-act="sg-doimport">Import pasted</button><button class="btn ghost" data-act="sg-sheetx">Close</button></div>${sh.msg ? `<div class="small sgmsg">${esc(sh.msg)}</div>` : ''}`;
     } else if (sh.type === 'tempo') {
       h = `<h3>Tempo</h3><div class="so-tempo" style="justify-content:center"><button class="iconbtn" data-act="sg-bpm" data-v="-5">−5</button><button class="iconbtn" data-act="sg-bpm" data-v="-1">−</button><input class="so-bpm" id="sgbpm" type="number" inputmode="numeric" min="30" max="320" value="${v.tempo}"><span class="small">bpm</span><button class="iconbtn" data-act="sg-bpm" data-v="1">+</button><button class="iconbtn" data-act="sg-bpm" data-v="5">+5</button></div><input type="range" id="sgbpmr" min="30" max="320" value="${v.tempo}" style="width:100%;margin-top:12px">${song.bpm && song.bpm !== v.tempo ? `<button class="btn sm ghost" data-act="sg-bpmreset">Chart tempo ${song.bpm}</button>` : ''}<div class="row" style="margin-top:10px"><button class="btn primary grow" data-act="sg-sheetx">Done</button></div>`;
@@ -5949,32 +5937,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function close() { stopRun(); G.view = null; G.sheet = null; G.edit = false; draw(); if (A.render) A.render(); }
 
   // ------------------------------------------------------------------ browse the forums
-  // In a native wrapper the forums open in its own web view (09g_browse.js). In a browser the forums can't be
-  // framed or watched, so this sheet stands in for the web view: open the forums, copy a chart link, paste it.
-  function browseSheetHTML(sh) {
-    const st = sh.status || 'Web app: the forums open in a browser view';
-    let h = `<div class="sgbrowse-bar"><div class="grow"><b>iReal Pro forums</b><div class="small sgbrowse-st">${esc(st)}</div></div><button class="btn sm" data-act="sg-browsex">Close</button></div>`;
-    h += `<div class="small sgbrowse-note">The forums can't be shown inside targetnote when it runs as a web app, and it can't see what you tap there. Copy the chart's link instead and bring it back here.</div>`;
-    h += `<ol class="sgsteps"><li><a class="btn primary grow" href="${esc(CT.browse.FORUM)}" target="_blank" rel="noopener" data-act="sg-browseopen">${Ic('ext', 18)}Open the forums</a></li>`;
-    h += `<li>Find a song or playlist. Press and hold its link and choose <b>Copy Link</b>. A plain tap tries to open the iReal Pro app.</li>`;
-    h += `<li><button class="btn primary grow" data-act="sg-browsepaste">${Ic('paste', 18)}Paste copied link</button></li></ol>`;
-    if (sh.box) h += `<textarea id="sgbpaste" class="sgta" placeholder="Paste the irealb:// link here"></textarea><div class="row" style="margin-top:10px"><button class="btn grow" data-act="sg-browsedo">Import</button></div>`;
-    if (sh.msg) h += `<div class="small sgmsg">${esc(sh.msg)}</div>`;
-    return `<div class="sheet-bg" data-act="sg-sheetbg"><div class="sheet sgsheet sgbrowse">${h}</div></div>`;
-  }
-  function browse() {
-    // a native web view takes over; the link comes back through importLink
-    if (CT.browse && CT.browse.open(uri => importLink(uri))) { G.sheet = null; draw(); return; }
-    G.sheet = { type: 'browse' }; draw();
-  }
-  async function browsePaste() {
-    const sh = G.sheet; let t = '';
-    try { t = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : ''; } catch (e) { t = ''; }
-    if (G.sheet !== sh) return;
-    if (!t) { sh.box = true; sh.msg = "targetnote couldn't read the clipboard. Paste the link into the box."; draw(); focusSoon('#sgbpaste'); return; }
-    if (!CT.browse.isChart(t) && !/irealb(?:ook)?:\/\//i.test(t)) { sh.msg = "The clipboard doesn't hold a chart link. Press and hold the song's link on the forum and choose Copy Link."; draw(); return; }
-    doImport(t);
-  }
+  // Only inside a native wrapper (09g_browse.js): the forums can't be framed or watched from a web page,
+  // and iOS gives no Copy Link on irealb:// links, so the web app has no Browse button.
+  function browse() { if (CT.browse && CT.browse.open(uri => importLink(uri))) { G.sheet = null; draw(); } }
   // a chart link handed over by the forum browser, from anywhere in the app
   function importLink(uri) {
     if (G.view === 'practice') stopRun();
@@ -5984,7 +5949,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
 
   // ------------------------------------------------------------------ import
   function doImport(text) {
-    const fail = m => { if (!G.sheet || (G.sheet.type !== 'import' && G.sheet.type !== 'browse')) G.sheet = { type: 'import' }; G.sheet.msg = m; draw(); };
+    const fail = m => { if (!G.sheet || G.sheet.type !== 'import') G.sheet = { type: 'import' }; G.sheet.msg = m; draw(); };
     const r = S.importText(text || '');
     if (!r.songs.length) { fail('No chart links found in that text.'); return; }
     const pl = curList(), a = S.importGroups(r.groups, pl && pl.id);
@@ -6024,10 +5989,6 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       case 'sg-import': G.sheet = { type: 'import' }; draw(); return true;
       case 'sg-doimport': doImport(($('#sgpaste') || {}).value); return true;
       case 'sg-browse': browse(); return true;
-      case 'sg-browsex': G.sheet = { type: 'import' }; draw(); return true;
-      case 'sg-browseopen': { const sh = G.sheet; if (sh && sh.type === 'browse') { sh.status = 'Forums open in a browser view. Copy a chart link there.'; sh.msg = ''; sh.away = true; setTimeout(draw, 0); } return false; }
-      case 'sg-browsepaste': browsePaste(); return true;
-      case 'sg-browsedo': doImport(($('#sgbpaste') || {}).value); return true;
       case 'sg-sheetx': G.sheet = null; draw(); return true;
       case 'sg-sheetbg': if (e.target === el) { G.sheet = null; draw(); } return true;
       case 'sg-edit': if (G.run) stopRun(); G.edit = !G.edit; G.sel = G.edit ? (G.sel == null ? 0 : G.sel) : null; draw(); return true;
@@ -6194,7 +6155,6 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     document.addEventListener('input', onInput); document.addEventListener('change', onChange); document.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && G.run && G.run.status === 'running') { G.run.pause(); draw(); }
-      if (!document.hidden && G.sheet && G.sheet.type === 'browse' && G.sheet.away) { G.sheet.status = 'Back from the forums. Tap Paste copied link.'; draw(); }
     });
     window.addEventListener('resize', () => { if (G.view && G.view !== 'practice') draw(); else if (G.view === 'practice') { G.staffSig = ''; G.bsig = ''; draw(); } });
   }
@@ -6211,8 +6171,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
 
 'use strict';
 // Browse the iReal Pro forums and import the chart a person taps.
-// A browser tab can't do this: the forums refuse to be framed and a page can't watch clicks inside another
-// site, so in a plain browser the Import sheet shows a copy-the-link helper instead (see 09f_song_ui.js).
+// A browser tab can't do this (a page can't watch taps inside another site, and iOS offers no Copy Link on
+// irealb:// links), so the Import sheet shows Browse only when a native wrapper is present.
 // When targetnote runs inside a native wrapper, the wrapper opens its own web view, cancels every
 // irealb:// / irealbook:// navigation, closes the view and hands the link back. NATIVE-BRIDGE.md has the
 // native side. Supported wrappers, first match wins:

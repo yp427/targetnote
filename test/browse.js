@@ -1,5 +1,5 @@
 // Forum browse import: link decoding edge cases (bare %, trailing playlist title, unencoded raw links),
-// the browser stand-in sheet with clipboard paste, and the native bridges (WKWebView handler, Cordova
+// no Browse button in a plain browser, and the native bridges (WKWebView handler, Cordova
 // InAppBrowser) handing a tapped irealb:// link to the importer. Screenshots to /tmp/browse/
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 const fs = require('fs');
@@ -18,7 +18,7 @@ fs.mkdirSync('/tmp/browse', { recursive: true });
     await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => { localStorage.clear(); sessionStorage.setItem('tn.splash', '1'); }); await page.reload(); await page.waitForTimeout(400);
     return page;
   };
-  let page = await mkPage(null, ['clipboard-read', 'clipboard-write']);
+  let page = await mkPage();
   const ev = (f, a) => page.evaluate(f, a);
   const links = await ev(abc => {
     const S = CT.songs, base = S.importText(abc).songs[0];
@@ -47,30 +47,11 @@ fs.mkdirSync('/tmp/browse', { recursive: true });
   // .html export still works and its link matches
   ok(await ev(abc => CT.songs.importText(abc).songs.length === 1, abc), 'html export');
 
-  // browser: Browse opens the stand-in sheet
+  // browser: no native web view, so no Browse button
   await page.click('[data-act=sg-lib]'); await page.waitForTimeout(100);
   await page.click('#songroot [data-act=sg-import]'); await page.waitForTimeout(80);
+  ok(!(await page.$('[data-act=sg-browse]')), 'no Browse in a plain browser');
   await page.screenshot({ path: '/tmp/browse/01-import-sheet.png' });
-  await page.click('[data-act=sg-browse]'); await page.waitForTimeout(80);
-  ok(await ev(() => CT.songState.sheet && CT.songState.sheet.type === 'browse'), 'browse sheet open');
-  const href = await page.getAttribute('[data-act=sg-browseopen]', 'href'); ok(href === 'https://www.irealb.com/forums/', 'forum href ' + href);
-  await page.screenshot({ path: '/tmp/browse/02-browse-sheet.png' });
-  // clipboard without a link
-  await ev(() => navigator.clipboard.writeText('hello'));
-  await page.click('[data-act=sg-browsepaste]'); await page.waitForTimeout(120);
-  ok(/doesn't hold a chart link/.test(await ev(() => CT.songState.sheet.msg)), 'no-link msg');
-  // clipboard with a playlist link
-  await ev(l => navigator.clipboard.writeText(l), links.named);
-  await page.click('[data-act=sg-browsepaste]'); await page.waitForTimeout(200);
-  let st = await ev(() => ({ sheet: CT.songState.sheet, toast: CT.songState.toast && CT.songState.toast.t, lists: CT.songs.lists().map(p => p.name + ':' + CT.songs.listSongs(p.id).length) }));
-  ok(!st.sheet, 'sheet closed'); ok(/Added 2 songs/.test(st.toast), 'toast ' + st.toast); ok(st.lists.join() === 'Forum Set:2', 'lists ' + st.lists);
-  await page.screenshot({ path: '/tmp/browse/03-imported.png' });
-  // Close goes back to the import sheet
-  await page.click('#songroot [data-act=sg-import]'); await page.click('[data-act=sg-browse]'); await page.click('[data-act=sg-browsex]');
-  ok(await ev(() => CT.songState.sheet.type === 'import'), 'close returns to import');
-  // light theme look
-  await ev(() => { document.documentElement.dataset.theme = 'light'; }); await page.click('[data-act=sg-browse]'); await page.waitForTimeout(60);
-  await page.screenshot({ path: '/tmp/browse/04-browse-light.png' });
   await page.context().close();
 
   // native: WKWebView message handler

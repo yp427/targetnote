@@ -1,7 +1,7 @@
 'use strict';
 // Browse the iReal Pro forums and import the chart a person taps.
-// A browser tab can't do this: the forums refuse to be framed and a page can't watch clicks inside another
-// site, so in a plain browser the Import sheet shows a copy-the-link helper instead (see 09f_song_ui.js).
+// A browser tab can't do this (a page can't watch taps inside another site, and iOS offers no Copy Link on
+// irealb:// links), so the Import sheet shows Browse only when a native wrapper is present.
 // When targetnote runs inside a native wrapper, the wrapper opens its own web view, cancels every
 // irealb:// / irealbook:// navigation, closes the view and hands the link back. NATIVE-BRIDGE.md has the
 // native side. Supported wrappers, first match wins:
