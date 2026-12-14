@@ -28,12 +28,12 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   // 1. allowance and credit rules
   const u = await page.evaluate(() => ({
     a2: CT.screenAllowMs(2, 1), a3: CT.screenAllowMs(3, 1), a4: CT.screenAllowMs(4, 1),
-    m1n1: CT.screenAllowMs(1, -1), m1n2: CT.screenAllowMs(2, -1), z1: CT.screenAllowMs(1, 0), p4: CT.screenAllowMs(4, 4), bad: CT.screenAllowMs(3, 9),
+    m1n1: CT.screenAllowMs(1, -1), m1n2: CT.screenAllowMs(2, -1), z1: CT.screenAllowMs(1, 0), p4: CT.screenAllowMs(4, 4), p9: CT.screenAllowMs(3, 9), bad: CT.screenAllowMs(3, 12),
     c: [3000, 3010, 4000, 4001, 9000].map(ms => CT.timeCredit(ms, 3000))
   }));
   ok(u.a2 === 3000 && u.a3 === 4000 && u.a4 === 5000, 'default allowance is n+1 s (2 notes 3 s, 3 notes 4 s, 4 notes 5 s)');
   ok(u.m1n1 === 1000 && u.m1n2 === 1000 && u.z1 === 1000, 'floor: allowance never below 1 s (n=1 at -1 gives 1 s)');
-  ok(u.p4 === 8000 && u.bad === 4000, '+4 gives n+4 s; an unknown offset falls back to +1');
+  ok(u.p4 === 8000 && u.p9 === 12000 && u.bad === 4000, '+4 gives n+4 s, +9 gives n+9 s; an unknown offset falls back to +1');
   ok(JSON.stringify(u.c) === JSON.stringify([1, 0.5, 0.5, 0, 0]), 'credit: on time 1, 0.01 to 1.0 s late 0.5, later 0: ' + JSON.stringify(u.c));
 
   // 2. in-session full, half and zero credit on "Find all roots"
@@ -136,11 +136,11 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   await page.evaluate(() => { setOff('off'); A.result = null; A.session = null; A.pathway = 'screen'; A.tab = 'settings'; A.render(); });
   await page.waitForTimeout(200);
   const opts = await page.$$eval('[data-k="screenTime"]', b => b.map(x => x.textContent));
-  ok(JSON.stringify(opts) === JSON.stringify(['Off', '−1', '0', '+1', '+2', '+3', '+4']), 'setting offers Off, −1, 0, +1 … +4: ' + opts.join(' '));
+  ok(JSON.stringify(opts) === JSON.stringify(['Off', '−1', '0', '+1', '+2', '+3', '+4', '+5', '+6', '+7', '+8', '+9']), 'setting offers Off, −1, 0, +1 … +9: ' + opts.join(' '));
   ok(await page.$eval('[data-k="screenTime"].on', b => b.dataset.v) === 'off', 'default is Off');
   ok(!(await page.$('.shead[data-g="screen"] .revert')), 'no revert arrow at the default');
   const offs = [];
-  for (const o of [-1, 0, 1, 2, 3, 4]) {
+  for (const o of [-1, 0, 1, 2, 3, 4, 9]) {
     await page.click(`[data-k="screenTime"][data-v="${o}"]`); await page.waitForTimeout(80);
     const got = await page.evaluate(async () => { const s = JSON.parse(localStorage.getItem('ct1.settings')).screenTime; A.tab = 'practice'; A.startScreen(10, 'tR'); const ss = await live(); const r = { s, n: ss.prompt.nNotes, al: ss.prompt.allowMs }; ss.cancel(false); A.session = null; A.tab = 'settings'; A.render(); return r; });
     offs.push(got); await page.waitForTimeout(80);
@@ -149,7 +149,7 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   ok(!!(await page.$('.shead[data-g="screen"] .revert')), 'revert arrow shows when changed');
   if (SHOTS) { const el = await page.$('.shead[data-g="screen"]'); await el.scrollIntoViewIfNeeded(); await page.evaluate(() => document.querySelector('#view').scrollBy(0, -20)); await page.waitForTimeout(100); await page.screenshot({ path: SHOTS + '/settings.png' }); }
   const ex = await page.evaluate(() => JSON.parse(CT.exportAll()).settings.screenTime);
-  ok(ex === 4, 'export carries the offset');
+  ok(ex === 9, 'export carries the offset');
   await page.click('.shead[data-g="screen"] .revert'); await page.waitForTimeout(100);
   ok(await page.evaluate(() => A.settings.screenTime) === 'off', 'revert sets it back to Off');
   const im = await page.evaluate(() => { const o = JSON.parse(CT.exportAll()); o.settings.screenTime = -1; CT.importAll(JSON.stringify(o)); return CT.settings().screenTime; });

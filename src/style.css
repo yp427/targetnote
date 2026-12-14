@@ -563,3 +563,4 @@ html.fit #view{padding-left:calc(16px + var(--safe-l));padding-right:calc(16px +
 .sgshape{text-align:center}
 .sgheard{display:inline-flex;align-items:center;gap:4px;margin-left:10px;color:var(--dim);font-weight:600}
 .sgrr{padding:6px 0}.sgrr .meter{margin:0 10px}
+.seg.wrap6{flex-wrap:wrap}.seg.wrap6 button{flex:1 0 calc((100% - 15px) / 6)}
