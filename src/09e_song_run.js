@@ -63,7 +63,8 @@
     tOfBeat(beat) { return this.base + (beat - this.cum[this.k0]) * this.spb; }
     async start(fromK) {
       const env = this.env, st = this.st, ctx = env.ctx, o = this.o;
-      if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) { } }
+      // iOS can leave a context 'interrupted' with a resume() that never settles; don't let that stop playback
+      if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 300))]); } catch (e) { } }
       const mic = this.inputMode === 'mic';
       if (mic && !this.micOff) {
         try { await env.mic.start(); this.micOff = env.mic.onNote(n => this.onNote(n)); env.mic.onFail = () => this.micDown('Microphone stopped'); env.mic.setMinGate(CT.bleedGate(st)); }

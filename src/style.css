@@ -459,6 +459,9 @@ h2.shead .revert:active{transform:scale(.92)}
 .sgcaret{display:inline-block;width:2px;height:22px;background:var(--acc);margin-left:1px;animation:sgblink 1s steps(1) infinite}
 @keyframes sgblink{50%{opacity:0}}
 .sgfield button{width:26px;height:26px;border-radius:50%;background:var(--dim2);color:var(--bg);display:flex;align-items:center;justify-content:center}
+.sgfield.part .sgbuf{color:var(--dim)}
+.sgfield.nope{animation:sgnope .3s}
+@keyframes sgnope{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .sgedtitle{display:block;text-align:center;font-size:17px}
 .sgenote{text-align:center}
 .lbeats{position:absolute;right:4px;top:6px;bottom:4px;z-index:2}

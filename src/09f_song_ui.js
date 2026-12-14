@@ -67,7 +67,7 @@
     else h += `<div class="sgpills"><button data-act="sg-edit" aria-label="Edit chart">${Ic('edit', 20)}</button><button data-act="sg-share" aria-label="Share">${Ic('share', 20)}</button><button data-act="sg-delete" aria-label="Delete">${Ic('trash', 20)}</button></div>`;
     h += `</div><div class="sgscroll" id="sgscroll"><div class="sghead"><div class="sgst">${esc(song.style || '')}${song.style ? '<br>' : ''}<span>${esc(STYLE_NAME(v.style))}</span></div><div class="sgt"><b>${esc(song.title)}</b><span>${esc(S.composerDisplay(song.composer))}</span></div></div>`;
     const w = run && G.view === 'chart' ? run.where() : null;
-    h += `<div id="sgchart">${CT.songChart.chartHTML(song, { width: chartWidth(), transpose: G.edit ? 0 : v.tr, flats: v.flats, edit: G.edit, sel: G.sel, beat: G.beat || 0, cur: w && !w.countIn ? run.items[w.k].bar : null })}</div>`;
+    h += `<div id="sgchart">${CT.songChart.chartHTML(song, { width: chartWidth(), transpose: v.tr, flats: v.flats, edit: G.edit, sel: G.sel, beat: G.beat || 0, cur: w && !w.countIn ? run.items[w.k].bar : null })}</div>`;
     if (G.edit) h += `<div class="sgaddrow"><button class="btn sm" data-act="sg-addbars" data-n="4">${I('plus', 16)}4 bars</button><button class="btn sm" data-act="sg-addbars" data-n="1">${I('plus', 16)}1 bar</button></div>`;
     h += `</div>`;
     h += G.edit ? editPanel(song) : playBar(song, v, playing, run);
@@ -83,14 +83,23 @@
   // ------------------------------------------------------------------ editor
   const tsList = [['', 'Same'], ['44', '4/4'], ['34', '3/4'], ['24', '2/4'], ['54', '5/4'], ['64', '6/4'], ['68', '6/8'], ['12', '12/8']];
   const textList = [['', 'None'], ['D.S. al Coda', 'D.S. al Coda'], ['D.C. al Coda', 'D.C. al Coda'], ['D.S. al Fine', 'D.S. al Fine'], ['D.C. al Fine', 'D.C. al Fine'], ['Fine', 'Fine']];
-  function barText(b) {
+  // The editor shows and takes chords in the key the song is played in; the chart keeps the written key.
+  function shownKey(song) { const v = songView(song), ki = S.keyInfo(song.key); return { tr: v.tr, flats: v.flats, wflats: S.flatsFor(ki.pc, ki.minor) }; }
+  const toShown = (song, raw) => { const k = shownKey(song); return k.tr ? S.transposeRaw(raw, k.tr, k.flats) : raw; };
+  const toWritten = (song, raw) => { const k = shownKey(song); return k.tr ? S.transposeRaw(raw, -k.tr, k.wflats) : raw; };
+  // A well-formed chord symbol: root, accidental, minor/major 7/dim/half-dim/aug, extension, sus, add, alt,
+  // alterations, then a slash and one bass note.
+  const CHORD_OK = /^[A-G][b#]?(?:-\^|-|\^|o|h|\+)?(?:69|6|7|9|11|13|2|5)?\+?(?:sus[24]?)?(?:add(?:2|4|9|11|13))?(?:alt)?(?:[b#](?:5|9|11|13))*(?:\/[A-G][b#]?)?$/;
+  const chordOK = t => CHORD_OK.test(t);
+  const prefixOK = t => chordOK(t) || ['1', '3', '9', '5', 'C', '7'].some(x => chordOK(t + x));
+  function barText(b, song) {
     if (!b) return '';
-    const toks = b.cells.filter(c => c != null).map(c => c.x ? '%' : c.r ? '%%' : c.n ? 'NC' : c.p ? '/' : c.c.raw + (c.c.alt ? '(' + c.c.alt + ')' : ''));
+    const toks = b.cells.filter(c => c != null).map(c => c.x ? '%' : c.r ? '%%' : c.n ? 'NC' : c.p ? '/' : toShown(song, c.c.raw) + (c.c.alt ? '(' + c.c.alt + ')' : ''));
     return toks.join(' ');
   }
-  function cellsFrom(text, beats) {
+  function cellsFrom(text, beats, song) {
     const toks = text.trim().split(/\s+/).filter(Boolean);
-    const cell = t => t === '%' ? { x: 1 } : t === '%%' ? { r: 1 } : /^n\.?c\.?$/i.test(t) ? { n: 1 } : t === '/' ? { p: 1 } : t === '_' ? null : (() => { const c = S.parseChord(t.replace(/\((.*)\)$/, '')); if (!c) return undefined; const m = /\((.*)\)$/.exec(t); if (m) c.alt = m[1]; return { c }; })();
+    const cell = t => t === '%' ? { x: 1 } : t === '%%' ? { r: 1 } : /^n\.?c\.?$/i.test(t) ? { n: 1 } : t === '/' ? { p: 1 } : t === '_' ? null : (() => { const sym = t.replace(/\((.*)\)$/, '').replace(/maj7?/i, m => /7/.test(m) ? '^7' : '^').replace(/m(?!a)/, '-').replace(/ø/g, 'h').replace(/°/g, 'o').replace(/Δ/g, '^'); if (!chordOK(sym)) return undefined; const c = S.parseChord(toWritten(song, sym)); if (!c) return undefined; const m = /\((.*)\)$/.exec(t); if (m) c.alt = m[1]; return { c }; })();
     const cs = toks.map(cell);
     if (cs.some(c => c === undefined)) return null;
     const n = cs.length;
@@ -118,9 +127,9 @@
     if (!b) return `<div class="sgedit"><div class="small" style="text-align:center;padding:14px 8px">Tap a beat in a bar to put a chord on it.</div></div>`;
     const res = S.resolveBars(bars)[i], { cell } = edCell(bars), beat = G.beat || 0, ch = cell && cell.c ? cell.c : null;
     const tab = G.etab || 'chord';
-    const buf = G.buf != null ? G.buf : (cell && cell.c ? cell.c.raw : '');
+    const buf = G.buf != null ? G.buf : (cell && cell.c ? toShown(song, cell.c.raw) : '');
     const shown = buf ? esc(prettyBuf(buf)) : cell && cell.n ? 'N.C.' : cell && (cell.x || cell.r) ? '%' : '';
-    let h = `<div class="sgedit"><div class="sgehead"><span class="sgbarno">${i + 1}<small>.${beat + 1}</small></span><div class="sgfield"><span class="sgbuf">${shown}<i class="sgcaret"></i></span>${shown ? `<button data-act="sg-clr" aria-label="Clear beat">${I('x', 14)}</button>` : ''}</div><button class="iconbtn sgmore${tab === 'bar' ? ' on' : ''}" data-act="sg-etab" data-v="${tab === 'bar' ? 'chord' : 'bar'}" aria-label="Bar options">⋯</button><button class="iconbtn" data-act="sg-barop" data-v="del" aria-label="Remove bar">−</button><button class="iconbtn" data-act="sg-barop" data-v="after" aria-label="Add bar after">${I('plus', 18)}</button></div>`;
+    let h = `<div class="sgedit"><div class="sgehead"><span class="sgbarno">${i + 1}<small>.${beat + 1}</small></span><div class="sgfield${buf && !chordOK(buf) ? ' part' : ''}${G.nope && Date.now() - G.nope < 400 ? ' nope' : ''}"><span class="sgbuf">${shown}<i class="sgcaret"></i></span>${shown ? `<button data-act="sg-clr" aria-label="Clear beat">${I('x', 14)}</button>` : ''}</div><button class="iconbtn sgmore${tab === 'bar' ? ' on' : ''}" data-act="sg-etab" data-v="${tab === 'bar' ? 'chord' : 'bar'}" aria-label="Bar options">⋯</button><button class="iconbtn" data-act="sg-barop" data-v="del" aria-label="Remove bar">−</button><button class="iconbtn" data-act="sg-barop" data-v="after" aria-label="Add bar after">${I('plus', 18)}</button></div>`;
     if (tab === 'chord') {
       const key = (v, label, cls, extra) => `<button class="${cls || ''}" data-act="sg-kb" data-v="${esc(v)}" ${extra || ''}>${label}</button>`;
       const act = (a, label, cls, attrs) => `<button class="${cls || ''}" data-act="${a}" ${attrs || ''}>${label}</button>`;
@@ -131,11 +140,10 @@
       h += `<div class="sgkeys k3">${act('sg-nc', 'N.C.', 'tx')}${act('sg-cyc', `<span class="sgtsk${b.ts ? ' on' : ''}"><b>${ts[0]}</b><b>${ts[1]}</b></span>`, b.ts ? 'on' : '', 'data-k="ts" aria-label="Time signature"')}${act('sg-rep', CT.songChart.G.rep1, 'gl', 'aria-label="Repeat the bar before"')}${key('sus', 'sus', 'tx')}${key('add', 'add', 'tx')}${key('alt', 'alt', 'tx')}${key('+', '+')}${key('/', '/')}${act('sg-bk', '⌫', '', 'aria-label="Delete"')}</div>`;
       h += `<div class="sgkeys k4">${act('sg-flag', CT.songChart.G.segno, 'gl' + (b.segno ? ' on' : ''), 'data-k="segno" aria-label="Segno"')}${act('sg-cyc', b.section ? `<span class="sgsk">${esc(b.section === 'i' ? 'In' : b.section)}</span>` : '<span class="sgsk off">A</span>', b.section ? 'on' : '', 'data-k="sec" aria-label="Section letter"')}${act('sg-cyc', `<span class="sgek">${b.ending ? b.ending : 1}.</span>`, b.ending ? 'on' : '', 'data-k="end" aria-label="Ending"')}${act('sg-flag', CT.songChart.G.coda, 'gl' + (b.coda ? ' on' : ''), 'data-k="coda" aria-label="Coda"')}${act('sg-flag', '<span class="sgbl rs"><b></b><b class="t"></b><i></i></span>', b.start === '{' ? 'on' : '', 'data-k="start" aria-label="Start repeat"')}${act('sg-flag', '<span class="sgbl re"><i></i><b class="t"></b><b></b></span>', b.end === '}' ? 'on' : '', 'data-k="end" aria-label="End repeat"')}${act('sg-bnav', 'Next', 'next', 'data-v="1"')}</div>`;
       h += `</div>`;
-      if (song.tr) { const ki = S.keyInfo(song.key); h += `<div class="small sgenote">You're editing in the written key, ${esc(S.spellPC(ki.pc, S.flatsFor(ki.pc, ki.minor)).replace('b', '♭').replace('#', '♯'))}. Playback stays transposed.</div>`; }
       return h + '</div>';
     }
     const tg = (act, k, on, label, extra) => `<button class="chip${on ? ' on' : ''}" data-act="${act}" data-k="${k}" ${extra || ''}>${label}</button>`;
-    h += `<div class="sgerow"><span class="sgbarno">Type</span><input id="sgchords" value="${esc(barText(b))}" placeholder="C-7 F7" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn sm primary" data-act="sg-setchords">Set</button></div>`;
+    h += `<div class="sgerow"><span class="sgbarno">Type</span><input id="sgchords" value="${esc(barText(b, song))}" placeholder="C-7 F7" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn sm primary" data-act="sg-setchords">Set</button></div>`;
     h += `<div class="sgerow wrap">${tg('sg-flag', 'start', b.start === '{', '𝄆 Repeat')}${tg('sg-flag', 'end', b.end === '}', 'Repeat 𝄇')}${tg('sg-flag', 'dbl', b.start === '[', '‖ Start')}${tg('sg-flag', 'fin', b.end === 'Z', 'End ‖')}${tg('sg-flag', 'segno', b.segno, 'Segno')}${tg('sg-flag', 'coda', b.coda, 'Coda')}</div>`;
     h += `<div class="sgerow wrap"><label>Section</label>${['', 'A', 'B', 'C', 'D', 'V', 'i'].map(x => tg('sg-sec', x, (b.section || '') === x, x === '' ? '–' : x === 'i' ? 'Intro' : x === 'V' ? 'Verse' : x, `data-v="${x}"`)).join('')}</div>`;
     h += `<div class="sgerow wrap"><label>Ending</label>${[0, 1, 2, 3].map(x => tg('sg-end', x, (b.ending || 0) === x, x ? x + '.' : '–', `data-v="${x}"`)).join('')}<label style="margin-left:8px">Time</label><select id="sgts">${tsList.map(t => `<option value="${t[0]}"${(b.ts || '') === t[0] ? ' selected' : ''}>${t[1]}${!t[0] ? ' (' + S.tsLabel(res.ts).join('/') + ')' : ''}</option>`).join('')}</select></div>`;
@@ -156,18 +164,19 @@
   function typeKey(v) {
     const song = cur(); if (!song || G.sel == null) return;
     const { cell } = edCell(S.parseChart(song.music));
-    let t = G.buf != null ? G.buf : (cell && cell.c ? cell.c.raw : '');
+    let t = G.buf != null ? G.buf : (cell && cell.c ? toShown(song, cell.c.raw) : '');
     if (v == null) t = t.replace(/(sus|add|alt|.)$/, '');
     else if (/^[A-G]$/.test(v)) t = /\/$/.test(t) ? t + v : v;
     else if (!t) return;
-    else if (v === 'b' || v === '#') t = /[b#]$/.test(t) ? (t.slice(-1) === v ? t.slice(0, -1) : t.slice(0, -1) + v) : t + v;
-    else if (v === '/') { if (t.indexOf('/') >= 0) return; t += '/'; }
-    else if (t.indexOf('/') >= 0) return;
-    else t += v;
+    else {
+      const next = (v === 'b' || v === '#') && /[A-G][b#]$/.test(t) ? (t.slice(-1) === v ? t.slice(0, -1) : t.slice(0, -1) + v) : t + v;
+      if (!prefixOK(next)) { G.nope = Date.now(); draw(); return; }
+      t = next;
+    }
     G.buf = t;
     if (!t) { editBeat(c => c ? null : undefined); draw(); return; }
-    const c = /\/$/.test(t) ? null : S.parseChord(t);
-    if (c && c.raw.replace(/\//, '') !== '') editBeat(() => ({ c })); else draw();
+    const c = chordOK(t) ? S.parseChord(toWritten(song, t)) : null;
+    if (c) editBeat(() => ({ c })); else draw();
   }
   function moveBeat(dir) {
     const song = cur(); if (!song) return;
@@ -489,7 +498,7 @@
       case 'sg-undo': if (song && G.undo.length) { song.music = G.undo.pop(); saveSong(song, true); draw(); } return true;
       case 'sg-setchords': {
         const inp = $('#sgchords'); if (!inp || G.sel == null) return true;
-        editBars(bars => { const b = bars[G.sel]; const beats = S.resolveBars(bars)[G.sel].beats; const cells = cellsFrom(inp.value, beats); if (!cells) { toast('Could not read a chord there'); return false; } b.cells = cells; delete b.filler; if (G.sel + 1 < bars.length) G.sel++; });
+        editBars(bars => { const b = bars[G.sel]; const beats = S.resolveBars(bars)[G.sel].beats; const cells = cellsFrom(inp.value, beats, song); if (!cells) { toast('One of those is not a chord symbol'); return false; } b.cells = cells; delete b.filler; if (G.sel + 1 < bars.length) G.sel++; });
         setTimeout(() => { const i = $('#sgchords'); if (i) i.focus(); }, 30);
         return true;
       }
