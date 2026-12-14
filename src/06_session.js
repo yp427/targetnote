@@ -275,7 +275,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (spec.mode === 'screen' && SCREEN_KINDS[spec.kind]) {
         p.timed = true; p.nNotes = p.targets.length; p.pend = [];
         p.allowMs = CT.screenAllowMs(p.nNotes, this.settings.screenTime);
-        p.tLimit = this.after(p.allowMs + CT.SCREEN_GRACE_MS + 20, () => this.screenTimeout());
+        if (p.allowMs) p.tLimit = this.after(p.allowMs + CT.SCREEN_GRACE_MS + 20, () => this.screenTimeout());
       }
       ss.used.push(p.desc);
       this.setView();
@@ -452,7 +452,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       p.pend.forEach(r => { r.pts = round2(Math.max(0, r.n - (r.e || 0)) * f); r.al = p.allowMs; r.tc = f; pts += r.pts; this.rec(r); });
       p.pend = [];
       pts = round2(pts);
-      return { f, pts, n: p.nNotes, tier: f === 1 ? 'full' : f > 0 ? 'half' : 'zero', text: (Math.round(pts * 10) / 10) + '/' + p.nNotes };
+      // untimed: full = every note clean, half icon = some points, zero = none
+      const tier = p.allowMs == null ? (pts >= p.nNotes ? 'full' : pts > 0 ? 'half' : 'zero') : f === 1 ? 'full' : f > 0 ? 'half' : 'zero';
+      return { f, pts, n: p.nNotes, tier, text: (Math.round(pts * 10) / 10) + '/' + p.nNotes };
     }
     // Past the allowance plus the grace second the prompt is worth nothing: log every degree group with 0 and move on.
     screenTimeout() {

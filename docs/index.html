@@ -685,7 +685,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     micOffsetMs: 0, gate: 0.006, calibrated: false, micSens: 'normal', playRms: 0,
     unlockAll: false, wakeLock: true, openMode: false, countIn: true,
     metronomeCall: false, fretSound: true,
-    screenTime: 1,           // seconds added to the note count for a full-credit screen prompt: -1..4 (never under 1 s)
+    screenTime: 'off',       // 'off' (untimed, default) or seconds added to the note count for full credit: -1..4 (never under 1 s)
     shapeDiagram: 'always',  // always | after | off: the CAGED shape diagram on prompts
     theme: 'dark'            // dark | light | auto (follows the system)
   };
@@ -698,6 +698,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     // v4: timed, note-weighted Screen scoring. Yash asked for a clean start: history, progress and any paused
     // session go once; settings, calibration and band options stay.
     if (!s.v4) { wipe(); s.v4 = true; set('settings', s); }
+    // v5: Yash wants the Screen timer off by default (2026-12-13)
+    if (!s.v5) { s.screenTime = 'off'; s.v5 = true; set('settings', s); }
     const out = JSON.parse(JSON.stringify(DEFAULTS));
     for (const k in s) {
       if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) && out[k] && typeof out[k] === 'object') Object.assign(out[k], s[k]);
@@ -759,7 +761,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function importAll(text) {
     const o = JSON.parse(text);
     if (!o || (o.app !== 'targetnote' && o.app !== 'target-notes' && o.app !== 'chord-tones')) throw new Error('Not a targetnote export');
-    set('settings', Object.assign({}, o.settings || {}, { v4: true })); logReplace(o.log || []); set('sessions', o.sessions || []);
+    set('settings', Object.assign({}, o.settings || {}, { v4: true, v5: true })); logReplace(o.log || []); set('sessions', o.sessions || []);
     set('progress', o.progress || {}); set('tiers', o.tiers || {});
     if (o.styleOpts && CT.setAllStyleOpts) CT.setAllStyleOpts(o.styleOpts);
   }
@@ -2069,8 +2071,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // ---- screen timing ----
   // Full credit within max(1, n + offset) seconds of the prompt appearing, half credit up to 1 s later, then none.
   const SCREEN_GRACE_MS = 1000, SCREEN_TIME_OFFSETS = [-1, 0, 1, 2, 3, 4];
-  function screenAllowMs(n, off) { const o = SCREEN_TIME_OFFSETS.indexOf(+off) >= 0 ? +off : 1; return Math.max(1, n + o) * 1000; }
-  function timeCredit(ms, allowMs) { return ms <= allowMs ? 1 : ms <= allowMs + SCREEN_GRACE_MS ? 0.5 : 0; }
+  // null when the timer is off: the prompt is untimed and only note weighting applies
+  function screenAllowMs(n, off) { if (off === 'off' || off == null) return null; const o = SCREEN_TIME_OFFSETS.indexOf(+off) >= 0 ? +off : 1; return Math.max(1, n + o) * 1000; }
+  function timeCredit(ms, allowMs) { if (allowMs == null) return 1; return ms <= allowMs ? 1 : ms <= allowMs + SCREEN_GRACE_MS ? 0.5 : 0; }
   // Timed screen score: note points earned over notes asked for. Untimed records (older app versions) count n - e.
   function screenScore(rs) {
     let pts = 0, tot = 0;
@@ -2450,7 +2453,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (spec.mode === 'screen' && SCREEN_KINDS[spec.kind]) {
         p.timed = true; p.nNotes = p.targets.length; p.pend = [];
         p.allowMs = CT.screenAllowMs(p.nNotes, this.settings.screenTime);
-        p.tLimit = this.after(p.allowMs + CT.SCREEN_GRACE_MS + 20, () => this.screenTimeout());
+        if (p.allowMs) p.tLimit = this.after(p.allowMs + CT.SCREEN_GRACE_MS + 20, () => this.screenTimeout());
       }
       ss.used.push(p.desc);
       this.setView();
@@ -2627,7 +2630,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       p.pend.forEach(r => { r.pts = round2(Math.max(0, r.n - (r.e || 0)) * f); r.al = p.allowMs; r.tc = f; pts += r.pts; this.rec(r); });
       p.pend = [];
       pts = round2(pts);
-      return { f, pts, n: p.nNotes, tier: f === 1 ? 'full' : f > 0 ? 'half' : 'zero', text: (Math.round(pts * 10) / 10) + '/' + p.nNotes };
+      // untimed: full = every note clean, half icon = some points, zero = none
+      const tier = p.allowMs == null ? (pts >= p.nNotes ? 'full' : pts > 0 ? 'half' : 'zero') : f === 1 ? 'full' : f > 0 ? 'half' : 'zero';
+      return { f, pts, n: p.nNotes, tier, text: (Math.round(pts * 10) / 10) + '/' + p.nNotes };
     }
     // Past the allowance plus the grace second the prompt is worth nothing: log every degree group with 0 and move on.
     screenTimeout() {
@@ -3403,7 +3408,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const od = s.tasks, w = d => CT.degWordPlural(d, q);
       const line = od.length === 1 ? 'Tap all the ' + w(od[0]) : 'All the ' + od.map(w).join(', then ');
       pages.push({ pic: `<div class="coachseq">${seqGlyph(od, q, 46)}</div><div class="coachboard">${coachBoard(od.slice(0, -1), od[od.length - 1])}</div>`, line, sub: 'The highlighted fret number is the lowest root.' });
-      pages.push({ pic: `<div class="coachchips">${pill('target', pass + ' to pass', 'big')}${pill('clock', timeLabel(st.screenTime), 'big')}${pill('eye', 'Show = miss', 'big')}</div>`, line: 'Pass to unlock the next level' });
+      pages.push({ pic: `<div class="coachchips">${pill('target', pass + ' to pass', 'big')}${pill(timeIcon(st.screenTime), timeLabel(st.screenTime), 'big')}${pill('eye', 'Show = miss', 'big')}</div>`, line: 'Pass to unlock the next level' });
       return pages;
     }
     const need = st.sessionsNeeded || 2, secs = ((st.speedMs + 500) / 1000).toFixed(1) + ' s';
@@ -3446,8 +3451,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   const legend = () => `<div class="glegend"><span>${glyph('R', 'major', 16)}Root</span><span>${glyph('3', 'major', 16)}3rd</span><span>${glyph('5', 'major', 16)}5th</span></div>`;
 
   // full-credit time for a screen prompt with n notes, as a short label: n+1 s, n s, n−1 s
-  function timeLabel(off) { off = off == null ? 1 : +off; return 'n' + (off > 0 ? '+' + off : off < 0 ? '−' + (-off) : '') + ' s'; }
-  CT.kit = { timeLabel, I, glyph, seqGlyph, ring, stepper, pill, stepFace, coachHTML, coachPages, howStrip, legend, RUNG_SHORT };
+  function timeLabel(off) { if (off === 'off' || off == null) return 'Untimed'; off = +off; return 'n' + (off > 0 ? '+' + off : off < 0 ? '−' + (-off) : '') + ' s'; }
+  const timeIcon = off => (off === 'off' || off == null) ? 'noclock' : 'clock';
+  CT.kit = { timeLabel, timeIcon, I, glyph, seqGlyph, ring, stepper, pill, stepFace, coachHTML, coachPages, howStrip, legend, RUNG_SHORT };
   if (typeof module !== 'undefined') module.exports = CT;
 })();
 
@@ -3676,7 +3682,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const fs = CT.screenFrontier(prog);
       if (fs) {
         const s0 = CT.stepDef(fs.stepKey), done = CT.SCREEN.filter(x => CT.isMastered(prog, 'ALL', x.key)).length;
-        h += `<div class="card hero"><div class="herotop">${K.ring(done / CT.SCREEN.length, 84, 7, 'var(--acc)', null, K.seqGlyph(s0.tasks, q, s0.tasks.length > 1 ? 26 : 48))}<div class="grow"><div class="caps small">Level ${done + 1} of ${CT.SCREEN.length}</div><div class="herot">${esc(s0.title)}</div><div class="pills">${K.pill('target', st.accPct + '%')}${K.pill('clock', K.timeLabel(st.screenTime))}</div></div>${help(s0.key)}</div>
+        h += `<div class="card hero"><div class="herotop">${K.ring(done / CT.SCREEN.length, 84, 7, 'var(--acc)', null, K.seqGlyph(s0.tasks, q, s0.tasks.length > 1 ? 26 : 48))}<div class="grow"><div class="caps small">Level ${done + 1} of ${CT.SCREEN.length}</div><div class="herot">${esc(s0.title)}</div><div class="pills">${K.pill('target', st.accPct + '%')}${K.pill(K.timeIcon(st.screenTime), K.timeLabel(st.screenTime))}</div></div>${help(s0.key)}</div>
           <div class="ctlrow">${K.stepper('count-step', st.promptCount, 'prompts')}${seg('set', 'quality', [['major', 'Maj'], ['minor', 'min'], ['mix', 'Mix']], st.quality)}</div>
           <button class="btn primary block" data-act="start-screen">${I('play', 18)}Start</button></div>`;
       } else h += `<div class="card hero"><div class="herotop"><span class="pico">${I('check', 30)}</span><div class="grow"><div class="herot">All levels passed</div><div class="small">Retake any level below.</div></div></div></div>`;
@@ -3873,7 +3879,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       ${sw('showRoots', 'Show roots as anchors', 'Roots appear on the diagram while you hunt for 3rds and 5ths')}
       <div class="field"><label>Shape diagram</label>${seg('set', 'shapeDiagram', [['always', 'Always'], ['after', 'After answer'], ['off', 'Off']], st.shapeDiagram)}</div>
       ${sw('fretSound', 'Fret sounds', 'Tapping a fret on the diagram plays its note')}${sw('countIn', 'Count-in bar before backing tracks')}${sw('metronomeCall', 'Metronome click during guitar prompts')}${sw('wakeLock', 'Keep the screen awake in sessions')}</div>`;
-    h += `${head('Screen practice', 'screen')}<div class="card"><div class="field" style="margin-top:0"><label>Time for full points</label>${seg('set', 'screenTime', CT.SCREEN_TIME_OFFSETS.map(o => [o, o > 0 ? '+' + o : o < 0 ? '−' + (-o) : '0']), st.screenTime)}</div><div class="small">${K.timeLabel(st.screenTime)} per prompt, where n is the notes to find. Never under 1 s. Up to 1 s over earns half.</div></div>`;
+    h += `${head('Screen practice', 'screen')}<div class="card"><div class="field" style="margin-top:0"><label>Timer</label>${seg('set', 'screenTime', [['off', 'Off']].concat(CT.SCREEN_TIME_OFFSETS.map(o => [o, o > 0 ? '+' + o : o < 0 ? '−' + (-o) : '0'])), st.screenTime)}</div><div class="small">${st.screenTime === 'off' ? 'Untimed. Each prompt still counts by its number of notes.' : K.timeLabel(st.screenTime) + ' per prompt for full points, where n is the notes to find. Never under 1 s. Up to 1 s over earns half.'}</div></div>`;
     h += `${head('Mastery', 'mastery')}<div class="card">${range('accPct', 'Accuracy needed', 70, 100, 1, RANGEFMT.accPct)}${range('speedMs', 'Response time per target', 1000, 4000, 100, RANGEFMT.speedMs)}
       <div class="field"><label>Clean sessions in a row</label>${seg('set', 'sessionsNeeded', [[1, '1'], [2, '2'], [3, '3']], st.sessionsNeeded)}</div>
       <div class="field"><label>Keys per session</label>${seg('set', 'minKeys', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], st.minKeys)}</div>
@@ -3905,7 +3911,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const K = CT.kit, I = K.I;
       const s = CT.stepDef(sh.k), t = CT.stepStatus(prog, sh.u, sh.k, st), e = (prog[sh.u] && prog[sh.u][sh.k]) || { sessions: [] };
       const cnt = sh.count || st.promptCount, q = st.quality === 'minor' ? 'minor' : 'major', face = K.stepFace(s, q), scr = s.track === 'screen';
-      let h = `<div class="sheet"><div class="herotop"><span class="heropic">${face.pic}</span><div class="grow"><div class="caps small">${esc(scr ? 'Screen level' : unitName(sh.u))}</div><div class="herot">${esc(s.title)}</div><div class="pills">${K.pill('target', st.accPct + '%')}${scr ? K.pill('clock', K.timeLabel(st.screenTime)) : s.kind === 'land' ? K.pill('metro', '170 ms') : K.pill('clock', ((st.speedMs + 500) / 1000).toFixed(1) + ' s')}</div></div><button class="xbtn" data-act="coach" data-k="${sh.k}" aria-label="How it works">${I('help', 22)}</button></div>`;
+      let h = `<div class="sheet"><div class="herotop"><span class="heropic">${face.pic}</span><div class="grow"><div class="caps small">${esc(scr ? 'Screen level' : unitName(sh.u))}</div><div class="herot">${esc(s.title)}</div><div class="pills">${K.pill('target', st.accPct + '%')}${scr ? K.pill(K.timeIcon(st.screenTime), K.timeLabel(st.screenTime)) : s.kind === 'land' ? K.pill('metro', '170 ms') : K.pill('clock', ((st.speedMs + 500) / 1000).toFixed(1) + ' s')}</div></div><button class="xbtn" data-act="coach" data-k="${sh.k}" aria-label="How it works">${I('help', 22)}</button></div>`;
       if (!scr && t.unlocked) h += `<div class="rrow" style="margin-top:12px"><span class="grow small">Passes in a row</span><span class="bigpips">${Array.from({ length: t.need }, (_, i) => `<i class="${t.mastered || i < t.recentPass ? 'p' : ''}"></i>`).join('')}</span></div>`;
       if (e.sessions.length) h += `<div class="hbars">${e.sessions.slice(-8).map(x => `<div class="hb"><div class="hbt"><i style="height:${Math.round(x.acc * 100)}%;background:${x.pass ? 'var(--acc)' : 'var(--R)'}"></i></div><span>${pct(x.acc)}</span></div>`).join('')}</div>`;
       if (s.kind === 'land') { const tier = CT.tierOf(CT.progressStore.tiers(), sh.u, s.rung); h += `<div class="rrow" style="margin-top:10px">${I('metro', 18)}<span class="grow small">Tempo ${tier + 1} of 5</span><b>${CT.tempoFor(st.style, s.rung, tier, st.tempoAdj)} bpm</b></div>`; }
