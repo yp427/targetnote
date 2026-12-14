@@ -513,8 +513,17 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (this.opts && this.opts.comp === 'guitar' && CT.gtrSamples && CT.gtrSamples()) return this.strum(t, o.shell || this.shellVoicing(chord, dur), dur, vel, o);
       const notes = voicing(chord, this.prevVoicing, this.cfg.variety === 0 ? this.form : null);
       this.prevVoicing = notes;
-      const roll = o.roll != null ? o.roll : 0.011;
-      notes.forEach((m, i) => this.rhodes(t + i * roll + (Math.random() - 0.5) * 0.004, m, dur, vel * (0.88 + Math.random() * 0.24), o.att));
+      // Yash (2026-12-14): rolling every chord sounds forced. Most hits land together (a few ms of human
+      // spread, no bottom-up order); some roll lightly, a few roll the full amount, never two full rolls running.
+      // Short stabs are nearly always together. o.rolled keeps a deliberate roll (the song's last chord).
+      let roll = o.roll != null ? o.roll : 0.011, spread = 0.004;
+      if (!o.rolled) {
+        const r = Math.random(), stab = dur < 0.3;
+        const kind = stab ? (r < 0.85 ? 'flat' : 'light') : (r < 0.5 ? 'flat' : r < 0.8 || this.lastRoll === 'full' ? 'light' : 'full');
+        if (kind === 'flat') { roll = 0; spread = 0.007; } else if (kind === 'light') roll *= 0.4;
+        this.lastRoll = kind;
+      }
+      notes.forEach((m, i) => this.rhodes(t + i * roll + (Math.random() - 0.5) * spread, m, dur, vel * (0.88 + Math.random() * 0.24), o.att));
     }
 
     // ---- comping guitar. Shell voicings: root low on the 6th or 5th string with the 3rd and 7th above

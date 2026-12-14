@@ -15,15 +15,17 @@ const JOBS = [
   { name: 'jazz-guitar-251', style: 'jazz', opts: { comp: 'guitar' }, bpm: 110, rung: 3 },
   { name: 'lofi-keys-iv', style: 'lofi', opts: { comp: 'keys' }, bpm: 76, rung: 2 },
   { name: 'funk-keys-251', style: 'funk', opts: { comp: 'keys' }, bpm: 96, rung: 3 },
-  { name: 'bossa-251', style: 'bossa', opts: { comp: 'keys' }, bpm: 100, rung: 3 }
+  { name: 'bossa-251', style: 'bossa', opts: { comp: 'keys' }, bpm: 100, rung: 3 },
+  { name: 'rnb-keys-251', style: 'rnb', opts: { comp: 'keys' }, bpm: 68, rung: 3 }
 ];
+const only = process.argv[3], modes = process.argv[4] ? [process.argv[4]] : ['before', 'after'];
 (async () => {
   const browser = await chromium.launch();
   const page = await (await browser.newContext()).newPage();
   const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.goto('http://localhost:8765/index.html');
   await page.evaluate(() => CT.loadGuitar(new OfflineAudioContext(1, 1, 44100)));
-  for (const j of JOBS) for (const mode of ['before', 'after']) {
+  for (const j of JOBS.filter(j => !only || new RegExp(only).test(j.name))) for (const mode of modes) {
     j.secs = Math.ceil(9 * 4 * 60 / j.bpm + 2.5);
     const r = await page.evaluate(async ([j, mode]) => {
       let s = 777; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };

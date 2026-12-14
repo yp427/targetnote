@@ -128,7 +128,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     if (o.comp !== 'none') {
       this.compCell = null;
-      this.chordHit(t + 0.01, ch, ring, 0.55, { roll: 0.035, att: 0.02 });
+      this.chordHit(t + 0.01, ch, ring, 0.55, { roll: 0.035, att: 0.02, rolled: true });
     }
   };
   CT.bandChord = bandChord;
