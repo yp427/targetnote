@@ -43,6 +43,12 @@ Design rules and history: HANDOFF.md (read only when the task touches pathway or
 
 06_session.js: `KNOB` timing constants at the top, `newPrompt`, `tap`, `onNote`, `sweepNote`, `screenCredit`, `resolve`, `finish`.
 
+## Keeping the project lean (Yash's rule, 2026-12-14)
+- New features go in new `src/` files (next free number/letter), not appended to 09_app.js or 04_band.js. Keep each file under about 500 lines.
+- Don't commit screenshots or audio to the repo. Review files go to /mnt/project-files/outputs/<feature>/ and each new round overwrites the last (no v2/v3 folders).
+- Run only the tests for the files you changed.
+- Project memory: one short note per feature, updated in place, under 1.5 KB. No changelogs.
+
 ## Conventions
 - Internal ids keep old names: Open mode is `free`, app id `targetnote`, storage prefix `ct1.`.
 - Writing to Yash: direct, concise, no em dashes, no "not X, it's Y", no rule of three, no filler.
