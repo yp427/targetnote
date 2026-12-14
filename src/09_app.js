@@ -71,6 +71,9 @@
       A.mic = new CT.MicInput(A.ctx, () => A.settings);
       A.band = new CT.Band(A.ctx);
       A.fret = new CT.FretSound(A.ctx);
+      // build the shared output limiter now: a fresh compressor fades in over about 100 ms, which would
+      // swallow the first splash note if it were created on the first tap
+      CT.safeOut(A.ctx);
     }
     if (A.ctx.state !== 'running') { try { A.ctx.resume(); } catch (e) { } }
   }

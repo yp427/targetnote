@@ -13,7 +13,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (this.out) return this.out;
     const c = this.ctx, lp = c.createBiquadFilter(), g = c.createGain();
     lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.5; g.gain.value = 0.9;
-    lp.connect(g); g.connect(c.destination); this.out = lp; return lp;
+    lp.connect(g); g.connect(CT.safeOut ? CT.safeOut(c) : c.destination); this.out = lp; return lp;
   };
   FretSound.prototype.choke = function (s, t) {
     const v = this.voices[s]; if (!v) return;
