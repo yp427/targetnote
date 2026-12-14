@@ -334,7 +334,7 @@ h2 .ic{display:inline-block;vertical-align:-2px;margin-right:2px}
 .so svg,.so-sum svg,.gearbtn svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .so svg .f,.so-sum svg .f{fill:currentColor}
 .so .iconbtn svg{width:22px;height:22px}.so .iconbtn.on{background:var(--accd);color:var(--acc);border-color:var(--accb)}
-.so-styles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.so-styles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
 .so-st{position:relative;padding:10px 4px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--dim);font-size:13px;font-weight:700}
 .so-st.on{background:var(--accd);color:var(--acc);border-color:var(--accb)}
 .so-st i{position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--R)}
@@ -346,6 +346,9 @@ h2 .ic{display:inline-block;vertical-align:-2px;margin-right:2px}
 .so-tile.on{background:var(--accd);color:var(--acc);border-color:var(--accb)}
 .so-tile.x svg{opacity:.45}.so-tile.x span{text-decoration:line-through}
 .so-tempo{display:flex;align-items:center;gap:8px}
+.so-mix{display:flex;flex-direction:column;gap:4px}
+.so-vol{display:grid;grid-template-columns:56px 1fr 44px;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--dim)}
+.so-vol b{text-align:right;font-variant-numeric:tabular-nums;color:var(--dim2);font-weight:600}
 .so-tempo .iconbtn{font-size:22px;font-weight:700}
 .so-bpm{width:84px;text-align:center;font-size:28px;font-weight:800;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px 0;color:var(--text)}
 .so-reset{margin-left:auto;display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:var(--warnbg);color:var(--R);font-weight:700;font-size:13px}

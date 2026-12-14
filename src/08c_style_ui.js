@@ -45,6 +45,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     h += `<div class="so-lab">Comping</div><div class="so-tiles c3">${COMPS.map(c => tile('so-set', `data-k="comp" data-v="${c[0]}"`, c[0] === 'none' ? 'off' : c[0], c[1], o.comp === c[0])).join('')}</div>`;
     const cy = CT.CYMBALS[id];
     h += `<div class="so-lab">${id === 'jazz' ? 'Cymbals' : 'Time'}</div><div class="so-tiles c${cy.length}${o.drums ? '' : ' dim'}">${cy.map(c => tile('so-set', `data-k="cymbal" data-v="${c[0]}"`, CYM_ICON[c[0]], c[1], o.cymbal === c[0])).join('')}</div>`;
+    const MIX = [['vDrums', 'Drums'], ['vBass', 'Bass'], ['vComp', o.comp === 'guitar' ? 'Guitar' : 'Keys']];
+    h += `<div class="so-lab">Mix</div><div class="so-mix">${MIX.map(([k, lab]) => `<label class="so-vol"><span>${lab}</span><input type="range" data-act="so-vol" data-k="${k}" min="0" max="1.5" step="0.05" value="${o[k]}" aria-label="${lab} volume"><b>${Math.round(o[k] * 100)}%</b></label>`).join('')}</div>`;
     h += `<button class="btn block ghost so-restore" data-act="so-restore" ${CT.styleOptsChanged(id) ? '' : 'disabled'}>${IC.reset}Restore ${S.name} defaults</button></div>`;
     return h;
   }
@@ -80,6 +82,15 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   function input(el, api) {
     if (el.dataset.act === 'so-bpm') return setBpm(parseFloat(el.value), api, false);
+    if (el.dataset.act === 'so-vol') {
+      const sh = api.sheet(); if (!sh) return true;
+      const v = Math.round(parseFloat(el.value) * 20) / 20;
+      CT.setStyleOpt(sh.style, el.dataset.k, v);
+      const b = el.parentNode.querySelector('b'); if (b) b.textContent = Math.round(v * 100) + '%';
+      const rs = document.querySelector('[data-act="so-restore"]'); if (rs) rs.disabled = !CT.styleOptsChanged(sh.style);
+      if (api.mixChanged) api.mixChanged();
+      return true;
+    }
     return false;
   }
   function change(el, api) {
