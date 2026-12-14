@@ -62,12 +62,12 @@
   function chartWidth() { const r = $('#songroot'); return Math.min(760, (r && r.clientWidth) || window.innerWidth) - 16; }
   function chartView(song) {
     const v = songView(song), run = G.run && G.run.o.mode === 'listen' ? G.run : null, playing = run && run.status === 'running';
-    let h = `<div class="sgtop"><button class="iconbtn" data-act="sg-back" aria-label="Back">${I('back', 20)}</button><div class="grow"></div>`;
+    let h = `<div class="sgtop"><button class="iconbtn" data-act="sg-back" aria-label="Back">${I('back', 20)}</button><div class="grow">${G.edit ? '<b class="sgedtitle">Editor</b>' : ''}</div>`;
     if (G.edit) h += `<button class="iconbtn" data-act="sg-undo" aria-label="Undo" ${G.undo.length ? '' : 'disabled'}>${Ic('undo', 20)}</button><button class="iconbtn" data-act="sg-meta" aria-label="Song details">${Ic('info', 20)}</button><button class="btn sm primary" data-act="sg-edit">Done</button>`;
     else h += `<div class="sgpills"><button data-act="sg-edit" aria-label="Edit chart">${Ic('edit', 20)}</button><button data-act="sg-share" aria-label="Share">${Ic('share', 20)}</button><button data-act="sg-delete" aria-label="Delete">${Ic('trash', 20)}</button></div>`;
     h += `</div><div class="sgscroll" id="sgscroll"><div class="sghead"><div class="sgst">${esc(song.style || '')}${song.style ? '<br>' : ''}<span>${esc(STYLE_NAME(v.style))}</span></div><div class="sgt"><b>${esc(song.title)}</b><span>${esc(S.composerDisplay(song.composer))}</span></div></div>`;
     const w = run && G.view === 'chart' ? run.where() : null;
-    h += `<div id="sgchart">${CT.songChart.chartHTML(song, { width: chartWidth(), transpose: v.tr, flats: v.flats, edit: G.edit, sel: G.sel, cur: w && !w.countIn ? run.items[w.k].bar : null })}</div>`;
+    h += `<div id="sgchart">${CT.songChart.chartHTML(song, { width: chartWidth(), transpose: G.edit ? 0 : v.tr, flats: v.flats, edit: G.edit, sel: G.sel, beat: G.beat || 0, cur: w && !w.countIn ? run.items[w.k].bar : null })}</div>`;
     if (G.edit) h += `<div class="sgaddrow"><button class="btn sm" data-act="sg-addbars" data-n="4">${I('plus', 16)}4 bars</button><button class="btn sm" data-act="sg-addbars" data-n="1">${I('plus', 16)}1 bar</button></div>`;
     h += `</div>`;
     h += G.edit ? editPanel(song) : playBar(song, v, playing, run);
@@ -100,21 +100,91 @@
     if (n === 3) return beats === 3 ? [cs[0], cs[1], cs[2], null] : [cs[0], null, cs[1], cs[2]];
     return cs;
   }
+  // Chord keypad: roots, accidentals, qualities. Qualities are written in chart spelling.
+  // Chord keyboard, laid out like a chart app's editor: the symbol is typed key by key into a field and
+  // written to the selected beat as soon as it reads as a chord. Chart spelling: - minor, o dim, h half-dim, ^ major 7.
+  const ROOTS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  const prettyBuf = t => t.replace(/b/g, '♭').replace(/#/g, '♯').replace(/-/g, '−').replace(/h/g, 'ø').replace(/o/g, '°').replace(/\^/g, 'Δ');
+  const SECS = ['', 'A', 'B', 'C', 'D', 'i', 'V'];
+  const TSC = ['', '44', '34', '24', '54', '64', '68', '12'];
+  function edCell(bars) {
+    const i = G.sel; if (i == null || !bars[i]) return { cell: null, beats: 4 };
+    const beats = S.resolveBars(bars)[i].beats;
+    if (G.beat >= beats) G.beat = beats - 1;
+    return { cell: S.cellAt(bars[i], beats, G.beat || 0), beats };
+  }
   function editPanel(song) {
     const bars = S.parseChart(song.music), i = G.sel, b = i != null ? bars[i] : null;
-    if (!b) return `<div class="sgedit"><div class="small" style="text-align:center;padding:14px 8px">Tap a bar to edit it.</div></div>`;
-    const res = S.resolveBars(bars)[i];
-    const roots = ['C', 'D', 'E', 'F', 'G', 'A', 'B'], quals = [['', 'maj'], ['-', 'm'], ['7', '7'], ['^7', 'Δ7'], ['-7', 'm7'], ['h7', 'ø7'], ['o7', '°7'], ['6', '6'], ['sus', 'sus'], ['9', '9'], ['13', '13'], ['7b9', '7♭9']];
+    if (!b) return `<div class="sgedit"><div class="small" style="text-align:center;padding:14px 8px">Tap a beat in a bar to put a chord on it.</div></div>`;
+    const res = S.resolveBars(bars)[i], { cell } = edCell(bars), beat = G.beat || 0, ch = cell && cell.c ? cell.c : null;
+    const tab = G.etab || 'chord';
+    const buf = G.buf != null ? G.buf : (cell && cell.c ? cell.c.raw : '');
+    const shown = buf ? esc(prettyBuf(buf)) : cell && cell.n ? 'N.C.' : cell && (cell.x || cell.r) ? '%' : '';
+    let h = `<div class="sgedit"><div class="sgehead"><span class="sgbarno">${i + 1}<small>.${beat + 1}</small></span><div class="sgfield"><span class="sgbuf">${shown}<i class="sgcaret"></i></span>${shown ? `<button data-act="sg-clr" aria-label="Clear beat">${I('x', 14)}</button>` : ''}</div><button class="iconbtn sgmore${tab === 'bar' ? ' on' : ''}" data-act="sg-etab" data-v="${tab === 'bar' ? 'chord' : 'bar'}" aria-label="Bar options">⋯</button><button class="iconbtn" data-act="sg-barop" data-v="del" aria-label="Remove bar">−</button><button class="iconbtn" data-act="sg-barop" data-v="after" aria-label="Add bar after">${I('plus', 18)}</button></div>`;
+    if (tab === 'chord') {
+      const key = (v, label, cls, extra) => `<button class="${cls || ''}" data-act="sg-kb" data-v="${esc(v)}" ${extra || ''}>${label}</button>`;
+      const act = (a, label, cls, attrs) => `<button class="${cls || ''}" data-act="${a}" ${attrs || ''}>${label}</button>`;
+      const ts = b.ts ? S.tsLabel(b.ts) : S.tsLabel(res.ts);
+      h += `<div class="sgkb">`;
+      h += `<div class="sgkeys k1">${ROOTS.map(r => key(r, r)).join('')}${key('b', '♭')}${key('#', '♯')}${key('-', '−')}</div>`;
+      h += `<div class="sgkeys k2">${['1', '2', '3', '4', '5', '6', '7', '9'].map(n => key(n, n)).join('')}${key('o', '°')}${key('h', 'ø')}${key('^', 'Δ')}</div>`;
+      h += `<div class="sgkeys k3">${act('sg-nc', 'N.C.', 'tx')}${act('sg-cyc', `<span class="sgtsk${b.ts ? ' on' : ''}"><b>${ts[0]}</b><b>${ts[1]}</b></span>`, b.ts ? 'on' : '', 'data-k="ts" aria-label="Time signature"')}${act('sg-rep', CT.songChart.G.rep1, 'gl', 'aria-label="Repeat the bar before"')}${key('sus', 'sus', 'tx')}${key('add', 'add', 'tx')}${key('alt', 'alt', 'tx')}${key('+', '+')}${key('/', '/')}${act('sg-bk', '⌫', '', 'aria-label="Delete"')}</div>`;
+      h += `<div class="sgkeys k4">${act('sg-flag', CT.songChart.G.segno, 'gl' + (b.segno ? ' on' : ''), 'data-k="segno" aria-label="Segno"')}${act('sg-cyc', b.section ? `<span class="sgsk">${esc(b.section === 'i' ? 'In' : b.section)}</span>` : '<span class="sgsk off">A</span>', b.section ? 'on' : '', 'data-k="sec" aria-label="Section letter"')}${act('sg-cyc', `<span class="sgek">${b.ending ? b.ending : 1}.</span>`, b.ending ? 'on' : '', 'data-k="end" aria-label="Ending"')}${act('sg-flag', CT.songChart.G.coda, 'gl' + (b.coda ? ' on' : ''), 'data-k="coda" aria-label="Coda"')}${act('sg-flag', '<span class="sgbl rs"><b></b><b class="t"></b><i></i></span>', b.start === '{' ? 'on' : '', 'data-k="start" aria-label="Start repeat"')}${act('sg-flag', '<span class="sgbl re"><i></i><b class="t"></b><b></b></span>', b.end === '}' ? 'on' : '', 'data-k="end" aria-label="End repeat"')}${act('sg-bnav', 'Next', 'next', 'data-v="1"')}</div>`;
+      h += `</div>`;
+      if (song.tr) { const ki = S.keyInfo(song.key); h += `<div class="small sgenote">You're editing in the written key, ${esc(S.spellPC(ki.pc, S.flatsFor(ki.pc, ki.minor)).replace('b', '♭').replace('#', '♯'))}. Playback stays transposed.</div>`; }
+      return h + '</div>';
+    }
     const tg = (act, k, on, label, extra) => `<button class="chip${on ? ' on' : ''}" data-act="${act}" data-k="${k}" ${extra || ''}>${label}</button>`;
-    let h = `<div class="sgedit"><div class="sgerow"><span class="sgbarno">Bar ${i + 1}</span><input id="sgchords" value="${esc(barText(b))}" placeholder="C-7 F7" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn sm primary" data-act="sg-setchords">Set</button></div>`;
-    h += `<div class="sgkeys">${roots.map(r => `<button data-act="sg-ins" data-v=" ${r}">${r}</button>`).join('')}<button data-act="sg-ins" data-v="b">♭</button><button data-act="sg-ins" data-v="#">♯</button><button data-act="sg-ins" data-v="/">/</button><button data-act="sg-ins" data-v=" %">%</button><button data-act="sg-ins" data-v=" NC">N.C.</button><button data-act="sg-bksp" aria-label="Delete">⌫</button></div>`;
-    h += `<div class="sgkeys q">${quals.map(q => `<button data-act="sg-ins" data-v="${esc(q[0])}">${esc(q[1])}</button>`).join('')}</div>`;
+    h += `<div class="sgerow"><span class="sgbarno">Type</span><input id="sgchords" value="${esc(barText(b))}" placeholder="C-7 F7" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn sm primary" data-act="sg-setchords">Set</button></div>`;
     h += `<div class="sgerow wrap">${tg('sg-flag', 'start', b.start === '{', '𝄆 Repeat')}${tg('sg-flag', 'end', b.end === '}', 'Repeat 𝄇')}${tg('sg-flag', 'dbl', b.start === '[', '‖ Start')}${tg('sg-flag', 'fin', b.end === 'Z', 'End ‖')}${tg('sg-flag', 'segno', b.segno, 'Segno')}${tg('sg-flag', 'coda', b.coda, 'Coda')}</div>`;
     h += `<div class="sgerow wrap"><label>Section</label>${['', 'A', 'B', 'C', 'D', 'V', 'i'].map(x => tg('sg-sec', x, (b.section || '') === x, x === '' ? '–' : x === 'i' ? 'Intro' : x === 'V' ? 'Verse' : x, `data-v="${x}"`)).join('')}</div>`;
     h += `<div class="sgerow wrap"><label>Ending</label>${[0, 1, 2, 3].map(x => tg('sg-end', x, (b.ending || 0) === x, x ? x + '.' : '–', `data-v="${x}"`)).join('')}<label style="margin-left:8px">Time</label><select id="sgts">${tsList.map(t => `<option value="${t[0]}"${(b.ts || '') === t[0] ? ' selected' : ''}>${t[1]}${!t[0] ? ' (' + S.tsLabel(res.ts).join('/') + ')' : ''}</option>`).join('')}</select></div>`;
     h += `<div class="sgerow wrap"><label>Text</label><select id="sgtext">${textList.map(t => `<option value="${esc(t[0])}"${(b.text || '') === t[0] ? ' selected' : ''}>${t[1]}</option>`).join('')}${b.text && !textList.some(t => t[0] === b.text) ? `<option selected>${esc(b.text)}</option>` : ''}</select></div>`;
     h += `<div class="sgerow ops"><button class="btn sm" data-act="sg-barop" data-v="before">${I('plus', 14)}Before</button><button class="btn sm" data-act="sg-barop" data-v="after">${I('plus', 14)}After</button><button class="btn sm" data-act="sg-barop" data-v="dup">${Ic('dup', 14)}Copy</button><button class="btn sm bad" data-act="sg-barop" data-v="del">${Ic('trash', 14)}</button></div></div>`;
     return h;
+  }
+  // Change the cell on the selected beat: fn gets the cell there now and returns the new one (undefined: no change).
+  function editBeat(fn) {
+    editBars(bars => {
+      if (G.sel == null || !bars[G.sel]) return false;
+      const { cell } = edCell(bars), nc = fn(cell);
+      if (nc === undefined) return false;
+      S.setBeat(bars, G.sel, G.beat || 0, nc);
+    });
+  }
+  // One key of the chord keyboard (null: delete). The chord goes on the beat as soon as the field reads as one.
+  function typeKey(v) {
+    const song = cur(); if (!song || G.sel == null) return;
+    const { cell } = edCell(S.parseChart(song.music));
+    let t = G.buf != null ? G.buf : (cell && cell.c ? cell.c.raw : '');
+    if (v == null) t = t.replace(/(sus|add|alt|.)$/, '');
+    else if (/^[A-G]$/.test(v)) t = /\/$/.test(t) ? t + v : v;
+    else if (!t) return;
+    else if (v === 'b' || v === '#') t = /[b#]$/.test(t) ? (t.slice(-1) === v ? t.slice(0, -1) : t.slice(0, -1) + v) : t + v;
+    else if (v === '/') { if (t.indexOf('/') >= 0) return; t += '/'; }
+    else if (t.indexOf('/') >= 0) return;
+    else t += v;
+    G.buf = t;
+    if (!t) { editBeat(c => c ? null : undefined); draw(); return; }
+    const c = /\/$/.test(t) ? null : S.parseChord(t);
+    if (c && c.raw.replace(/\//, '') !== '') editBeat(() => ({ c })); else draw();
+  }
+  function moveBeat(dir) {
+    const song = cur(); if (!song) return;
+    const bars = S.parseChart(song.music), res = S.resolveBars(bars);
+    let i = G.sel == null ? 0 : G.sel, b = (G.beat || 0) + dir;
+    const real = k => bars[k] && !bars[k].filler;
+    while (true) {
+      if (b < 0) { do { i--; } while (i >= 0 && !real(i)); if (i < 0) return; b = res[i].beats - 1; break; }
+      if (b >= res[i].beats) { do { i++; } while (i < bars.length && !real(i)); if (i >= bars.length) return; b = 0; break; }
+      break;
+    }
+    G.sel = i; G.beat = b; G.buf = null; draw(); scrollSel();
+  }
+  function scrollSel() {
+    const el = document.querySelector(`#sgchart .lbar[data-bar="${G.sel}"]`), sc = $('#sgscroll'); if (!el || !sc) return;
+    const r = el.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+    if (r.top < sr.top + 10 || r.bottom > sr.bottom - 10) sc.scrollTop += r.top - sr.top - sr.height * 0.35;
   }
   function editBars(fn) {
     const song = cur(); if (!song) return;
@@ -152,7 +222,10 @@
       h = `<h3>Song details</h3><div class="field"><label>Title</label><input class="sgin" id="sgm-title" value="${esc(song.title)}"></div><div class="field"><label>Composer</label><input class="sgin" id="sgm-comp" value="${esc(song.composer)}"></div>
         <div class="field"><label>Key</label><div class="row"><select id="sgm-key">${KEYS.map((k, i) => `<option value="${i}"${ki.pc === i ? ' selected' : ''}>${S.spellPC(i, S.flatsFor(i, ki.minor))}</option>`).join('')}</select>${`<div class="seg" style="flex:1"><button class="${ki.minor ? '' : 'on'}" data-act="sg-mq" data-v="M">Major</button><button class="${ki.minor ? 'on' : ''}" data-act="sg-mq" data-v="m">Minor</button></div>`}</div></div>
         <div class="field"><label>Chart style</label><input class="sgin" id="sgm-style" value="${esc(song.style)}" placeholder="Medium Swing"></div><div class="field"><label>Chart tempo</label><input class="sgin" id="sgm-bpm" type="number" inputmode="numeric" value="${song.bpm || ''}" placeholder="${S.defaultBpm(song)}"></div>
-        <div class="row" style="margin-top:12px"><button class="btn primary grow" data-act="sg-savemeta">Save</button><button class="btn ghost" data-act="sg-sheetx">Cancel</button></div>`;
+        <div class="row" style="margin-top:12px"><button class="btn primary grow" data-act="sg-savemeta">Save</button><button class="btn ghost" data-act="sg-sheetx">Cancel</button></div>
+        <div class="sgrevert"><button class="btn sm grow" data-act="sg-revert" ${S.changedFromOrig(song) ? '' : 'disabled'}>${Ic('undo', 16)}Revert to original</button><div class="small">${S.changedFromOrig(song) ? 'Puts back the chords and details as they were when this song was added.' : 'No changes since this song was added.'}</div></div>`;
+    } else if (sh.type === 'revert') {
+      h = `<h3>Revert “${esc(song.title)}” to the original?</h3><div class="small">The chords, title, composer, key, chart style and chart tempo go back to how they were when the song was added. Your tempo, key and band choices for playback stay. Undo brings the chords back.</div><div class="row" style="margin-top:14px"><button class="btn primary grow" data-act="sg-dorevert">${Ic('undo', 18)}Revert</button><button class="btn grow" data-act="sg-meta">Cancel</button></div>`;
     } else if (sh.type === 'practice') h = practiceSheet(song, v);
     return `<div class="sheet-bg" data-act="sg-sheetbg"><div class="sheet sgsheet">${h}</div></div>`;
   }
@@ -388,6 +461,7 @@
       case 'sg-open': G.edit = false; G.sel = null; G.undo = []; open('chart', d.id); return true;
       case 'sg-back': if (G.edit) { G.edit = false; G.sel = null; draw(); return true; } stopRun(); open('lib'); return true;
       case 'sg-new': {
+        G.beat = 0; G.etab = 'chord';
         const s = S.normSong({ title: 'New song', composer: '', style: 'Medium Swing', key: 'C', music: '{*AT44' + '    |'.repeat(7) + '    }' + '[*B' + '    |'.repeat(7) + '    Z', band: 'jazz' });
         S.save(s); G.edit = true; G.sel = 0; G.undo = []; open('chart', s.id); G.sheet = { type: 'meta' }; draw(); return true;
       }
@@ -395,8 +469,22 @@
       case 'sg-doimport': doImport(($('#sgpaste') || {}).value); return true;
       case 'sg-sheetx': G.sheet = null; draw(); return true;
       case 'sg-sheetbg': if (e.target === el) { G.sheet = null; draw(); } return true;
-      case 'sg-edit': if (G.run) stopRun(); G.edit = !G.edit; G.sel = G.edit ? (G.sel == null ? 0 : G.sel) : null; draw(); return true;
-      case 'sg-bar': G.sel = +d.i; draw(); return true;
+      case 'sg-edit': if (G.run) stopRun(); G.edit = !G.edit; G.sel = G.edit ? (G.sel == null ? 0 : G.sel) : null; G.beat = 0; G.buf = null; draw(); return true;
+      case 'sg-bar': G.sel = +d.i; G.beat = 0; G.buf = null; draw(); return true;
+      case 'sg-beat': G.sel = +d.i; G.beat = +d.b; G.buf = null; draw(); return true;
+      case 'sg-bnav': moveBeat(+d.v); return true;
+      case 'sg-etab': G.etab = d.v; draw(); return true;
+      case 'sg-kb': typeKey(d.v); return true;
+      case 'sg-bk': typeKey(null); return true;
+      case 'sg-cyc': editBars(bars => {
+        const b = bars[G.sel]; if (!b) return false; const k = d.k, nx = (list, v) => list[(list.indexOf(v || '') + 1) % list.length];
+        if (k === 'ts') { const v = nx(TSC, b.ts); if (v) b.ts = v; else delete b.ts; }
+        else if (k === 'sec') { const v = nx(SECS, b.section); if (v) b.section = v; else delete b.section; }
+        else if (k === 'end') { const v = ((b.ending || 0) + 1) % 4; if (v) b.ending = v; else delete b.ending; }
+      }); return true;
+      case 'sg-nc': G.buf = null; editBeat(() => ({ n: 1 })); return true;
+      case 'sg-clr': G.buf = ''; editBeat(c => c ? null : undefined); draw(); return true;
+      case 'sg-rep': G.buf = null; editBars(bars => { const b = bars[G.sel]; if (!b) return false; b.cells = [null, { x: 1 }, null, null]; delete b.filler; G.beat = 0; }); return true;
       case 'sg-tapbar': if (G.run && G.run.o.mode === 'listen' && G.run.status === 'running' && song) { listen(song, +d.i); draw(); } return true;
       case 'sg-undo': if (song && G.undo.length) { song.music = G.undo.pop(); saveSong(song, true); draw(); } return true;
       case 'sg-setchords': {
@@ -426,6 +514,15 @@
       }); return true;
       case 'sg-addbars': editBars(bars => { const last = bars[bars.length - 1], endCh = last && last.end === 'Z' ? 'Z' : null; if (endCh) last.end = '|'; for (let k = 0; k < +d.n; k++) bars.push({ start: '|', end: '|', cells: [null, null, null, null] }); if (endCh) bars[bars.length - 1].end = 'Z'; G.sel = bars.length - +d.n; }); return true;
       case 'sg-meta': G.sheet = { type: 'meta' }; draw(); return true;
+      case 'sg-revert': if (song && S.changedFromOrig(song)) { G.sheet = { type: 'revert' }; draw(); } return true;
+      case 'sg-dorevert': {
+        if (!song) return true;
+        const old = song.music; S.revertToOrig(song);
+        if (old !== song.music) { G.undo.push(old); if (G.undo.length > 60) G.undo.shift(); }
+        if (!S.save(song)) toast('Storage is full. The change was not saved.');
+        const n = S.parseChart(song.music).length; if (G.sel != null && G.sel >= n) G.sel = n - 1;
+        G.sheet = null; draw(); toast('Back to the original'); return true;
+      }
       case 'sg-mq': { const s = cur(); const ki = S.keyInfo(s.key); s.key = S.spellPC(ki.pc, S.flatsFor(ki.pc, d.v === 'm')) + (d.v === 'm' ? '-' : ''); S.save(s); draw(); return true; }
       case 'sg-savemeta': {
         const s = cur(), g = id => ($('#' + id) || {}).value;

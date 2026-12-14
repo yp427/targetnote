@@ -436,8 +436,38 @@ h2.shead .revert:active{transform:scale(.92)}
 .sgerow.ops .btn{flex:1}
 .sgbarno{font-size:12px;color:var(--dim);font-weight:700;white-space:nowrap}
 #sgchords{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:600 17px/1.2 ui-monospace,Menlo,monospace;color:var(--text)}
-.sgkeys{display:grid;grid-template-columns:repeat(13,1fr);gap:4px}.sgkeys.q{grid-template-columns:repeat(6,1fr)}
-.sgkeys button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 0;font-weight:700;font-size:14px}
+.sgedit{background:var(--panel2)}
+.sgkb{display:flex;flex-direction:column;gap:7px;padding-top:2px}
+.sgkeys{display:grid;gap:6px}.sgkeys.k1{grid-template-columns:repeat(10,1fr)}.sgkeys.k2{grid-template-columns:repeat(11,1fr)}.sgkeys.k3{grid-template-columns:repeat(9,1fr)}.sgkeys.k4{grid-template-columns:repeat(6,1fr) 2.2fr}
+.sgkeys button{background:var(--panel);border:1px solid var(--line);border-radius:9px;height:44px;padding:0;font-weight:500;font-size:20px;color:var(--text);min-width:0;display:flex;align-items:center;justify-content:center;font-family:-apple-system,system-ui,sans-serif}
+.sgkeys button.tx{font-size:14px}
+.sgkeys button.on{background:var(--accd);border-color:var(--acc);color:var(--acc)}
+.sgkeys button.next{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-size:17px;font-weight:600}
+.sgkeys button.gl svg{width:22px;height:22px;color:inherit}
+.sgkeys button.gl .grep1{width:24px;height:20px}
+.sgtsk{display:flex;flex-direction:column;font-weight:800;font-size:14px;line-height:.95;text-align:center}
+.sgsk{font-size:13px;font-weight:800;border-radius:4px;padding:0 4px;line-height:17px;background:var(--text);color:var(--bg)}.sgsk.off{opacity:.45}.on .sgsk{background:var(--acc)}
+.sgek{font-size:13px;font-weight:700;border-left:1.5px solid currentColor;border-top:1.5px solid currentColor;padding:1px 4px 3px 3px;line-height:1}
+.sgbl{display:flex;align-items:stretch;gap:2px;height:22px}.sgbl b{width:4px;background:currentColor}.sgbl b.t{width:1.5px}
+.sgbl i{width:4px;display:flex;flex-direction:column;justify-content:center;gap:6px}.sgbl i::before,.sgbl i::after{content:"";width:4px;height:4px;border-radius:50%;background:currentColor}
+.sgehead{display:flex;align-items:center;gap:6px}
+.sgehead .iconbtn{width:38px;height:38px;font-size:22px;color:var(--acc);flex:0 0 auto}
+.sgehead .iconbtn.on{background:var(--accd)}
+.sgbarno{min-width:34px;text-align:center;font-size:15px;color:var(--acc)}.sgbarno small{font-size:11px;color:var(--dim)}
+.sgfield{flex:1;min-width:0;display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;height:40px;padding:0 6px 0 12px}
+.sgbuf{flex:1;font-size:20px;font-weight:500;white-space:nowrap;overflow:hidden;display:flex;align-items:center}
+.sgcaret{display:inline-block;width:2px;height:22px;background:var(--acc);margin-left:1px;animation:sgblink 1s steps(1) infinite}
+@keyframes sgblink{50%{opacity:0}}
+.sgfield button{width:26px;height:26px;border-radius:50%;background:var(--dim2);color:var(--bg);display:flex;align-items:center;justify-content:center}
+.sgedtitle{display:block;text-align:center;font-size:17px}
+.sgenote{text-align:center}
+.lbeats{position:absolute;right:4px;top:6px;bottom:4px;z-index:2}
+.lbt{position:absolute;top:0;bottom:0;cursor:pointer;border-radius:7px}
+.lbt::after{content:"";position:absolute;left:3px;right:3px;bottom:1px;height:3px;border-radius:2px;background:var(--line)}
+.lbt.on{background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:inset 0 0 0 2px var(--acc)}
+.lbt.on::after{background:var(--acc)}
+.editing .lbar.sel::before{background:transparent;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--acc) 45%,transparent)}
+.sgrevert{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;align-items:stretch}.sgrevert .small{text-align:center}
 .sgedit select,.sgsheet select,.sgsel{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 8px;color:var(--text)}
 .sgsel{width:100%;padding:10px}
 .sgin{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text)}
