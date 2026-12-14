@@ -6,7 +6,7 @@
 --sv-staff:#3a4552;--sv-slash:#c9d2dc;--sv-slashdim:#4a5563;--sv-hidden:#6b7786;--sv-spark:#1e2832;
 --sv-cinlay:#2a333e;--sv-cfret:#2e3844;--sv-cstring:#56626f;--sv-croot:#0d1116;
 --shC:#ff6161;--shA:#5c8dff;--shG:#2fc8c8;--shE:#4fcf6c;--shD:#f4c94a;
---safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);color-scheme:dark}
+--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);color-scheme:dark}
 /* Light theme: warm off-white paper. Degree and CAGED colours keep their hues, deepened for contrast on the light ground. */
 :root[data-theme=light]{--bg:#f5f1e8;--panel:#fcfaf5;--panel2:#ede7db;--line:#ddd5c6;--text:#1e1c19;--text2:#3a3631;--dim:#6f685d;--dim2:#a49c8f;--acc:#0b8a6a;--accd:#d4ece3;--accb:#8ccab5;--accs:#e3f2ec;--onacc:#ffffff;--R:#d99208;--T:#1f8fd6;--F:#8a5ae6;--S:#dc5a9e;--bad:#d23c4d;--good:#0b8a6a;
 --ink:#16140f;--qbg:#2a2722;--qink:#fcfaf5;--tabbg:rgba(245,241,232,.96);--ovbg:rgba(245,241,232,.94);--scrim:rgba(40,34,24,.35);
@@ -17,8 +17,14 @@
 --sv-cinlay:#ddd5c6;--sv-cfret:#d4cbbb;--sv-cstring:#9c9486;--sv-croot:#fcfaf5;
 --shC:#e03c3c;--shA:#3a6ff0;--shG:#13a3a3;--shE:#2ea84c;--shD:#c99600;color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+html,body{margin:0;height:100%;height:100dvh;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,Segoe UI,Roboto,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 button,input,select{font:inherit;color:inherit}
+/* No text selection, callouts or zoom gestures anywhere; inputs stay editable and use 16px so iOS does not zoom on focus. */
+html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;font-size:max(16px,1em)}
+/* Practice screens (a running session or its results) are locked to the viewport. */
+html.fit,html.fit body{overflow:hidden;position:fixed;inset:0;width:100%}
+html.fit #view{overflow:hidden}
 button{cursor:pointer;touch-action:manipulation;border:0;background:none}
 #app{height:100%;display:flex;flex-direction:column;max-width:760px;margin:0 auto;position:relative}
 #view{flex:1;overflow-y:auto;overflow-x:hidden;padding:calc(var(--safe-t) + 14px) 16px 24px;-webkit-overflow-scrolling:touch}
@@ -87,7 +93,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .tg.on{background:var(--accd);border-color:var(--accb)}.tg.on::after{left:23px;background:var(--acc)}
 select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
 /* session */
-.sess{display:flex;flex-direction:column;height:100%;padding:calc(var(--safe-t) + 8px) 14px calc(10px + var(--safe-b));position:absolute;inset:0;background:var(--bg);z-index:5}
+.sess{display:flex;flex-direction:column;height:100%;padding:calc(var(--safe-t) + 8px) calc(14px + var(--safe-r)) calc(10px + var(--safe-b)) calc(14px + var(--safe-l));position:absolute;inset:0;background:var(--bg);z-index:5;overflow:hidden}
+.sess>*{flex-shrink:0}.sess>.rcol{flex-shrink:1}.prompt{flex-shrink:0}
 .shead{display:flex;align-items:center;gap:10px;padding:2px 0 8px}
 .shead .st{flex:1;text-align:center;font-weight:600;font-size:14px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .iconbtn{width:42px;height:42px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
@@ -146,12 +153,13 @@ select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
 @keyframes fl{from{opacity:1}to{opacity:0}}
 .board-land{height:100%}
 @media (orientation:landscape) and (max-height:520px){
-  .sess{flex-direction:row;flex-wrap:wrap;align-content:flex-start}
-  .sess>.shead,.sess>.budget{flex:0 0 100%}
-  .sess .lcol{flex:0 0 38%;display:flex;flex-direction:column;min-width:0;padding-right:10px}
-  .sess .rcol{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;height:calc(100% - 52px)}
-  .prompt .big{font-size:22px}
-  .sess .lcol #landpanel{margin-top:6px;overflow:auto}
+  /* two columns: prompt and controls on the left, board or staff on the right */
+  .sess{display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"h h" "t t" "l r";column-gap:14px}
+  .sess>.shead{grid-area:h}.sess>.toast{grid-area:t}
+  .sess .lcol{grid-area:l;display:flex;flex-direction:column;justify-content:safe center;min-width:0;min-height:0;overflow:hidden}
+  .sess .rcol{grid-area:r;min-width:0;display:flex;flex-direction:column;min-height:0}
+  .prompt{padding-top:2px}
+  .sess .lcol #landpanel{margin-top:6px}
   .sess .rcol .boardwrap{flex:1;min-height:0}
   .controls{min-height:0}
 }
@@ -359,3 +367,18 @@ h2.shead .revert:active{transform:scale(.92)}
 .rstats .rpts b small{font-size:13px;color:var(--dim)}
 .rcred{display:flex;justify-content:space-around;align-items:center;padding:10px}
 .rcred span{display:flex;align-items:center;gap:6px}.rcred b{font-size:18px}
+
+/* results screen: fits the viewport; in short landscape the score ring sits left of the details */
+html.fit #view{padding-left:calc(16px + var(--safe-l));padding-right:calc(16px + var(--safe-r));padding-bottom:calc(12px + var(--safe-b))}
+@media (orientation:landscape) and (max-height:520px){
+  .res{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);column-gap:18px;align-items:start}
+  .res>*{grid-column:2}.res>.rhead{grid-column:1/-1}
+  .res>.rring{grid-column:1;grid-row:2/span 9;align-self:center;margin:0}
+  html.fit #view{padding-top:calc(var(--safe-t) + 8px)}
+  .res .rhead{margin-bottom:2px}
+  .res .rstats{gap:6px;margin-bottom:6px}.res .rstats div{padding:6px 10px;gap:1px}.res .rstats b{font-size:18px}
+  .res .card{margin-bottom:6px}.res .rcred{padding:6px}.res .card.rrow{padding:8px 12px}
+  .res .rbt{height:34px}
+  .res .rbtns{margin-top:2px;display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:6px}.res .r3{display:contents}
+  .res .rbtns .btn{min-height:52px}.res .r3 .btn{padding:6px 0;gap:3px}
+}
