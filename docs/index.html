@@ -2665,7 +2665,55 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     persistSoft() { const ss = this.segState[this.segIdx]; if (ss.n % 3 === 0) this.persist(); }
 
-    // ---------------------------------------------------------------- landing
+    // Landing methods (land*, buildLoopFor) live in 06b_land.js.
+
+    // ---------------------------------------------------------------- finish
+    finish() {
+      this.clearTimers(); this.teardown(); this.status = 'done';
+      const st = this.settings, prog = CT.progressStore.get(), tiers = CT.progressStore.tiers();
+      CT.log.flush();
+      const all = CT.log.all().filter(r => r.s === this.id);
+      const results = [];
+      this.cfg.segments.forEach((seg, i) => {
+        const spec = this.specOf(seg), atts = all.filter(r => r.sg === i);
+        if (spec.kind === 'jam') { results.push({ title: seg.title || 'Jam', n: 0, jam: true, sec: Math.round(this.segState[i].usedMs / 1000) }); return; }
+        const ev = CT.evalSegment(spec, atts, st);
+        const r = { unitId: seg.unitId, stepKey: seg.stepKey, title: seg.title || spec.title, role: seg.role, ev, spec: { kind: spec.kind }, credits: this.segState[i].cr || null };
+        const unscored = this.inputMode === 'off' && spec.track !== 'screen' && spec.mode !== 'screen';
+        if (unscored) { r.unscored = true; r.ev = Object.assign({}, ev, { valid: false, pass: false }); }
+        if (this.cfg.gated && seg.stepKey && CT.stepDef(seg.stepKey) && !unscored) {
+          const e = CT.recordResult(prog, seg.unitId, CT.stepDef(seg.stepKey), ev, this.id, st);
+          const need = CT.needFor(CT.stepDef(seg.stepKey), st); r.need = need; r.mastered = e.mastered; r.recentPass = e.sessions.slice(-need).filter(x => x.pass).length;
+          if (spec.kind === 'land' && ev.valid && ev.pass) {
+            const k = CT.tierKey(seg.unitId, spec.rung), cur = CT.tierOf(tiers, seg.unitId, spec.rung);
+            if (cur < 4) { tiers[k] = cur + 1; r.tierUp = cur + 1; }
+          }
+        }
+        results.push(r);
+      });
+      CT.progressStore.save(prog); CT.progressStore.saveTiers(tiers);
+      const meta = this.meta(false); meta.results = results.map(r => ({ title: r.title, unitId: r.unitId, stepKey: r.stepKey, n: r.ev ? r.ev.n : 0, acc: r.ev ? r.ev.acc : 0, speed: r.ev ? r.ev.speed : null, pass: r.ev ? r.ev.pass : false, valid: r.ev ? r.ev.valid : false, pts: r.ev && r.ev.timed ? r.ev.pts : undefined, tot: r.ev && r.ev.timed ? r.ev.tot : undefined }));
+      CT.sessionsStore.save(meta); CT.activeStore.set(null);
+      this.results = results; this.view.results = results; this.emit();
+      if (this.env.onDone) this.env.onDone(results, this);
+    }
+  }
+
+  Object.assign(CT, { Session, Metro, degPC });
+  if (typeof module !== 'undefined') module.exports = CT;
+})();
+
+'use strict';
+// Landing drills (backing-track loop): Session methods split from 06_session.js
+// and mixed into CT.Session.prototype. Build order (06 then 06b) matters.
+var CT = (typeof CT !== 'undefined') ? CT : {};
+(function () {
+  const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const mod = (n, m) => ((n % m) + m) % m;
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const degPC = CT.degPC;
+  Object.assign(CT.Session.prototype, {
     landInit() {
       const spec = this.specOf(this.seg), st = this.settings, ss = this.segState[this.segIdx];
       const rung = spec.rung || 1, style = this.cfg.style;
@@ -2683,7 +2731,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       this.land.targetLoops = Math.max(3, Math.round(this.seg.sec / loopSec));
       if (this.seg.loops) this.land.targetLoops = this.seg.loops;
       this.land.loopsBudget = this.land.targetLoops;
-    }
+    },
     buildLoopFor(idx) {
       const L = this.land, st = this.settings, ss = this.segState[this.segIdx];
             // key block: new placement every 2 loops
@@ -2708,7 +2756,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       });
       loop.plan = degs;
       return loop;
-    }
+    },
     landStart(isResume) {
       const L = this.land, env = this.env, st = this.settings, ctx = env.ctx;
       if (!ctx) return;
@@ -2729,19 +2777,19 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (this.landTimer) clearInterval(this.landTimer);
       this.landTimer = setInterval(() => this.landTick(), 25);
       this.emit();
-    }
+    },
     landPause() {
       const L = this.land; if (!L) return;
       L.running = false; if (this.landTimer) clearInterval(this.landTimer); this.landTimer = null;
       this.env.band.close();
       // the loop in progress is replayed from its start
       this.segState[this.segIdx].loops = L.loopIdx;
-    }
+    },
     landStop() {
       const L = this.land; if (!L) return;
       L.running = false; if (this.landTimer) clearInterval(this.landTimer); this.landTimer = null;
       if (this.env.band) this.env.band.close(); this.land = null;
-    }
+    },
     landTick() {
       const L = this.land, ctx = this.env.ctx; if (!L || !L.running || this.status !== 'running') return;
       const now = ctx.currentTime;
@@ -2759,7 +2807,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const cur = this.landCurrentBar(now);
       this.view.land.cur = cur ? { loopIdx: cur.loopIdx, bar: cur.barInLoop, countIn: cur.countIn, chordIdx: cur.chordIdx } : null;
       if (L.ending && !L.events.some(e => e.state === 'pending') && now > L.endAt) { this.landFinishSegment(); }
-    }
+    },
     landScheduleBar() {
       const L = this.land, st = this.settings, ctx = this.env.ctx, band = this.env.band, spb = L.spb;
       const t0 = L.nextBarT;
@@ -2806,12 +2854,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         if (!L.curLoop) { L.ending = true; L.endAt = L.nextBarT; }
         else this.persistSoft();
       }
-    }
+    },
     landCurrentBar(now) {
       const L = this.land; let cur = null;
       for (const b of L.bars) if (now >= b.t0) cur = b;
       return cur;
-    }
+    },
     landSnapshot() {
       const L = this.land, ctx = this.env.ctx; if (!L) return null;
       const now = ctx.currentTime, cur = this.landCurrentBar(now), spb = L.spb;
@@ -2834,7 +2882,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       let loop = L.curLoop;
       if (cur && !cur.countIn) loop = loops.find(l => l.idx === cur.loopIdx) || L.curLoop;
       return { now, cur, beat, spb, tempo: L.tempo, loop, loops, countInT: L.countInT, swing: L.swing, targets, nextTarget, countIn: !!(cur && cur.countIn), ask: L.ask, jam: L.jam, plan: L.spec.plan, rung: L.rung, loopIdx: L.loopIdx, loopsTotal: L.loopsBudget };
-    }
+    },
     landEvaluate(ev) {
       const L = this.land, spb = ev.spb;
       ev.state = 'done';
@@ -2868,13 +2916,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         rec = { c: 0, p: wrong ? mod(wrong.midi - ev.chord.root, 12) : undefined, an: mode === 'anticip' ? 'a' : 'b' };
       }
       this.landRecord(ev, rec, 'mic');
-    }
+    },
     landSelfGrade(ok) {
       const L = this.land, ev = L && L.ask; if (!ev) return;
       ev.state = 'done'; L.ask = null; this.view.ask = false;
       ev.result = { ok, self: true };
       this.landRecord(ev, { c: ok ? 1 : 0, an: this.settings.timing === 'anticip' ? 'a' : 'b' }, 'self');
-    }
+    },
     landRecord(ev, rec, how) {
       const L = this.land, ss = this.segState[this.segIdx];
       CT.log.add(Object.assign({ t: Date.now(), s: this.id, sg: this.segIdx, d: 'land', u: this.seg.unitId, k: ev.key, q: ev.q === 'minor' ? 'm' : 'M', g: ev.deg, i: how, ins: this.settings.instrument, step: this.seg.stepKey || null, st: this.cfg.style, tp: L.tempo, rung: L.rung, ch: ev.chord.roman, lp: ev.loopIdx, n: 1, e: rec.c ? 0 : 1 }, rec));
@@ -2882,45 +2930,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       ss.used.push({ u: this.seg.unitId, k: ev.key, q: ev.q, g: ev.deg });
       this.view.feedback = { ok: !!rec.c, text: ev.result && ev.result.ok ? (CT.degWord(ev.deg, ev.q) + ' ' + (ev.result.off == null ? '' : (Math.abs(ev.result.off) <= 40 ? 'on time' : (ev.result.off < 0 ? Math.abs(ev.result.off) + ' ms early' : ev.result.off + ' ms late')))) : (ev.result && ev.result.note ? 'Played ' + ev.result.note : 'Missed'), t: nowMs() };
       this.emit();
-    }
+    },
     landFinishSegment() {
       const L = this.land; if (!L || L.finishing) return; L.finishing = true;
       this.landStop(); this.endSegment();
     }
-    // ---------------------------------------------------------------- finish
-    finish() {
-      this.clearTimers(); this.teardown(); this.status = 'done';
-      const st = this.settings, prog = CT.progressStore.get(), tiers = CT.progressStore.tiers();
-      CT.log.flush();
-      const all = CT.log.all().filter(r => r.s === this.id);
-      const results = [];
-      this.cfg.segments.forEach((seg, i) => {
-        const spec = this.specOf(seg), atts = all.filter(r => r.sg === i);
-        if (spec.kind === 'jam') { results.push({ title: seg.title || 'Jam', n: 0, jam: true, sec: Math.round(this.segState[i].usedMs / 1000) }); return; }
-        const ev = CT.evalSegment(spec, atts, st);
-        const r = { unitId: seg.unitId, stepKey: seg.stepKey, title: seg.title || spec.title, role: seg.role, ev, spec: { kind: spec.kind }, credits: this.segState[i].cr || null };
-        const unscored = this.inputMode === 'off' && spec.track !== 'screen' && spec.mode !== 'screen';
-        if (unscored) { r.unscored = true; r.ev = Object.assign({}, ev, { valid: false, pass: false }); }
-        if (this.cfg.gated && seg.stepKey && CT.stepDef(seg.stepKey) && !unscored) {
-          const e = CT.recordResult(prog, seg.unitId, CT.stepDef(seg.stepKey), ev, this.id, st);
-          const need = CT.needFor(CT.stepDef(seg.stepKey), st); r.need = need; r.mastered = e.mastered; r.recentPass = e.sessions.slice(-need).filter(x => x.pass).length;
-          if (spec.kind === 'land' && ev.valid && ev.pass) {
-            const k = CT.tierKey(seg.unitId, spec.rung), cur = CT.tierOf(tiers, seg.unitId, spec.rung);
-            if (cur < 4) { tiers[k] = cur + 1; r.tierUp = cur + 1; }
-          }
-        }
-        results.push(r);
-      });
-      CT.progressStore.save(prog); CT.progressStore.saveTiers(tiers);
-      const meta = this.meta(false); meta.results = results.map(r => ({ title: r.title, unitId: r.unitId, stepKey: r.stepKey, n: r.ev ? r.ev.n : 0, acc: r.ev ? r.ev.acc : 0, speed: r.ev ? r.ev.speed : null, pass: r.ev ? r.ev.pass : false, valid: r.ev ? r.ev.valid : false, pts: r.ev && r.ev.timed ? r.ev.pts : undefined, tot: r.ev && r.ev.timed ? r.ev.tot : undefined }));
-      CT.sessionsStore.save(meta); CT.activeStore.set(null);
-      this.results = results; this.view.results = results; this.emit();
-      if (this.env.onDone) this.env.onDone(results, this);
-    }
-  }
-
-  Object.assign(CT, { Session, Metro, degPC });
-  if (typeof module !== 'undefined') module.exports = CT;
+  });
 })();
 
 'use strict';

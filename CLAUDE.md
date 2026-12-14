@@ -1,0 +1,48 @@
+# targetnote: guide for Claude sessions
+
+Read this before opening source files. Read only the files the task needs.
+Design rules and history: HANDOFF.md (read only when the task touches pathway or mastery design).
+
+## Never read (generated or binary)
+- `docs/index.html`, `dist/`: build output of `src/`. Rebuild, don't read or diff them. `.gitattributes` hides their diffs.
+- `screens/`, `assets/guitar.mp3`, `icons/*.png`, `docs/fonts/`: images and audio.
+- When diffing a branch, use `git diff --stat` first, then `git diff A...B -- src/<file>`.
+
+## Build and test
+- `python3 build.py` concatenates `src/0*.js` in sort order (file name sets load order) into `dist/` and `docs/`.
+- Serve: `python3 -m http.server 8765 --directory dist &`
+- Run one test: `node test/<name>.js` (Playwright at /opt/node-tools/node_modules/playwright, Chrome at /usr/bin/google-chrome). Each prints `ERRORS none` on success.
+- Run only the tests for the area you changed (table below). Node-only unit tests: `t_theory.js`, `t_pitch.js`.
+- Commit `docs/` after building: GitHub Pages serves main `/docs` at https://yp427.github.io/targetnote/.
+
+## Source map (src/, all wrapped in IIFEs that add to the global `CT`)
+| File | What | Tests |
+|---|---|---|
+| 01_theory.js | notes, CAGED shapes, degree math | t_theory |
+| 02_store.js | localStorage (prefix `ct1.`), settings defaults, progress, log | reset_v4, settings_revert |
+| 03_pitch.js | YIN pitch, mic gate, calibration helpers | t_pitch, mic_pipeline, cal, mic_off |
+| 04_band.js | backing band synth: chord ladder, voicings, drums, bass, comping, swing | band_offline, swing_feel |
+| 04b_style_opts.js | per-style band option defaults and storage | style_opts |
+| 04c_guitar.js | comping guitar sample sprite loader | style_opts_audio |
+| 04d_fretsound.js | fret tap sounds in Screen drills | fret_sound |
+| 05_program.js | pathway steps, `how` text, mastery rules | packet, order |
+| 06_session.js | Session class: prompts, taps, play/sweep, Screen timing, finish | drills, screen, screen_timing, screen_variety |
+| 06b_land.js | Session landing methods (`land*`, `buildLoopFor`) | land, land_ls, guided_land |
+| 07_stats.js | evaluation, day/week/month summaries, export | ui_smoke |
+| 08_ui_core.js | `CT.ui` helpers, fretboard SVG, formatting | ui_smoke |
+| 08b_ui_kit.js | icons, glyphs, rings, steppers, coach cards | ui_smoke |
+| 08c_style_ui.js | band options pop-up | style_opts |
+| 09_app.js | app state `A`, all screens, click routing, calibration, splash, init | ui_smoke, lifecycle, nav_bpm, splash, staff |
+| style.css | all CSS; colours only through theme variables | |
+| template.html | page shell; build.py fills BRAND, SPLASH, CSS, JS | |
+
+## Finding things in the big files (grep the function name, then read that range)
+09_app.js (about 940 lines): `setS` settings write, `applyTheme`, `ensureAudio`/`audioSession` iOS audio, `titleHTML` title screen, `homeHTML` pathway home, `freeHTML`/`freeCfg` Open mode, `logHTML` log tab, `settingsHTML`, `sheetHTML` step sheet, `render`, `startSession`, `boardHTML` fretboard, `staffData`/`updateStaff` landing staff, `landPanel`, `renderSession`, `resultHTML`, `cal*` calibration, `onClick` (all `data-act` handlers), `startOpenMode`, `openStyleOpts`, `splashChord`, `init`.
+
+04_band.js (about 830 lines): `swingFrac`, `buildLoop` progression ladder, `tempoFor`, `voicing`, `rideBuffer` ride samples, class `Band`: `open`/`close`, drum voices (`kick` to `click`), `bassNote`, `rhodes`, `guitarNote`, `scheduleBar` (entry per bar), `compPart`, `bassPart`, `comp`, `jazzDrums`, `walkBass`, style drum parts (`lofiDrums`, `rnbDrums`, `funkDrums`).
+
+06_session.js: `KNOB` timing constants at the top, `newPrompt`, `tap`, `onNote`, `sweepNote`, `screenCredit`, `resolve`, `finish`.
+
+## Conventions
+- Internal ids keep old names: Open mode is `free`, app id `targetnote`, storage prefix `ct1.`.
+- Writing to Yash: direct, concise, no em dashes, no "not X, it's Y", no rule of three, no filler.

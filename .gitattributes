@@ -1,0 +1,3 @@
+docs/index.html -diff linguist-generated=true
+docs/sw.js linguist-generated=true
+dist/** -diff linguist-generated=true
