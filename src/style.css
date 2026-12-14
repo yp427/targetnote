@@ -338,6 +338,9 @@ h2 .ic{display:inline-block;vertical-align:-2px;margin-right:2px}
 .so-tile.on{background:var(--accd);color:var(--acc);border-color:var(--accb)}
 .so-tile.x svg{opacity:.45}.so-tile.x span{text-decoration:line-through}
 .so-tempo{display:flex;align-items:center;gap:8px}
+.so-mix{display:flex;flex-direction:column;gap:4px}
+.so-vol{display:grid;grid-template-columns:56px 1fr 44px;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--dim)}
+.so-vol b{text-align:right;font-variant-numeric:tabular-nums;color:var(--dim2);font-weight:600}
 .so-tempo .iconbtn{font-size:22px;font-weight:700}
 .so-bpm{width:84px;text-align:center;font-size:28px;font-weight:800;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px 0;color:var(--text)}
 .so-reset{margin-left:auto;display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:var(--warnbg);color:var(--R);font-weight:700;font-size:13px}

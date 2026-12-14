@@ -848,6 +848,7 @@
     setStyle: id => setS('style', id),
     defaultBpm: id => freeDefaultBpm(id),
     tempoChanged: () => { },
+    mixChanged: () => { if (A.band && A.band.master) A.band.applyMix(); },
     demoOn: () => !!A.demo,
     demo: on => { if (!!A.demo !== on) demoBand(); },
     warmGuitar: () => { ensureAudio(); CT.loadGuitar(A.ctx).catch(() => { }); }
