@@ -106,10 +106,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const x = X(b.t);
       // the bar line sits exactly on beat 1; each beat fills the cell that follows its start
       g += `<line x1="${x}" x2="${x}" y1="${ST.top - 6}" y2="${ST.top + 4 * ST.gap + 6}" stroke="var(--sv-string)" stroke-width="2.5"/>`;
-      if (b.sym) g += `<text x="${x + 4}" y="${ST.sym}" font-size="24" font-weight="700" fill="var(--text)">${esc(prettyChord(b.sym))}</text>`;
+      if (b.sym) g += `<text x="${x + 4}" y="${ST.sym}" font-size="${b.fs || 24}" font-weight="700" fill="var(--text)">${esc(prettyChord(b.sym))}</text>`;
       if (b.countIn) g += `<text x="${x + 4}" y="${ST.sym}" font-size="16" font-weight="600" fill="var(--dim)">count-in</text>`;
       // lead sheets: chords that change inside the bar sit over their beat; bars may be shorter or longer than 4
-      (b.chords || []).forEach(c => { g += `<text x="${X(b.t + c.beat * o.spb) + 4}" y="${ST.sym}" font-size="${c.small ? 18 : 24}" font-weight="700" fill="var(--text)">${esc(prettyChord(c.sym))}</text>`; });
+      (b.chords || []).forEach(c => { g += `<text x="${X(b.t + c.beat * o.spb) + 4}" y="${ST.sym}" font-size="${c.fs || 24}" font-weight="700" fill="var(--text)">${esc(prettyChord(c.sym))}</text>`; });
       for (let i = 0; i < (b.beats || 4); i++) { const tb = b.t + i * o.spb; if (!o.marks.some(m => Math.abs(m.t - tb) < o.spb * 0.1)) g += slash(X(tb) + B / 2, b.countIn); }
     });
     const r = Math.min(19, B / 2 + 2);

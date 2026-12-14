@@ -16,7 +16,7 @@
   function chordHTML(c, fs, small) {
     const p = S.chordParts(c); if (!p) return '';
     const alt = c.alt ? `<span class="calt">(${esc(S.chordText(S.parseChord(c.alt) || { rootName: c.alt, q: '' }))})</span>` : '';
-    return `<span class="ch${small ? ' sm' : ''}" style="font-size:${fs}px">${alt}<span class="cr">${esc(p.root)}</span>${p.acc || p.qual ? `<span class="csup"><span class="ca">${esc(p.acc || ' ')}</span>${p.qual ? `<span class="cq">${esc(p.qual)}</span>` : ''}</span>` : ''}${p.bass ? `<span class="cb">/${esc(p.bass)}</span>` : ''}</span>`;
+    return `<span class="ch${small ? ' sm' : ''}" style="font-size:${fs}px">${alt}<span class="cr">${esc(p.root)}</span>${p.acc || p.qual ? `<span class="csup${p.acc ? '' : ' na'}">${p.acc ? `<span class="ca">${esc(p.acc)}</span>` : ''}${p.qual ? `<span class="cq">${esc(p.qual)}</span>` : ''}</span>` : ''}${p.bass ? `<span class="cb">/${esc(p.bass)}</span>` : ''}</span>`;
   }
   // rough width of a symbol, in ems of the root letter
   function symUnits(c) {
@@ -69,8 +69,8 @@
         const pe = prev && !prev.filler ? endType(prev) : null;
         if (!(pe && pe !== 's' && b.start === '|')) inner += barline(startType(b), 'l');
         if (last || endType(b) !== 's') inner += barline(endType(b), 'r');
-        const pad = b.ts ? 18 : (b.start === '{' ? 14 : 6);
-        if (b.ts) { const [a, d] = S.tsLabel(b.ts); inner += `<span class="lts"><b>${a}</b><b>${d}</b></span>`; }
+        const rep = b.start === '{' ? 12 : 0, pad = (b.ts ? 18 : 6) + rep;
+        if (b.ts) { const [a, d] = S.tsLabel(b.ts); inner += `<span class="lts" style="left:${4 + rep}px"><b>${a}</b><b>${d}</b></span>`; }
         let top = 2;
         if (b.section) { inner += `<span class="lsec">${esc(b.section === 'i' ? 'In' : b.section === 'V' ? 'V' : b.section)}</span>`; top += b.section === 'i' ? 22 : 16; }
         if (b.segno) { inner += `<span class="lsign" style="left:${top}px">${G.segno}</span>`; top += 18; }

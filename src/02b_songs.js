@@ -360,7 +360,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     return {
       id: s.id || uid(), title: s.title || 'Untitled', composer: s.composer || '', style: s.style || '', key: s.key || 'C',
       music: s.music || '', comp: s.comp || '', bpm: s.bpm || 0, repeats: s.repeats || 0,
-      band: s.band || null, created: s.created || Date.now(), updated: s.updated || Date.now()
+      band: s.band || null, tempo: s.tempo || 0, reps: s.reps || 0, tr: s.tr || 0, created: s.created || Date.now(), updated: s.updated || Date.now()
     };
   }
   function encodeLink(songs, playlist) {
