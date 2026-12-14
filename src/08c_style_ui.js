@@ -48,9 +48,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (shufOn) h += `<label class="so-vol so-shufamt"><span>Light</span><input type="range" data-act="so-shuf-amt" min="0.05" max="1" step="0.05" value="${o.shufAmt}" aria-label="Shuffle amount"><b>Heavy</b></label>`;
     // arpeggios: same pattern, a switch and then a slider with four stops
     if (CT.ARP_STYLES.indexOf(id) >= 0) {
-      const ai = Math.max(0, CT.ARPS.indexOf(o.arp));
-      h += `<div class="switch so-shuf" data-act="so-arp"><div>Arpeggios</div><div class="tg${ai ? ' on' : ''}"></div></div>`;
-      if (ai) h += `<div class="so-arpamt"><input type="range" data-act="so-arp-amt" min="0" max="3" step="1" value="${ai}" aria-label="Arpeggios"><div class="so-stops">${['Off', 'Some', 'Lots', 'Mix'].map((l, k) => `<span class="${k === ai ? 'on' : ''}">${l}</span>`).join('')}</div></div>`;
+      const aOn = o.arp === 'on';
+      h += `<div class="switch so-shuf" data-act="so-arp"><div>Arpeggios</div><div class="tg${aOn ? ' on' : ''}"></div></div>`;
+      if (aOn) h += `<label class="so-vol so-shufamt"><span>Less</span><input type="range" data-act="so-arp-amt" min="0.05" max="1" step="0.05" value="${o.arpAmt}" aria-label="How often the comping is arpeggios"><b>Always</b></label>`;
     }
     h += `<div class="so-lab">Band</div><div class="so-tiles c3">${tile('so-tog', 'data-k="drums"', 'drums', 'Drums', o.drums, o.drums ? '' : ' x')}${tile('so-tog', 'data-k="bass"', 'bass', 'Bass', o.bass, o.bass ? '' : ' x')}<div></div></div>`;
     h += `<div class="so-lab">Comping</div><div class="so-tiles c3">${COMPS.map(c => tile('so-set', `data-k="comp" data-v="${c[0]}"`, c[0] === 'none' ? 'off' : c[0], c[1], o.comp === c[0])).join('')}</div>`;
@@ -82,8 +82,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     else if (act === 'so-shuf') CT.setStyleOpt(id, 'shuffle', !CT.styleOpts(id).shuffle);
     else if (act === 'so-noop') return true;
     else if (act === 'so-arp') {
-      const cur = CT.styleOpts(id).arp, def = CT.STYLE_DEFAULTS[id].arp;
-      CT.setStyleOpt(id, 'arp', cur && cur !== 'off' ? 'off' : (def && def !== 'off' ? def : 'some'));
+      CT.setStyleOpt(id, 'arp', CT.styleOpts(id).arp === 'on' ? 'off' : 'on');
     }
     else if (act === 'so-meter') {
       if (sh.meter0 == null) sh.meter0 = CT.meterSetting();
@@ -123,8 +122,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     if (el.dataset.act === 'so-arp-amt') {
       const sh = api.sheet(); if (!sh) return true;
-      const k = Math.round(parseFloat(el.value)); CT.setStyleOpt(sh.style, 'arp', CT.ARPS[k]);
-      el.parentNode.querySelectorAll('.so-stops span').forEach((x, i) => x.classList.toggle('on', i === k));
+      CT.setStyleOpt(sh.style, 'arpAmt', Math.round(parseFloat(el.value) * 20) / 20);
       const rs = document.querySelector('[data-act="so-restore"]'); if (rs) rs.disabled = !CT.styleOptsChanged(sh.style);
       return true;
     }
@@ -141,8 +139,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   function change(el, api) {
     if (el.dataset.act === 'so-bpm-box') return setBpm(parseFloat(el.value), api, true);
-    // the arpeggio slider let go on Off: the switch goes off and the slider hides
-    if (el.dataset.act === 'so-arp-amt') { if (Math.round(parseFloat(el.value)) === 0) api.redraw(); return true; }
+
     return false;
   }
   // compact summary for the Free page: icons for the current setup, tap to open the pop-up

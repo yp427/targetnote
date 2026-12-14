@@ -23,11 +23,11 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     bossa: Object.assign({}, BASE, { cymbal: 'shaker', comp: 'guitar', arp: 'mix' }),
     rock: Object.assign({}, BASE, { cymbal: 'hat' })
   };
-  // arpeggios (rock, lo-fi, R&B, bossa): off | some | lots | mix. Mix = full arpeggio bars plus bars that
-  // start with a chord and break it up after. Bossa is on Mix by default (Yash, 2026-12-14).
-  const ARP_STYLES = ['rock', 'lofi', 'bossa', 'rnb'], ARPS = ['off', 'some', 'lots', 'mix'];
-  ARP_STYLES.forEach(id => { if (!STYLE_DEFAULTS[id].arp) STYLE_DEFAULTS[id].arp = 'off'; });
-  const KEYS = ['arp', 'feel', 'drums', 'bass', 'comp', 'cymbal', 'vDrums', 'vBass', 'vComp', 'shuffle', 'shufAmt'];
+  // arpeggios (rock, lo-fi, R&B, bossa): arp 'on' | 'off', arpAmt from less (0.05) to always (1).
+  // Bossa is on by default (Yash, 2026-12-14). Older stored values (some/lots/mix) count as on.
+  const ARP_STYLES = ['rock', 'lofi', 'bossa', 'rnb'];
+  ARP_STYLES.forEach(id => { const d = STYLE_DEFAULTS[id]; d.arp = d.arp ? 'on' : 'off'; d.arpAmt = id === 'bossa' ? 0.4 : 0.35; });
+  const KEYS = ['arp', 'arpAmt', 'feel', 'drums', 'bass', 'comp', 'cymbal', 'vDrums', 'vBass', 'vComp', 'shuffle', 'shufAmt'];
   let cache = null;
   function all() {
     if (!cache) {
@@ -46,6 +46,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const o = Object.assign({}, STYLE_DEFAULTS[id] || BASE, (all()[id]) || {});
     if (!CYMBALS[id] || !CYMBALS[id].some(c => c[0] === o.cymbal)) o.cymbal = (STYLE_DEFAULTS[id] || {}).cymbal;
     if (o.bpm == null) o.bpm = null;
+    if (o.arp && o.arp !== 'off' && o.arp !== 'on') o.arp = 'on';
     return o;
   }
   function setStyleOpt(id, key, val) {
@@ -65,6 +66,6 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function swingFor(id) { const o = styleOpts(id); return o.shuffle ? Math.max(0, Math.min(1, +o.shufAmt || 0)) : 0; }
   function setAllStyleOpts(v) { cache = v && typeof v === 'object' ? v : {}; CT.store.set('styleOpts', cache); }
 
-  Object.assign(CT, { CYMBALS, STYLE_DEFAULTS, styleOpts, setStyleOpt, resetStyleOpts, resetStyleTempo, styleOptsChanged, swingFor, ARP_STYLES, ARPS, allStyleOpts: () => all(), setAllStyleOpts });
+  Object.assign(CT, { CYMBALS, STYLE_DEFAULTS, styleOpts, setStyleOpt, resetStyleOpts, resetStyleTempo, styleOptsChanged, swingFor, ARP_STYLES, allStyleOpts: () => all(), setAllStyleOpts });
   if (typeof module !== 'undefined') module.exports = CT;
 })();

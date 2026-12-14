@@ -14,10 +14,11 @@ const JOBS = [
   { name: 'rock-dreams-keys', style: 'rock', opts: { comp: 'keys' }, bpm: 92, meter: '4/4' },
   { name: 'rock-dreams-guitar', style: 'rock', opts: { comp: 'guitar' }, bpm: 92, meter: '4/4' },
   { name: 'rock-dreams-shuffle', style: 'rock', opts: { comp: 'keys', shuffle: true, shufAmt: 0.8 }, bpm: 104, meter: '4/4' },
-  { name: 'rock-arps-lots', style: 'rock', opts: { comp: 'guitar', arp: 'lots' }, bpm: 92, meter: '4/4' },
-  { name: 'bossa-arps-mix', style: 'bossa', opts: {}, bpm: 88, meter: '4/4' },
-  { name: 'lofi-arps-some', style: 'lofi', opts: { arp: 'some' }, bpm: 74, meter: '4/4' },
-  { name: 'rnb-arps-mix-12-8', style: 'rnb', opts: { arp: 'mix' }, bpm: 60, meter: '12/8' },
+  { name: 'rock-arps-always', style: 'rock', opts: { comp: 'keys', arp: 'on', arpAmt: 1 }, bpm: 92, meter: '4/4' },
+  { name: 'rock-arps-guitar-half', style: 'rock', opts: { comp: 'guitar', arp: 'on', arpAmt: 0.5 }, bpm: 92, meter: '4/4' },
+  { name: 'bossa-arps-default', style: 'bossa', opts: {}, bpm: 88, meter: '4/4' },
+  { name: 'lofi-arps-always', style: 'lofi', opts: { arp: 'on', arpAmt: 1 }, bpm: 74, meter: '4/4' },
+  { name: 'rnb-arps-12-8', style: 'rnb', opts: { arp: 'on', arpAmt: 0.6 }, bpm: 60, meter: '12/8' },
   { name: 'jazz-straight', style: 'jazz', opts: { comp: 'keys', shuffle: false }, bpm: 120, meter: '4/4' },
   { name: 'rnb-shuffle', style: 'rnb', opts: { comp: 'keys', shuffle: true, shufAmt: 0.7 }, bpm: 66, meter: '4/4' },
   { name: 'jazz-waltz-3-4', style: 'jazz', opts: { comp: 'keys' }, bpm: 132, meter: '3/4' },
@@ -68,6 +69,7 @@ const JOBS = [
       const sr = 44100, ctx = new OfflineAudioContext(2, sr * secs, sr), band = new CT.Band(ctx);
       band.open({ style: j.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: true, keysGain: 1, variety: 2 });
       // log the drum and bass calls to check where they land in the bar
+      let chords = 0; const ch0 = band.chordHit.bind(band); band.chordHit = function () { chords++; return ch0.apply(null, arguments); };
       const hits = []; ['kick', 'snare', 'snap', 'xstick', 'jazzKick'].forEach(n => { const f = band[n].bind(band); band[n] = function (t) { hits.push({ n, t }); return f.apply(null, arguments); }; });
       const loop = CT.buildLoop({ rung: 2, quality: 'major', key: 5, richness: 1, variety: 2, sess: {}, barsEach: 2, progIdx: 0 });
       loop.chords.forEach((c, i) => { c.startBar = loop.chords.slice(0, i).reduce((a, x) => a + x.bars, 0); });
@@ -84,12 +86,13 @@ const JOBS = [
       const pos = hits.filter(h => h.t >= t0s[0] - 0.05).map(h => { let k = 0; t0s.forEach((x, i) => { if (h.t >= x - 0.05) k = i; }); return { n: h.n, b: Math.round((h.t - t0s[k]) / spb * 100) / 100 }; });
       const L = b.getChannelData(0), R = b.getChannelData(1); let pk = 0, e = 0;
       for (let i = 0; i < L.length; i++) { pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); e += L[i] * L[i]; }
-      return { L: j.out ? Array.from(L) : null, R: j.out ? Array.from(R) : null, pk, rms: Math.sqrt(e / L.length), beats: M.beats, pos, label: loop.label };
+      return { chords, L: j.out ? Array.from(L) : null, R: j.out ? Array.from(R) : null, pk, rms: Math.sqrt(e / L.length), beats: M.beats, pos, label: loop.label };
     }, Object.assign({ out: !!out }, j));
     r.pos.forEach(p => { p.b = Math.round(p.b * 12) / 12; p.b = Math.round(p.b * 100) / 100; }); const maxB = Math.max(...r.pos.map(p => p.b)), kicks = [...new Set(r.pos.filter(p => p.n === 'kick').map(p => p.b))].sort((a, b) => a - b), snares = [...new Set(r.pos.filter(p => p.n === 'snare').map(p => p.b))].sort((a, b) => a - b);
     console.log(j.name, j.meter, 'beats', r.beats, 'peak dBFS', (20 * Math.log10(r.pk)).toFixed(1), 'rms', (20 * Math.log10(r.rms)).toFixed(1), 'kick', kicks.join(' '), 'snare', snares.join(' '));
     if (!(r.pk > 0.02) || r.pk > 1) fails.push(j.name + ' level');
     if (maxB > r.beats + 0.01) fails.push(j.name + ' hit past the bar: ' + maxB);
+    if (j.opts.arpAmt === 1 && r.chords) fails.push(j.name + ' chords with arpeggios on Always: ' + r.chords);
     if (j.style === 'rock' && j.meter === '4/4' && (kicks.join() !== '0,2' || !snares.includes(1) || !snares.includes(3))) fails.push(j.name + ' rock backbeat');
     if (out) wav(`${out}/${j.name}.wav`, r.L, r.R, 44100);
   }

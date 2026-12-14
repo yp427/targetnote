@@ -583,9 +583,6 @@ html.fit #view{padding-left:calc(16px + var(--safe-l));padding-right:calc(16px +
 .so-meters .so-st{font-size:14px;font-variant-numeric:tabular-nums}
 .so-note{margin-top:6px}
 .so-shuf.dis{opacity:.4}
-.so-arpamt{margin:2px 0 4px}.so-arpamt input{width:100%}
-.so-stops{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--dim2);margin-top:2px}
-.so-stops span.on{color:var(--acc)}
 /* times through (08f_reps.js) */
 .reps{display:flex;flex-direction:column;align-items:center}
 .reps-n{font-size:84px;font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--text);margin:4px 0 10px}

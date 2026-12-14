@@ -180,12 +180,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   P.meterComp = function (si, M, T, off) {
     const id = this.style.id, spb = si.spb, q = M.q, from = si.b0, to = si.b0 + si.d;
     // Arpeggios option: the chord broken up in eighths (quarter meters) or on every pulse (eighth meters)
-    const ak = CT.ARP_STYLES.indexOf(id) >= 0 ? this.arpPick(si) : null;
-    if (ak) {
-      const step = M.unit === 4 ? 0.5 : q, n = Math.max(1, Math.round(si.d / step)), ord = [0, 1, 2, 3, 2, 1];
-      this.arpPlay(si, Array.from({ length: n }, (_, i) => [i * step, ord[i % ord.length]]), 0, si.d);
-      return;
-    }
+    if (CT.ARP_STYLES.indexOf(id) >= 0 && this.arpPick(si)) return this.arpMeter(si, M);
     const starts = M.starts.map(s => s * q).filter(b => b >= from - 1e-6 && b < to - 1e-6);
     if (!starts.length || starts[0] > from + 1e-6) starts.unshift(from);
     const W = { rnb: [4, 1, 1], lofi: [3, 2, 1], bossa: [2, 2, 2], jazz: [2, 2, 2], funk: [1, 3, 1], rock: [3, 3, 0.5] }[id] || [2, 2, 1];
