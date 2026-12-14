@@ -60,7 +60,8 @@
     tOfBeat(beat) { return this.base + (beat - this.cum[this.k0]) * this.spb; }
     async start(fromK) {
       const env = this.env, st = this.st, ctx = env.ctx, o = this.o;
-      if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) { } }
+      // iOS can leave a context 'interrupted' with a resume() that never settles; don't let that stop playback
+      if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 300))]); } catch (e) { } }
       const mic = this.inputMode === 'mic';
       if (mic && !this.micOff) {
         try { await env.mic.start(); this.micOff = env.mic.onNote(n => this.onNote(n)); env.mic.onFail = () => this.micDown('Microphone stopped'); env.mic.setMinGate(CT.bleedGate(st)); }
@@ -71,8 +72,9 @@
       env.band.open({ style: o.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain, variety: 1 });
       this.k0 = Math.max(0, Math.min(this.items.length - 1, fromK || 0)); this.next = this.k0;
       const cb = this.items[this.k0] ? this.items[this.k0].beats : 4;
-      this.countInT = ctx.currentTime + 0.3; this.base = this.countInT + cb * this.spb;
-      env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb });
+      this.hasCountIn = st.countIn !== false;
+      this.countInT = ctx.currentTime + 0.3; this.base = this.countInT + (this.hasCountIn ? cb * this.spb : 0);
+      if (this.hasCountIn) env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb });
       this.lands.forEach(l => { if (l.k >= this.k0 && l.state !== 'done') { l.state = 'pending'; l.result = null; } });
       this.status = 'running'; this.swing = st.swing >= 0 ? st.swing : CT.STYLES[o.style].swing;
       this.clockOff = performance.now() - ctx.currentTime * 1000;

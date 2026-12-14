@@ -33,14 +33,26 @@ const html = fs.readFileSync(__dirname + '/fixtures/abc.html', 'utf8');
   await page.click('[data-act=sg-key]'); await page.click('[data-act=sg-settr][data-v="0"]'); await page.click('[data-act=sg-sheetx]');
   // editor
   await page.click('.sgbrow.tr [data-act=sg-edit]'); await page.waitForTimeout(100);
-  await page.click('.lbar[data-bar="4"]'); await page.fill('#sgchords', 'Ab^7 Db/Ab'); await page.click('[data-act=sg-setchords]'); await page.waitForTimeout(100);
+  await page.click('.lbar[data-bar="4"]'); await page.click('[data-act=sg-etab][data-v=bar]'); await page.fill('#sgchords', 'Ab^7 Db/Ab'); await page.click('[data-act=sg-setchords]'); await page.waitForTimeout(100);
   await shot('edit');
   const raw = await page.evaluate(() => CT.songs.parseChart(CT.songs.all()[0].music)[4].cells.filter(Boolean).map(c => c.c.raw).join(' '));
   if (raw !== 'Ab^7 Db/Ab') throw new Error('edit ' + raw);
-  await page.click('[data-act=sg-undo]'); await page.click('[data-act=sg-edit]');
+  await page.click('[data-act=sg-undo]'); await page.click('[data-act=sg-etab][data-v=chord]');
+  // editing by beat: Eb-7/G on beat 3 of bar 5, then F7 on beat 4 of the repeat bar after it
+  const cellsOf = i => page.evaluate(i => CT.songs.parseChart(CT.songs.all()[0].music)[i].cells.map(c => c ? (c.c ? c.c.raw : Object.keys(c)[0]) : '_').join(' '), i);
+  await page.click('.lbt[data-i="4"][data-b="2"]'); for (const k of ['E', 'b', '-', '7']) await page.click(`[data-act=sg-kb][data-v="${k}"]`); await page.click('[data-act=sg-kb][data-v="/"]'); await page.click('[data-act=sg-kb][data-v=G]');
+  if (await cellsOf(4) !== 'Ab _ Eb-7/G _') throw new Error('beat edit ' + await cellsOf(4));
+  await page.click('.lbt[data-i="5"][data-b="3"]'); await page.click('[data-act=sg-kb][data-v=F]'); await page.click('[data-act=sg-kb][data-v="7"]');
+  if (await cellsOf(5) !== 'Ab _ Eb-7/G F7') throw new Error('repeat bar edit ' + await cellsOf(5));
+  await page.click('[data-act=sg-clr]'); if (await cellsOf(5) !== 'Ab _ Eb-7/G _') throw new Error('clear ' + await cellsOf(5));
+  await shot('edit-beats');
+  // revert to original from the song details
+  await page.click('[data-act=sg-meta]'); await page.click('[data-act=sg-revert]'); await page.click('[data-act=sg-dorevert]');
+  const rv = await page.evaluate(() => { const s = CT.songs.all()[0]; return s.music === s.orig.music && !CT.songs.changedFromOrig(s); }); if (!rv) throw new Error('revert');
+  await page.click('[data-act=sg-edit]');
   // new song
   await page.click('[data-act=sg-back]'); await page.click('[data-act=sg-new]'); await page.waitForTimeout(100); await shot('new-meta');
-  await page.fill('#sgm-title', 'Blues in F'); await page.click('[data-act=sg-savemeta]');
+  await page.fill('#sgm-title', 'Blues in F'); await page.click('[data-act=sg-savemeta]'); await page.click('[data-act=sg-etab][data-v=bar]');
   const bl = ['F7', 'Bb7', 'F7', 'F7', 'Bb7', 'Bb7', 'F7', 'D7', 'G-7', 'C7', 'F7 D7', 'G-7 C7'];
   for (let i = 0; i < 12; i++) { await page.click(`.lbar[data-bar="${i}"]`); await page.fill('#sgchords', bl[i]); await page.click('[data-act=sg-setchords]'); }
   await page.click('[data-act=sg-edit]'); await page.waitForTimeout(100); await shot('blues');

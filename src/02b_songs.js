@@ -75,7 +75,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // Display parts: root letter, accidental, quality (superscript) and bass. ^ is shown as Δ, - as −, h as ø, o as °.
   const ACC = { b: '♭', '#': '♯' };
   function prettyQual(q) {
-    return q.replace(/\^/g, 'Δ').replace(/-/g, '−').replace(/h/g, 'ø').replace(/o/g, '°').replace(/b(?=\d)/g, '♭').replace(/#/g, '♯').replace(/^Δ$/, 'Δ');
+    return q.replace(/\^/g, 'Δ').replace(/-/g, 'm').replace(/h/g, 'ø').replace(/o/g, '°').replace(/b(?=\d)/g, '♭').replace(/#/g, '♯').replace(/^Δ$/, 'Δ');
   }
   function chordParts(c) {
     if (!c) return null;
@@ -356,18 +356,70 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     while ((m = re.exec(t))) { const d = decodeLink(m[1]); if (d) { d.songs.forEach(s => out.push(s)); if (d.playlist) lists.push(d.playlist); } }
     return { songs: out.map(s => normSong(s)), playlists: lists };
   }
+  // The song as first imported or created, kept so the editor can revert to it.
+  const ORIG_KEYS = ['title', 'composer', 'style', 'key', 'music', 'comp', 'bpm', 'repeats'];
+  function snapOrig(s) { const o = {}; ORIG_KEYS.forEach(k => { o[k] = s[k] == null ? '' : s[k]; }); return o; }
+  function changedFromOrig(s) { return !!s.orig && ORIG_KEYS.some(k => String(s.orig[k] == null ? '' : s.orig[k]) !== String(s[k] == null ? '' : s[k])); }
+  function revertToOrig(s) { if (s.orig) ORIG_KEYS.forEach(k => { s[k] = s.orig[k]; }); return s; }
   function normSong(s) {
-    return {
+    const n = {
       id: s.id || uid(), title: s.title || 'Untitled', composer: s.composer || '', style: s.style || '', key: s.key || 'C',
       music: s.music || '', comp: s.comp || '', bpm: s.bpm || 0, repeats: s.repeats || 0,
       band: s.band || null, tempo: s.tempo || 0, reps: s.reps || 0, tr: s.tr || 0, created: s.created || Date.now(), updated: s.updated || Date.now()
     };
+    n.orig = s.orig && typeof s.orig === 'object' ? snapOrig(s.orig) : snapOrig(n);
+    return n;
   }
   function encodeLink(songs, playlist) {
     const enc = s => [s.title, s.composer || 'Unknown', '', s.style || 'Medium Swing', s.key || 'C', '', packMusic(s.music), s.comp || '', s.bpm || 0, s.repeats || 0].join('=');
     let body = songs.map(enc).join('===');
     if (songs.length > 1 || playlist) body += '===' + (playlist || 'targetnote');
     return 'irealb://' + encodeURIComponent(body).replace(/%3D/g, '=').replace(/%2F/g, '/');
+  }
+
+  // ------------------------------------------------------------------ editing by beat
+  // Cell index that holds a beat: one cell per beat when the counts match, otherwise the nearest cell
+  // (the reverse of the mapping barSlots uses, so a chord placed on a beat is read back on that beat).
+  function beatCell(n, beats, beat) { return n === beats ? beat : Math.min(n - 1, Math.round(beat * n / beats)); }
+  // The beat a cell falls on, for drawing beat slots under a bar.
+  function cellsForBar(bar, beats) { const n = bar.cells.length; return n >= beats && n ? n : (beats <= 4 ? 4 : beats); }
+  // Rewrite a bar so each beat has its own cell: repeat signs and short bars become explicit chords.
+  function spreadBar(bars, i) {
+    const res = resolveBars(bars), b = bars[i], beats = res[i].beats;
+    const only = b.cells.filter(c => c != null);
+    const isRep = only.length && only.every(c => c.x || c.r);
+    const twoBar = only.length && only.every(c => c.r);
+    if (!isRep && b.cells.length >= beats) return beats;
+    const fromSegs = (bar, r) => {
+      const L = cellsForBar({ cells: [] }, r.beats), cells = new Array(L).fill(null);
+      r.segs.forEach(sg => { cells[beatCell(L, r.beats, sg.b)] = sg.chord ? { c: parseChord(sg.chord.raw) } : { n: 1 }; });
+      bar.cells = cells;
+    };
+    if (isRep) {
+      fromSegs(b, res[i]);
+      // the bar after a two-bar repeat sign is part of it
+      if (twoBar && bars[i + 1] && !bars[i + 1].cells.some(c => c != null)) { fromSegs(bars[i + 1], res[i + 1]); delete bars[i + 1].filler; }
+    } else {
+      const L = cellsForBar(b, beats), cells = new Array(L).fill(null);
+      (res[i].slots || []).forEach(sl => { if (!sl.hold) cells[beatCell(L, beats, sl.b)] = sl.chord ? { c: sl.chord } : { n: 1 }; });
+      b.cells = cells;
+    }
+    delete b.filler;
+    return beats;
+  }
+  // Put a cell (chord, N.C., or null to clear) on one beat of bar i.
+  function setBeat(bars, i, beat, cell) {
+    const beats = spreadBar(bars, i), b = bars[i];
+    b.cells[beatCell(b.cells.length, beats, Math.max(0, Math.min(beats - 1, beat)))] = cell;
+    return b;
+  }
+  // The cell on a beat (null when the beat has nothing written on it).
+  function cellAt(bar, beats, beat) {
+    const only = bar.cells.filter(c => c != null);
+    if (only.length && only.every(c => c.x || c.r)) return beat === 0 ? only[0] : null;
+    const n = bar.cells.length; if (!n) return null;
+    if (n < beats) { const sl = barSlots(bar, beats) || []; const f = sl.find(x => x.b === beat && !x.hold); return f ? (f.chord ? { c: f.chord } : { n: 1 }) : null; }
+    return bar.cells[beatCell(n, beats, beat)] || null;
   }
 
   // ------------------------------------------------------------------ our band style for a chart style
@@ -409,7 +461,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     parseChord, chordParts, chordText, prettyQual, pcOf, keyInfo, keyName, flatsFor, spellPC, transposeRaw,
     parseChart, serializeChart, resolveBars, playOrder, songTimeline, TS_BEATS, tsLabel,
     decodeLink, encodeLink, importText, unpackMusic, packMusic, composerDisplay, normSong, styleFor, defaultBpm,
-    all, get, save, remove, addMany, saveAll, uid
+    all, get, save, remove, addMany, saveAll, uid,
+    beatCell, cellsForBar, spreadBar, setBeat, cellAt, snapOrig, changedFromOrig, revertToOrig
   };
   if (typeof module !== 'undefined') module.exports = CT;
 })();

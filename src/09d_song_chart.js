@@ -55,7 +55,7 @@
     const W = Math.max(280, o.width || 360), cellPx = (W - 12) / 16;
     const xp = c => { if (!c || !o.transpose) return c; const t = S.parseChord(S.transposeRaw(c.raw, o.transpose, o.flats)); if (t && c.alt) t.alt = S.transposeRaw(c.alt, o.transpose, o.flats); return t; };
     let ts = '44', h = '';
-    const rows = layout(bars);
+    const rows = layout(bars), res = o.edit ? S.resolveBars(bars) : null;
     rows.forEach(r => {
       let rh = '', hasText = false, hasTop = false;
       r.bars.forEach((bi, k) => {
@@ -97,6 +97,16 @@
           }
         });
         inner += `<div class="lcells" style="left:${pad}px">${cells}</div>`;
+        // editor: one tap target per beat, lined up with the cells that hold the beats
+        if (res) {
+          const beats = res[bi].beats; let bt = '';
+          const pos = k => k >= beats ? 1 : n >= beats ? S.beatCell(n, beats, k) / n : k / beats;
+          for (let k = 0; k < beats; k++) {
+            const a = pos(k), z = pos(k + 1), on = o.sel === bi && (o.beat || 0) === k;
+            bt += `<span class="lbt${on ? ' on' : ''}" style="left:${(a * 100).toFixed(2)}%;width:${((z - a) * 100).toFixed(2)}%" data-act="sg-beat" data-i="${bi}" data-b="${k}"></span>`;
+          }
+          inner += `<div class="lbeats" style="left:${pad}px">${bt}</div>`;
+        }
         const cls = 'lbar' + (o.cur === bi ? ' cur' : '') + (o.sel === bi ? ' sel' : '');
         rh += `<div class="${cls}" style="flex:${n} 1 0" data-bar="${bi}"${o.edit ? ` data-act="sg-bar" data-i="${bi}"` : ` data-act="sg-tapbar" data-i="${bi}"`}>${inner}</div>`;
       });
