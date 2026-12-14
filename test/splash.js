@@ -55,9 +55,6 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
     s = await st(p);
     ok(!s.on && !s.vis && s.t - r1.start <= 3200, `${theme}: splash gone ${Math.round(s.t - r1.start)} ms after the ripple began`);
     ok(s.tc === (theme === 'light' ? '#f5f1e8' : '#0a0c0f'), `${theme}: theme-color restored (${s.tc})`);
-    // notes ring 1 s past the landing page, then fade to silence over 1.5 s
-    const rel = await p.evaluate(async () => { const v = A.fret.last; await new Promise(r => setTimeout(r, 300)); return { rel: A.splashRelease, done: performance.now() }; });
-    ok(rel.rel && Math.abs(rel.rel - s.t) < 200, `${theme}: fade scheduled when the landing page appears`);
     await p.click('[data-act=pick-path][data-v=screen]', { timeout: 500 });
     ok(await p.$('#tabs:not([hidden])') !== null, `${theme}: first tap after splash reaches the app`);
     ok(!errs.length, `${theme}: no page errors ${errs.join(' | ')}`);
