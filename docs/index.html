@@ -1233,7 +1233,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const c = this.ctx; this.cfg = cfg; const st = STYLES[cfg.style];
       if (!this.noiseBuf) this.noiseBuf = this.makeNoise();
       if (!this.ir) this.ir = this.makeIR(2.4, 2.8);
-      const master = c.createGain(); master.gain.value = 0.5;
+      const master = c.createGain(); master.gain.value = 0.6;
       // glue compressor (same settings Yash approved the sound with), its makeup gain taken back off
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 10; comp.ratio.value = 2.5; comp.attack.value = 0.03; comp.release.value = 0.25;
       const unmake = c.createGain(); unmake.gain.value = Math.pow(10, -makeupDb(-10, 10, 2.5) / 20);
@@ -1241,7 +1241,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const mk = (lvl, muted) => { const g = c.createGain(); g.gain.value = muted ? 0 : lvl; g.connect(master); return g; };
       // drums and bass lose only the sub-bass under about 40 Hz (below the lowest bass note): it adds level
       // and woofer excursion in a car without being heard as pitch
-      const sub = () => { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 40; f.Q.value = 0.6; f.connect(master); return f; };
+      const sub = () => {
+        const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 40; f.Q.value = 0.6;
+        // low shelf: the sine fundamentals under ~110 Hz carried 5 dB more energy than everything above
+        // 200 Hz combined, which pushes phone, laptop and car speakers into their own distortion
+        const sh = c.createBiquadFilter(); sh.type = 'lowshelf'; sh.frequency.value = 110; sh.gain.value = -6;
+        f.connect(sh); sh.connect(master); return f;
+      };
       const mkS = (lvl, muted) => { const g = c.createGain(); g.gain.value = muted ? 0 : lvl; g.connect(sub()); return g; };
       this.drums = mkS(cfg.levels.drums, cfg.mute.drums); this.bass = mkS(cfg.levels.bass, cfg.mute.bass);
       const keysLevel = c.createGain(); keysLevel.gain.value = cfg.mute.keys ? 0 : cfg.levels.keys * (cfg.keysGain == null ? 1 : cfg.keysGain); keysLevel.connect(master);
@@ -1427,7 +1433,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       g.gain.setTargetAtTime(pk * 0.08, t + 0.02, ring * 0.45);
       g.gain.setTargetAtTime(0.0001, end, 0.03);
       const s = c.createOscillator(); s.type = 'sine'; s.frequency.value = f;
-      const o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'sine'; o2.frequency.value = f * 2; g2.gain.value = 0.22;
+      const o2 = c.createOscillator(), g2 = c.createGain(); o2.type = 'sine'; o2.frequency.value = f * 2; g2.gain.value = 0.36;
       const tr = c.createOscillator(), tg = c.createGain(); tr.type = 'triangle'; tr.frequency.value = f; tg.gain.value = 0.3;
       s.connect(g); o2.connect(g2); g2.connect(g); tr.connect(tg); tg.connect(lp); lp.connect(g); g.connect(this.bass);
       const stop = end + 0.25; [s, o2, tr].forEach(o => { o.start(t); o.stop(stop); });
