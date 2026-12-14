@@ -387,7 +387,8 @@
   function render() {
     if (A.session) { $('#sessroot').hidden = false; $('#app').classList.add('insess'); }
     else { $('#sessroot').hidden = true; $('#app').classList.remove('insess'); }
-    if (A.result) { $('#view').innerHTML = resultHTML(); $('#tabs').hidden = true; return; }
+    document.documentElement.classList.toggle('fit', !!(A.session || A.result));
+    if (A.result) { $('#view').innerHTML = `<div class="res">${resultHTML()}</div>`; $('#view').scrollTop = 0; $('#tabs').hidden = true; fitResult(); return; }
     if (!A.pathway && !A.session) { $('#view').innerHTML = titleHTML(); $('#view').scrollTop = 0; $('#tabs').hidden = true; return; }
     $('#tabs').hidden = !!A.session;
     const body = A.tab === 'practice' ? homeHTML() : A.tab === 'free' ? freeHTML() : A.tab === 'log' ? logHTML() : settingsHTML();
@@ -546,7 +547,38 @@
       <div class="lcol"><div class="prompt">${land ? '' : chordChips}${diagram}${goal}${tbar}</div>${land && !wide ? '' : `<div class="ctl-slot">${ctl}</div>`}</div>
       <div class="rcol"><div class="boardwrap" id="boardbox">${boardHTML(v, s)}</div>${land && !wide ? `<div class="controls">${ctl}</div>` : ''}</div>${ov}</div>`;
     if (land) { A.landSig = ''; A.staffSig = ''; updateLand(); }
-    paintLevels();
+    paintLevels(); fitSession();
+  }
+  // ------------------------------------------------------------------ fit to the viewport
+  // Session and results screens never scroll. When their content is taller than the screen, the prompt block
+  // (chips, shape diagram, goal glyphs) shrinks with CSS zoom; the board takes the rest. Buttons keep their size.
+  function shrinkTo(el, need, minZ) {
+    const z = +el.style.zoom || 1, h = el.getBoundingClientRect().height;
+    if (need <= 1 || h <= 0) return false;
+    const nz = Math.max(minZ, z * (h - need - 2) / h);
+    if (nz >= z - 0.004) return false;
+    el.style.zoom = nz.toFixed(3); return true;
+  }
+  function fitSession() {
+    const root = $('.sess'), pr = root && root.querySelector('.prompt'); if (!pr) return;
+    pr.style.zoom = '';
+    const wide = getComputedStyle(root).display === 'grid', lcol = root.querySelector('.lcol'), bw = $('#boardbox');
+    for (let i = 0; i < 4; i++) {
+      let need;
+      if (wide) need = lcol.scrollHeight - lcol.clientHeight;
+      else {
+        // in portrait the fretboard keeps at least 42% of the screen and the staff card at least 17%
+        const svg = bw && bw.querySelector('svg'), card = svg && svg.classList.contains('staffcard'), fret = svg && !card && !bw.querySelector('.staffwrap');
+        const min = fret ? Math.min(root.clientHeight * 0.42, 340) : card ? Math.min(root.clientHeight * 0.17, 110) : 0;
+        need = Math.max(0, min - (bw ? bw.clientHeight : 0)) + Math.max(0, root.scrollHeight - root.clientHeight);
+      }
+      if (!shrinkTo(pr, need, 0.45)) break;
+    }
+  }
+  function fitResult() {
+    const v = $('#view'), r = v.querySelector('.res'); if (!r) return;
+    r.style.zoom = '';
+    for (let i = 0; i < 4; i++) if (!shrinkTo(r, v.scrollHeight - v.clientHeight, 0.5)) break;
   }
   function progHTML(v, s) {
     const seg = s.cfg.segments[s.segIdx]; if (!seg || !seg.count) return `<div class="budget"><i id="budget" style="width:${budgetPct(v, s)}%"></i></div>`;
@@ -922,7 +954,12 @@
     document.addEventListener('pointerdown', onPointer, { passive: false });
     document.addEventListener('visibilitychange', () => { if (document.hidden && A.session && A.session.status === 'running') A.session.pause(); });
     window.addEventListener('orientationchange', () => { setTimeout(() => { if (A.session) { A.lastSig = ''; A.session.emit(); } else render(); }, 200); });
-    window.addEventListener('resize', () => { if (A.session) { A.lastSig = ''; A.landSig = ''; A.boardSig = ''; A.session.emit(); } });
+    window.addEventListener('resize', () => { if (A.session) { A.lastSig = ''; A.landSig = ''; A.boardSig = ''; A.session.emit(); } else if (A.result) fitResult(); });
+    // iOS Safari ignores user-scalable=no: block pinch and spread through its gesture events, and double-tap zoom
+    // through touch-action in CSS. Pinch with two touches is also cancelled for other WebKit builds.
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+    document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    document.addEventListener('selectstart', e => { const t = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target; if (!(t && t.closest && t.closest('input,textarea,[contenteditable]'))) e.preventDefault(); });
     window.addEventListener('pagehide', () => CT.log.flush());
     render();
     // download the comping guitar samples right away so guitar is ready the moment it is picked
