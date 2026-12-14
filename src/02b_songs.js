@@ -486,7 +486,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const s = ((song.comp || '') + ' ' + (song.style || '')).toLowerCase();
     if (/r&b|rnb|soul|neo|gospel|pop|ballad(?!.*swing)|slow rock/.test(s) && !/swing|jazz/.test(s)) return 'rnb';
     if (/funk|disco|rock|reggae|shuffle(?!.*swing)/.test(s)) return 'funk';
-    if (/bossa|latin|samba|lo-?fi|hip|afro|cuban|salsa|bolero|calypso/.test(s)) return 'lofi';
+    if (/bossa|samba|brazil/.test(s)) return 'bossa';
+    if (/latin|lo-?fi|hip|afro|cuban|salsa|bolero|calypso/.test(s)) return 'lofi';
     return 'jazz';
   }
   function defaultBpm(song) {

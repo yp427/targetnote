@@ -17,6 +17,9 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // no blank bars: a section mark before the bar line belongs to the bar it opens (regression: blank bar at each section)
   const blank = await ev(() => CT.songs.all().flatMap(s => CT.songs.parseChart(s.music).filter(b => !b.filler && !b.cells.some(c => c && (c.c || c.x || c.r || c.n || c.p))).map(() => s.title)));
   ok(!blank.length, 'blank bars in ' + blank.join(', '));
+  // every bossa nova chart plays on Midnight Bossa by default, and nothing else does
+  const bossa = await ev(() => CT.songs.all().filter(s => CT.songUI.songView(s).style === 'bossa').map(s => s.title).sort().join('|'));
+  ok(bossa === 'Blue Bossa|Girl From Ipanema, The', 'bossa style ' + bossa);
   for (const [t, f] of [['All The Things You Are', '03-attya'], ['Girl From Ipanema, The', '04-ipanema'], ['Night And Day', '05-night-and-day']]) {
     const id = await ev(t => CT.songs.all().find(s => s.title === t).id, t);
     await page.goto('http://localhost:8765/index.html'); await page.waitForTimeout(400);
