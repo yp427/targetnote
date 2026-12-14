@@ -75,7 +75,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // Display parts: root letter, accidental, quality (superscript) and bass. ^ is shown as Δ, - as −, h as ø, o as °.
   const ACC = { b: '♭', '#': '♯' };
   function prettyQual(q) {
-    return q.replace(/\^/g, 'Δ').replace(/-/g, '−').replace(/h/g, 'ø').replace(/o/g, '°').replace(/b(?=\d)/g, '♭').replace(/#/g, '♯').replace(/^Δ$/, 'Δ');
+    return q.replace(/\^/g, 'Δ').replace(/-/g, 'm').replace(/h/g, 'ø').replace(/o/g, '°').replace(/b(?=\d)/g, '♭').replace(/#/g, '♯').replace(/^Δ$/, 'Δ');
   }
   function chordParts(c) {
     if (!c) return null;
