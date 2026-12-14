@@ -92,7 +92,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const od = s.tasks, w = d => CT.degWordPlural(d, q);
       const line = od.length === 1 ? 'Tap all the ' + w(od[0]) : 'All the ' + od.map(w).join(', then ');
       pages.push({ pic: `<div class="coachseq">${seqGlyph(od, q, 46)}</div><div class="coachboard">${coachBoard(od.slice(0, -1), od[od.length - 1])}</div>`, line, sub: 'The highlighted fret number is the lowest root.' });
-      pages.push({ pic: `<div class="coachchips">${pill('target', pass + ' to pass', 'big')}${pill('clock', timeLabel(st.screenTime), 'big')}${pill('eye', 'Show = miss', 'big')}</div>`, line: 'Pass to unlock the next level' });
+      pages.push({ pic: `<div class="coachchips">${pill('target', pass + ' to pass', 'big')}${pill(timeIcon(st.screenTime), timeLabel(st.screenTime), 'big')}${pill('eye', 'Show = miss', 'big')}</div>`, line: 'Pass to unlock the next level' });
       return pages;
     }
     const need = st.sessionsNeeded || 2, secs = ((st.speedMs + 500) / 1000).toFixed(1) + ' s';
@@ -135,7 +135,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   const legend = () => `<div class="glegend"><span>${glyph('R', 'major', 16)}Root</span><span>${glyph('3', 'major', 16)}3rd</span><span>${glyph('5', 'major', 16)}5th</span></div>`;
 
   // full-credit time for a screen prompt with n notes, as a short label: n+1 s, n s, n−1 s
-  function timeLabel(off) { off = off == null ? 1 : +off; return 'n' + (off > 0 ? '+' + off : off < 0 ? '−' + (-off) : '') + ' s'; }
-  CT.kit = { timeLabel, I, glyph, seqGlyph, ring, stepper, pill, stepFace, coachHTML, coachPages, howStrip, legend, RUNG_SHORT };
+  function timeLabel(off) { if (off === 'off' || off == null) return 'Untimed'; off = +off; return 'n' + (off > 0 ? '+' + off : off < 0 ? '−' + (-off) : '') + ' s'; }
+  const timeIcon = off => (off === 'off' || off == null) ? 'noclock' : 'clock';
+  CT.kit = { timeLabel, timeIcon, I, glyph, seqGlyph, ring, stepper, pill, stepFace, coachHTML, coachPages, howStrip, legend, RUNG_SHORT };
   if (typeof module !== 'undefined') module.exports = CT;
 })();
