@@ -47,13 +47,15 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const segs = info.segs, whole = beats === 4 && segs.length === 1;
     const first = segs.find(s => s.chord) || null;
     const o = this.opts = this.readOpts();
+    this.markPhrase(info.t0, beats * spb);
     if (this.style.id === 'jazz') this.jazzSetup(Object.assign({}, info, { chord: first ? first.chord : null }));
+    if (this.style.id === 'funk') this.funkSetup();
     this.compCell = null;
     const nextOf = k => { for (let j = k + 1; j < segs.length; j++) if (segs[j].chord) return segs[j].chord; return info.next || (segs[k] && segs[k].chord); };
     segs.forEach((s, k) => {
       if (!s.chord) return;
       const t0 = T(s.b), end = T(s.b + s.d);
-      const si = Object.assign({}, info, { t0, chord: s.chord, next: nextOf(k), barIn: 0, chordBarsLeft: Math.max(0.5, s.d / 4) });
+      const si = Object.assign({}, info, { t0, chord: s.chord, next: nextOf(k), barIn: 0, sliceIdx: k, chordBarsLeft: Math.max(0.5, s.d / 4) });
       this.gateWin = whole ? null : [t0 - 0.3 * spb, end - 0.01, spb * 0.15];
       try {
         const cell = o.comp !== 'none' ? this.compPart(si) : null;
@@ -69,6 +71,58 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (this.style.id === 'lofi' && this.cfg.vinyl) for (let i = 0; i < 4; i++) if (Math.random() < 0.5) this.tick(T(Math.random() * beats), 0.05 + Math.random() * 0.11);
     this.feelBar++; this.barNo++;
   };
+  // The tonic of a song in its played key: 6/9 for major keys, m6 for minor. Without a key, the first chord's root.
+  function tonicChord(song, transpose, firstChord) {
+    const S = CT.songs, ki = song.key ? S.keyInfo(song.key) : null;
+    let pc, minor;
+    if (ki) { pc = mod(ki.pc + (transpose || 0), 12); minor = ki.minor; }
+    else if (firstChord && firstChord.root != null) { pc = firstChord.root; minor = firstChord.third === 3; }
+    else return null;
+    return S.parseChord(S.spellPC(pc, S.flatsFor(pc, minor)) + (minor ? '-6' : '69'));
+  }
+  // Last chord of the song: one rolled chord, a long bass note and a dark cymbal that swells into the
+  // downbeat and then washes out over `ring` seconds. Every sound decays on its own (no looped samples).
+  // info: { t0, spb, chord (band chord), ring }
+  P.songEnd = function (info) {
+    const c = this.ctx, t = info.t0, spb = info.spb, ring = info.ring, ch = info.chord;
+    if (!this.master || !ch) return;
+    const o = this.opts || this.readOpts(), id = this.style.id, soft = !!this.brushes || id === 'bossa';
+    if (o.drums) {
+      // mallet-style swell over the last beat or two, bandpass rising so it opens into the hit
+      const s0 = Math.max(t - Math.min(2 * spb, 1.3), c.currentTime + 0.02), sw = t - s0;
+      if (sw > 0.3) {
+        const n = this.noiseSrc(s0, sw + 0.05), bp = c.createBiquadFilter(), g = c.createGain();
+        bp.type = 'bandpass'; bp.Q.value = 0.7; bp.frequency.setValueAtTime(1400, s0); bp.frequency.exponentialRampToValueAtTime(3200, t);
+        g.gain.setValueAtTime(0.0001, s0); g.gain.exponentialRampToValueAtTime(soft ? 0.016 : 0.022, t - 0.01); g.gain.linearRampToValueAtTime(0.0001, t + 0.03);
+        n.connect(bp); bp.connect(g); g.connect(this.drums);
+      }
+      if (id === 'jazz' || id === 'bossa') this.jazzKick(t, 0.55); else this.kick(t, 0.7);
+      this.ride(t, 0.85, soft);
+      // the cymbal left ringing: dark filtered noise with a slow exponential tail
+      const len = ring + 0.2, n = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
+      hp.type = 'highpass'; hp.frequency.value = 1100; lp.type = 'lowpass'; lp.Q.value = 0.4;
+      lp.frequency.setValueAtTime(soft ? 4200 : 5600, t); lp.frequency.exponentialRampToValueAtTime(2400, t + ring);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(soft ? 0.02 : 0.028, t + 0.02);
+      g.gain.setTargetAtTime(0.0001, t + 0.05, ring * 0.32);
+      if (!this.longNoise || this.longNoise.duration < len || this.longNoise.sampleRate !== c.sampleRate) {
+        const b = c.createBuffer(1, Math.ceil(c.sampleRate * Math.max(8, len)), c.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        this.longNoise = b;
+      }
+      n.buffer = this.longNoise; n.start(t, 0, len);
+      n.connect(hp); hp.connect(lp); lp.connect(g); g.connect(this.drums);
+      if (this.roomIn) { const s = c.createGain(); s.gain.value = 1.5; g.connect(s); s.connect(this.roomIn); }
+    }
+    if (o.bass) {
+      const b = asBass(ch);
+      this.roundBass(t, 28 + mod(b.root - 4, 12), ring, 0.8, ring * 0.9, 0.6);
+    }
+    if (o.comp !== 'none') {
+      this.compCell = null;
+      this.chordHit(t + 0.01, ch, ring, 0.55, { roll: 0.035, att: 0.02 });
+    }
+  };
   CT.bandChord = bandChord;
+  CT.tonicChord = tonicChord;
   if (typeof module !== 'undefined') module.exports = CT;
 })();

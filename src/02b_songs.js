@@ -107,16 +107,18 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function parseChart(str) {
     const bars = []; let cur = newBar(), small = false, ys = 0, i = 0;
     const push = endCh => {
+      // a note written after the final bar line belongs under the last bar
+      if (!endCh && !cur.cells.length && cur.text && bars.length && !cur.section && !cur.ts && !cur.segno && !cur.coda && !cur.ending) { const p = bars[bars.length - 1]; p.text = p.text ? p.text + ' ' + cur.text : cur.text; cur = newBar(); return; }
       if (hasContent(cur)) {
         cur.end = endCh || '|';
-        if (!endCh && cur.cells.every(c => c == null) && !cur.ts && !cur.section && !cur.text && !cur.segno && !cur.coda && !cur.ending) cur.filler = true;
+        if ((!endCh || (bars.length && /[}\]Z]/.test(bars[bars.length - 1].end))) && cur.cells.every(c => c == null) && !cur.ts && !cur.section && !cur.text && !cur.segno && !cur.coda && !cur.ending) cur.filler = true;
         bars.push(cur);
       } else if (endCh && endCh !== '|' && bars.length && !bars[bars.length - 1].filler) bars[bars.length - 1].end = endCh;
       cur = newBar(); if (ys) { cur.ys = ys; ys = 0; }
     };
     while (i < str.length) {
       const ch = str[i];
-      if (ch === '{' || ch === '[') { push(null); cur.start = ch; if (ys) { cur.ys = ys; ys = 0; } i++; continue; }
+      if (ch === '{' || ch === '[') { if (cur.cells.length || cur.text) push(null); cur.start = ch; /* section, time and segno marks written before the bar line belong to the bar it opens */ if (ys) { cur.ys = ys; ys = 0; } i++; continue; }
       if (ch === '|' || ch === ']' || ch === '}' || ch === 'Z') { push(ch); i++; continue; }
       if (ch === 'T' && /^\d\d/.test(str.slice(i + 1, i + 3))) { cur.ts = str.slice(i + 1, i + 3); i += 3; continue; }
       if (ch === '*' && i + 1 < str.length) { const s = str[i + 1]; if (s !== ' ') cur.section = s; i += 2; continue; }
