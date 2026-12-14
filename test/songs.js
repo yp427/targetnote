@@ -7,7 +7,7 @@ const html = fs.readFileSync(__dirname + '/fixtures/abc.html', 'utf8');
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const page = await ctx.newPage(); const errs = [];
   page.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join('|'))); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => { localStorage.clear(); sessionStorage.setItem('tn.splash', '1'); }); await page.reload(); await page.waitForTimeout(400);
+  await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ct1.stock', '1'); sessionStorage.setItem('tn.splash', '1'); }); await page.reload(); await page.waitForTimeout(400);
   const shot = async (n, full) => page.screenshot({ path: '/tmp/sg-' + n + '.png', fullPage: !!full });
   await shot('landing');
   await page.click('[data-act=sg-lib]'); await page.waitForTimeout(150); await shot('lib-empty');
