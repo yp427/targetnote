@@ -33,6 +33,7 @@ Design rules and history: HANDOFF.md (read only when the task touches pathway or
 | 08b_ui_kit.js | icons, glyphs, rings, steppers, coach cards | ui_smoke |
 | 08c_style_ui.js | band options pop-up | style_opts |
 | 09_app.js | app state `A`, all screens, click routing, calibration, splash, init | ui_smoke, lifecycle, nav_bpm, splash, staff |
+| 09h_song_pick.js | Open mode song search picker (title/composer, playlist chips, recent, capped rows) | song_pick |
 | style.css | all CSS; colours only through theme variables | |
 | template.html | page shell; build.py fills BRAND, SPLASH, CSS, JS | |
 
