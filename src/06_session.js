@@ -194,7 +194,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (ss.block && ss.block.left > 0 && ss.block.pl) { ss.block.left--; return ss.block.pl; }
       const qs = this.cfg.quality === 'mix' ? ['major', 'minor'] : [this.cfg.quality];
       let pool = [];
-      const unitIds = seg.unitId === 'ALL' ? CT.UNITS.map(u => u.id) : [seg.unitId];
+      let unitIds = seg.unitId === 'ALL' ? CT.UNITS.map(u => u.id) : [seg.unitId];
+      // sweeps: single CAGED shapes only, never a blended pair
+      if (kind === 'sweep') { unitIds = unitIds.filter(CT.singleShape); if (!unitIds.length) unitIds = [CT.unitById(seg.unitId).shapes[0]]; }
       qs.forEach(q => unitIds.forEach(uid => { pool = pool.concat(CT.pool(uid, q, { limit: CT.limitFor(st), open: !!this.cfg.open })); }));
       if (!pool.length) return null;
       let pl;
@@ -239,7 +241,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       let pl, deg, desc = null;
       if (ss.replay) {
         desc = ss.prompts.shift();
-        pl = CT.placement(desc.u === 'ALL' ? 'C' : desc.u, desc.k, desc.q, { limit: CT.limitFor(this.settings), open: !!this.cfg.open }) || this.pickPlacement(seg, spec.kind);
+        const blendSweep = spec.kind === 'sweep' && desc.u !== 'ALL' && !CT.singleShape(desc.u);
+        pl = (!blendSweep && CT.placement(desc.u === 'ALL' ? 'C' : desc.u, desc.k, desc.q, { limit: CT.limitFor(this.settings), open: !!this.cfg.open })) || this.pickPlacement(seg, spec.kind);
         deg = desc.g;
       } else {
         pl = this.pickPlacement(seg, spec.kind);
@@ -272,7 +275,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (spec.mode === 'screen' && SCREEN_KINDS[spec.kind]) {
         p.timed = true; p.nNotes = p.targets.length; p.pend = [];
         p.allowMs = CT.screenAllowMs(p.nNotes, this.settings.screenTime);
-        p.tLimit = this.after(p.allowMs + CT.SCREEN_GRACE_MS + 20, () => this.screenTimeout());
+        if (p.allowMs) p.tLimit = this.after(p.allowMs + CT.SCREEN_GRACE_MS + 20, () => this.screenTimeout());
       }
       ss.used.push(p.desc);
       this.setView();
@@ -449,7 +452,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       p.pend.forEach(r => { r.pts = round2(Math.max(0, r.n - (r.e || 0)) * f); r.al = p.allowMs; r.tc = f; pts += r.pts; this.rec(r); });
       p.pend = [];
       pts = round2(pts);
-      return { f, pts, n: p.nNotes, tier: f === 1 ? 'full' : f > 0 ? 'half' : 'zero', text: (Math.round(pts * 10) / 10) + '/' + p.nNotes };
+      // untimed: full = every note clean, half icon = some points, zero = none
+      const tier = p.allowMs == null ? (pts >= p.nNotes ? 'full' : pts > 0 ? 'half' : 'zero') : f === 1 ? 'full' : f > 0 ? 'half' : 'zero';
+      return { f, pts, n: p.nNotes, tier, text: (Math.round(pts * 10) / 10) + '/' + p.nNotes };
     }
     // Past the allowance plus the grace second the prompt is worth nothing: log every degree group with 0 and move on.
     screenTimeout() {

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0a0c0f" id="themecolor">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" id="statusbar">
+<meta name="apple-mobile-web-app-status-bar-style" content="default" id="statusbar">
 <meta name="apple-mobile-web-app-title" content="targetnote">
 <meta name="claude:search" content="targetnote is a guitar practice app for learning the root, third and fifth of each CAGED chord shape. You pick a Screen or Guitar pathway; it quizzes you on a fretboard diagram, listens through the microphone, and has you land chord tones over a synthesized jazz, lo-fi, R&B or funk backing track. It logs every attempt and summarizes progress by day, week and month. Dark or warm light theme, minimal, phone-first layout.">
 <script>
@@ -15,7 +15,7 @@
 (function(){var t='dark';try{t=(JSON.parse(localStorage.getItem('ct1.settings')||'{}')||{}).theme||'dark'}catch(e){}
 if(t==='auto')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
 var L=t==='light',h=document.documentElement;h.setAttribute('data-theme',L?'light':'dark');
-h.dataset.tc=L?'#f5f1e8':'#0a0c0f';h.dataset.sb=L?'default':'black-translucent';
+h.dataset.tc=L?'#f5f1e8':'#0a0c0f';h.dataset.sb='default';
 /* Splash: once per app launch. sessionStorage lives as long as the tab or home-screen app process, so a reload,
    a bfcache restore or a resume from the background skips it; closing and reopening the app starts a new session. */
 var show=true;try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(n&&n.type==='back_forward')show=false}catch(e){}
@@ -23,7 +23,7 @@ if(document.visibilityState==='hidden')show=false;
 try{if(sessionStorage.getItem('tn.splash'))show=false;sessionStorage.setItem('tn.splash','1')}catch(e){}
 if(show)h.classList.add('splash');
 document.getElementById('themecolor').setAttribute('content',show?'#000000':h.dataset.tc);
-document.getElementById('statusbar').setAttribute('content',show?'black-translucent':h.dataset.sb);})();
+document.getElementById('statusbar').setAttribute('content',h.dataset.sb);})();
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -89,7 +89,7 @@ else if(t<0&&!window.tnSplash.drawn){for(i=0;i<N;i++)o[i*4+3]=A0[i];cx.putImageD
 requestAnimationFrame(frame);}
 frame();}catch(e){}})();
 </script>
-<div id="app"><header id="brand"><button id="brandbtn" data-act="home" aria-label="targetnote home"><!--BRAND--></button></header><main id="view"></main><nav id="tabs"></nav><div id="sessroot" hidden></div><div id="sheetroot"></div></div>
+<div id="topedge" aria-hidden="true"></div><div id="app"><header id="brand"><button id="brandbtn" data-act="home" aria-label="targetnote home"><!--BRAND--></button></header><main id="view"></main><nav id="tabs"></nav><div id="sessroot" hidden></div><div id="sheetroot"></div></div>
 <script>
 /*JS*/
 </script>
