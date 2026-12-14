@@ -326,7 +326,7 @@ h2 .ic{display:inline-block;vertical-align:-2px;margin-right:2px}
 .so svg,.so-sum svg,.gearbtn svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .so svg .f,.so-sum svg .f{fill:currentColor}
 .so .iconbtn svg{width:22px;height:22px}.so .iconbtn.on{background:var(--accd);color:var(--acc);border-color:var(--accb)}
-.so-styles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.so-styles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
 .so-st{position:relative;padding:10px 4px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--dim);font-size:13px;font-weight:700}
 .so-st.on{background:var(--accd);color:var(--acc);border-color:var(--accb)}
 .so-st i{position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--R)}
