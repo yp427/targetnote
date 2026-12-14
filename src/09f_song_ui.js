@@ -17,6 +17,9 @@
     search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
     file: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9s1.2-6.4 3.8-9z"/>',
+    paste: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 4h6v2H9z"/><path d="M9 11h6M9 15h4"/>',
+    ext: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v6H4V6h6"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".8" fill="currentColor"/>',
     more: '<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h7"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>',
@@ -156,9 +159,10 @@
     const sh = G.sheet, song = cur(); if (!sh) return '';
     const v = song ? songView(song) : null;
     let h = '';
+    if (sh.type === 'browse') return browseSheetHTML(sh);
     if (sh.type === 'import') {
       h = `<h3>Import songs</h3><div class="small">Open a chart file (.html) exported from a chart app, or paste its link (irealb:// or irealbook://). Playlists with many songs come in together.</div>
-        <div class="row" style="margin-top:12px"><label class="btn primary grow sgfile">${Ic('file', 18)}Choose file<input type="file" id="sgfile" accept=".html,.htm,.txt,text/html,text/plain" hidden></label></div>
+        <div class="row" style="margin-top:12px"><label class="btn primary grow sgfile">${Ic('file', 18)}Choose file<input type="file" id="sgfile" accept=".html,.htm,.txt,text/html,text/plain" hidden></label><button class="btn grow" data-act="sg-browse">${Ic('globe', 18)}Browse</button></div>
         <textarea id="sgpaste" class="sgta" placeholder="Paste a link or the file's text"></textarea><div class="row" style="margin-top:10px"><button class="btn grow" data-act="sg-doimport">Import pasted</button><button class="btn ghost" data-act="sg-sheetx">Close</button></div>${sh.msg ? `<div class="small sgmsg">${esc(sh.msg)}</div>` : ''}`;
     } else if (sh.type === 'tempo') {
       h = `<h3>Tempo</h3><div class="so-tempo" style="justify-content:center"><button class="iconbtn" data-act="sg-bpm" data-v="-5">−5</button><button class="iconbtn" data-act="sg-bpm" data-v="-1">−</button><input class="so-bpm" id="sgbpm" type="number" inputmode="numeric" min="30" max="320" value="${v.tempo}"><span class="small">bpm</span><button class="iconbtn" data-act="sg-bpm" data-v="1">+</button><button class="iconbtn" data-act="sg-bpm" data-v="5">+5</button></div><input type="range" id="sgbpmr" min="30" max="320" value="${v.tempo}" style="width:100%;margin-top:12px">${song.bpm && song.bpm !== v.tempo ? `<button class="btn sm ghost" data-act="sg-bpmreset">Chart tempo ${song.bpm}</button>` : ''}<div class="row" style="margin-top:10px"><button class="btn primary grow" data-act="sg-sheetx">Done</button></div>`;
@@ -439,12 +443,47 @@
   function open(view, id) { G.view = view; if (id != null) G.id = id; G.keepScroll = false; draw(); }
   function close() { stopRun(); G.view = null; G.sheet = null; G.edit = false; draw(); if (A.render) A.render(); }
 
+  // ------------------------------------------------------------------ browse the forums
+  // In a native wrapper the forums open in its own web view (09g_browse.js). In a browser the forums can't be
+  // framed or watched, so this sheet stands in for the web view: open the forums, copy a chart link, paste it.
+  function browseSheetHTML(sh) {
+    const st = sh.status || 'Web app: the forums open in a browser view';
+    let h = `<div class="sgbrowse-bar"><div class="grow"><b>iReal Pro forums</b><div class="small sgbrowse-st">${esc(st)}</div></div><button class="btn sm" data-act="sg-browsex">Close</button></div>`;
+    h += `<div class="small sgbrowse-note">The forums can't be shown inside targetnote when it runs as a web app, and it can't see what you tap there. Copy the chart's link instead and bring it back here.</div>`;
+    h += `<ol class="sgsteps"><li><a class="btn primary grow" href="${esc(CT.browse.FORUM)}" target="_blank" rel="noopener" data-act="sg-browseopen">${Ic('ext', 18)}Open the forums</a></li>`;
+    h += `<li>Find a song or playlist. Press and hold its link and choose <b>Copy Link</b>. A plain tap tries to open the iReal Pro app.</li>`;
+    h += `<li><button class="btn primary grow" data-act="sg-browsepaste">${Ic('paste', 18)}Paste copied link</button></li></ol>`;
+    if (sh.box) h += `<textarea id="sgbpaste" class="sgta" placeholder="Paste the irealb:// link here"></textarea><div class="row" style="margin-top:10px"><button class="btn grow" data-act="sg-browsedo">Import</button></div>`;
+    if (sh.msg) h += `<div class="small sgmsg">${esc(sh.msg)}</div>`;
+    return `<div class="sheet-bg" data-act="sg-sheetbg"><div class="sheet sgsheet sgbrowse">${h}</div></div>`;
+  }
+  function browse() {
+    // a native web view takes over; the link comes back through importLink
+    if (CT.browse && CT.browse.open(uri => importLink(uri))) { G.sheet = null; draw(); return; }
+    G.sheet = { type: 'browse' }; draw();
+  }
+  async function browsePaste() {
+    const sh = G.sheet; let t = '';
+    try { t = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : ''; } catch (e) { t = ''; }
+    if (G.sheet !== sh) return;
+    if (!t) { sh.box = true; sh.msg = "targetnote couldn't read the clipboard. Paste the link into the box."; draw(); focusSoon('#sgbpaste'); return; }
+    if (!CT.browse.isChart(t) && !/irealb(?:ook)?:\/\//i.test(t)) { sh.msg = "The clipboard doesn't hold a chart link. Press and hold the song's link on the forum and choose Copy Link."; draw(); return; }
+    doImport(t);
+  }
+  // a chart link handed over by the forum browser, from anywhere in the app
+  function importLink(uri) {
+    if (G.view === 'practice') stopRun();
+    if (!G.view || G.view === 'practice') { G.view = 'lib'; G.id = null; }
+    doImport(uri);
+  }
+
   // ------------------------------------------------------------------ import
   function doImport(text) {
+    const fail = m => { if (!G.sheet || (G.sheet.type !== 'import' && G.sheet.type !== 'browse')) G.sheet = { type: 'import' }; G.sheet.msg = m; draw(); };
     const r = S.importText(text || '');
-    if (!r.songs.length) { G.sheet.msg = 'No chart links found in that text.'; draw(); return; }
+    if (!r.songs.length) { fail('No chart links found in that text.'); return; }
     const pl = curList(), a = S.importGroups(r.groups, pl && pl.id);
-    if (!a.ok) { G.sheet.msg = 'Storage is full. Some songs were not saved.'; draw(); return; }
+    if (!a.ok) { fail('Storage is full. Some songs were not saved.'); return; }
     G.sheet = null;
     const skipped = r.songs.length - a.added, lists = a.made.concat(a.into);
     let t = a.added ? `Added ${plural(a.added, 'song')}${skipped ? ', ' + skipped + ' already here' : ''}` : 'Those songs are already in the library';
@@ -479,6 +518,11 @@
       }
       case 'sg-import': G.sheet = { type: 'import' }; draw(); return true;
       case 'sg-doimport': doImport(($('#sgpaste') || {}).value); return true;
+      case 'sg-browse': browse(); return true;
+      case 'sg-browsex': G.sheet = { type: 'import' }; draw(); return true;
+      case 'sg-browseopen': { const sh = G.sheet; if (sh && sh.type === 'browse') { sh.status = 'Forums open in a browser view. Copy a chart link there.'; sh.msg = ''; sh.away = true; setTimeout(draw, 0); } return false; }
+      case 'sg-browsepaste': browsePaste(); return true;
+      case 'sg-browsedo': doImport(($('#sgbpaste') || {}).value); return true;
       case 'sg-sheetx': G.sheet = null; draw(); return true;
       case 'sg-sheetbg': if (e.target === el) { G.sheet = null; draw(); } return true;
       case 'sg-edit': if (G.run) stopRun(); G.edit = !G.edit; G.sel = G.edit ? (G.sel == null ? 0 : G.sel) : null; draw(); return true;
@@ -643,7 +687,10 @@
     root();
     document.addEventListener('click', e => { const el = e.target.closest('#songroot [data-act]'); if (!el) return; const act = el.dataset.act; if (act.startsWith('sg-') && click(act, el, e)) { e.stopPropagation(); } }, true);
     document.addEventListener('input', onInput); document.addEventListener('change', onChange); document.addEventListener('keydown', onKey);
-    document.addEventListener('visibilitychange', () => { if (document.hidden && G.run && G.run.status === 'running') { G.run.pause(); draw(); } });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && G.run && G.run.status === 'running') { G.run.pause(); draw(); }
+      if (!document.hidden && G.sheet && G.sheet.type === 'browse' && G.sheet.away) { G.sheet.status = 'Back from the forums. Tap Paste copied link.'; draw(); }
+    });
     window.addEventListener('resize', () => { if (G.view && G.view !== 'practice') draw(); else if (G.view === 'practice') { G.staffSig = ''; G.bsig = ''; draw(); } });
   }
   // Open mode: practise over a song from the library with the Open settings
@@ -653,6 +700,6 @@
     const v = songView(song);
     startPractice(song, Object.assign({ path: 'guitar', tempo: v.tempo, style: A.settings.style }, o));
   }
-  CT.songUI = { open, close, draw, click, startFromOpen, state: G, songView };
+  CT.songUI = { open, close, draw, click, startFromOpen, state: G, songView, importLink };
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init(); }
 })();
