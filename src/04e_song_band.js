@@ -48,6 +48,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const first = segs.find(s => s.chord) || null;
     const o = this.opts = this.readOpts();
     if (this.style.id === 'jazz') this.jazzSetup(Object.assign({}, info, { chord: first ? first.chord : null }));
+    if (this.style.id === 'funk') this.funkSetup();
     this.compCell = null;
     const nextOf = k => { for (let j = k + 1; j < segs.length; j++) if (segs[j].chord) return segs[j].chord; return info.next || (segs[k] && segs[k].chord); };
     segs.forEach((s, k) => {

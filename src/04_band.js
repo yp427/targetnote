@@ -295,6 +295,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       this.gtrIn = c.createGain(); let gn = this.gtrIn; gchain.forEach(n => { gn.connect(n); gn = n; }); gn.connect(keysLevel);
       const gs = c.createGain(); gs.gain.value = 0.55; gn.connect(gs); gs.connect(conv);
       const dr = c.createGain(); dr.gain.value = 0.12; this.drums.connect(dr); dr.connect(conv);
+      // direct hall send for the brushes, scaled with the drum level like roomIn
+      this.hallIn = c.createGain(); this.hallIn.connect(conv);
       // bossa arpeggios: their own quiet buses into the keys and guitar chains, with a heavier reverb
       // send, so the broken chords float behind the band instead of competing with the player
       this.arpKeys = c.createGain(); this.arpKeys.gain.value = 0.8; this.arpKeys.connect(this.keysIn);
@@ -322,7 +324,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       // jazz feel state lives for the whole tune: sticks or brushes, walking or two-feel, timing drift
       this.barNo = 0; this.brushes = null; this.walkFeel = null; this.sprinkled = false; this.bassPrev = null; this.bassPlanned = null;
       this.drifts = {}; this.lastCell = -1; this.pendingCrash = false;
-      this.feelBar = 0; this.drumBar = 0; this.funkKicks = null; this.motif = null; this.motifLeft = 0; this.prevShell = null; this.gVoices = []; this.gPlay = 0; this.gRest = 0; this.compCell = null; this.bLast = []; this.bBassAlt = false; this.opts = this.readOpts(); this.keysGain = cfg.keysGain == null ? 1 : cfg.keysGain;
+      this.feelBar = 0; this.drumBar = 0; this.fk = null; this.motif = null; this.motifLeft = 0; this.prevShell = null; this.gVoices = []; this.gPlay = 0; this.gRest = 0; this.compCell = null; this.bLast = []; this.bBassAlt = false; this.opts = this.readOpts(); this.keysGain = cfg.keysGain == null ? 1 : cfg.keysGain;
       // the guitar samples download when the app starts; if they have not arrived yet the keys cover
       if (this.opts.comp === 'guitar' && CT.loadGuitar) CT.loadGuitar(c).catch(() => { });
       this.master = master; this.applyMix(true);
@@ -346,7 +348,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (!this.master) return;
       const o = this.opts || this.readOpts(), L = this.cfg.levels, kg = this.keysGain == null ? 1 : this.keysGain, m = k => (o[k] == null ? 1 : o[k]);
       const set = (n, v) => { if (!n) return; if (now) n.gain.value = v; else n.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); };
-      set(this.drums, L.drums * m('vDrums')); set(this.roomIn, L.drums * m('vDrums'));
+      set(this.drums, L.drums * m('vDrums')); set(this.roomIn, L.drums * m('vDrums')); set(this.hallIn, L.drums * m('vDrums'));
       set(this.bass, L.bass * m('vBass')); set(this.keysLevel, L.keys * kg * m('vComp'));
     }
     // ---- instruments
@@ -399,7 +401,14 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const c = this.ctx, R = this.rideBufs(), set = soft ? R.med : R.stick;
       const s = c.createBufferSource(); s.buffer = set[Math.floor(Math.random() * set.length)];
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = soft ? 3800 + 4200 * v : 7000 + 9000 * v; lp.Q.value = 0.4;
-      const g = c.createGain(); g.gain.value = v * (soft ? 0.044 : 0.04);
+      const g = c.createGain();
+      if (soft) {
+        // brushes: 6 dB under the old level, a slower 6 ms attack, and the wash cut short so the
+        // stroke stays dry and close; a bigger share goes to the hall reverb, which carries the tail
+        const pk = v * 0.022; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.006);
+        g.gain.setTargetAtTime(0, t + 0.07, 0.11);
+        if (this.hallIn) { const hs = c.createGain(); hs.gain.value = 0.3; g.connect(hs); hs.connect(this.hallIn); }
+      } else g.gain.value = v * 0.04;
       s.connect(lp); lp.connect(g); g.connect(this.drums); s.start(t);
     }
     crash(t, v) {
@@ -471,16 +480,18 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const br = this.cfg.brightness, idx = f * (0.6 + 1.1 * vel) * (0.4 + br);
       mg.gain.setValueAtTime(idx, t); mg.gain.exponentialRampToValueAtTime(Math.max(1, f * 0.12), t + 0.55);
       mo.connect(mg); mg.connect(car.frequency);
-      const a = att || 0.009, end = t + Math.max(dur, 0.12);
+      // the damper lands at end: short notes are cut off quickly (staccato), held chords fade more gently
+      const a = att || 0.009, end = t + Math.max(dur, 0.06), rel = dur < 0.3 ? 0.022 : (dur < 0.8 ? 0.05 : 0.1);
       vg.gain.setValueAtTime(0.0001, t); vg.gain.linearRampToValueAtTime(vel * 0.2, t + a);
-      vg.gain.exponentialRampToValueAtTime(vel * 0.11, t + a + 0.9);
-      vg.gain.setValueAtTime(vel * 0.11 * Math.exp(-Math.max(0, end - t - a) * 0.8), end); vg.gain.setTargetAtTime(0.0001, end, 0.14);
+      vg.gain.setTargetAtTime(vel * 0.11, t + a, 0.3);
+      if (end > t + a + 0.9) vg.gain.setTargetAtTime(vel * 0.03, t + a + 0.9, 1.3);
+      vg.gain.setTargetAtTime(0.0001, end, rel);
       car.connect(vg); vg.connect(dest || this.keysIn);
       if (this.wobG) { this.wobG.connect(car.detune); this.wobG.connect(mo.detune); }
       // tine bark
       const ti = c.createOscillator(), tg = c.createGain(); ti.type = 'sine'; ti.frequency.value = Math.min(f * 7, 9000);
       tg.gain.setValueAtTime(vel * 0.02, t); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); ti.connect(tg); tg.connect(dest || this.keysIn);
-      car.start(t); mo.start(t); ti.start(t); const stop = end + 0.9; car.stop(stop); mo.stop(stop); ti.stop(t + 0.12);
+      car.start(t); mo.start(t); ti.start(t); const stop = end + rel * 9; car.stop(stop); mo.stop(stop); ti.stop(t + 0.12);
     }
     chordHit(t, chord, dur, vel, o) {
       o = o || {};
@@ -529,7 +540,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const S = CT.gtrSamples(); if (!S) return;
       const c = this.ctx, sl = CT.gtrSlot(midi, vel / 0.42), src = c.createBufferSource(), g = c.createGain(), end = t + Math.max(0.1, dur);
       src.buffer = S.buf; src.playbackRate.value = sl.rate;
-      const pk = vel * 1.75, a = 0.016 + Math.random() * 0.008;
+      const pk = vel * 1.75, a = att != null ? att : 0.016 + Math.random() * 0.008;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + a);
       g.gain.setTargetAtTime(pk * 0.3, t + a, 0.22);
       g.gain.setTargetAtTime(0.0001, end, dur < 0.4 ? 0.025 : 0.05);
@@ -569,6 +580,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (info.countIn) { this.barNo = 0; this.feelBar = 0; this.drumBar = 0; for (let b = 0; b < 4; b++) this.click(T(b), b === 0); return; }
       const o = this.opts = this.readOpts(); this.applyMix();
       if (st.id === 'jazz') this.jazzSetup(info);
+      if (st.id === 'funk') this.funkSetup();
       this.compCell = o.comp !== 'none' ? this.compPart(info) : null;
       if (o.drums) this.inFeel(info, o.feel, d => this.drumPart(d, o));
       if (o.bass) this.bassPart(info, o.feel);
@@ -618,19 +630,23 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (chance(0.25)) this.rim(T(3.5), 0.4);
     }
     funkDrums(d, cy) {
-      const spb = d.spb, T = b => d.t0 + b * spb, sw = d.swing, human = () => (Math.random() - 0.5) * 0.012;
+      // tight: the kick, ghost notes and open hat hold for a 4-bar phrase (funkSetup), timing spread ±2 ms
+      const spb = d.spb, T = b => d.t0 + b * spb, sw = d.swing, human = () => (Math.random() - 0.5) * 0.004, F = this.fk || this.funkSetup();
       const s16 = n => T(n / 4 + ((n % 2) ? sw * 0.04 : 0));
-      const kicks = this.funkKicks = pick([[0, 7, 10], [0, 3, 10], [0, 6, 10, 13], [0, 3, 7, 10]]);
-      if (cy === 'hat') for (let n = 0; n < 16; n++) { const accent = n % 4 === 0 ? 0.55 : (n % 2 === 0 ? 0.4 : 0.22); if (chance(0.93)) this.hat(s16(n) + human(), accent, n === 14 && chance(0.35)); }
+      if (cy === 'hat') for (let n = 0; n < 16; n++) { const accent = n % 4 === 0 ? 0.55 : (n % 2 === 0 ? 0.4 : 0.22); this.hat(s16(n) + human(), accent * (0.95 + Math.random() * 0.1), F.last && n === F.openHat); }
       else if (cy === 'ride') for (let n = 0; n < 16; n += 2) this.ride(s16(n) + human(), n % 4 === 0 ? 0.5 : 0.36);
-      kicks.forEach(n => this.kick(s16(n), 0.85));
+      F.kicks.forEach(n => this.kick(s16(n), 0.85));
       this.snare(s16(4), 0.85); this.snare(s16(12), 0.9);
-      [6, 9, 14, 15].forEach(n => { if (chance(0.3)) this.snare(s16(n), 0.22, true); });
+      F.ghosts.forEach(n => this.snare(s16(n), 0.2, true));
     }
 
     // ---- comping, at the written bar length in every feel so the chords change in the right place
     compPart(info) {
       const id = this.style.id, spb = info.spb, off = swingFrac(info.swing, spb);
+      const keys = !(this.opts && this.opts.comp === 'guitar');
+      // keys in jazz, lo-fi and R&B: one gesture per bar mixing short stabs with held chords (04f_comp_feel.js)
+      if (keys && (id === 'jazz' || id === 'lofi' || id === 'rnb')) return this.keysGesture(info, off);
+      if (id === 'funk') return this.funkComp(info);
       if (id === 'jazz') {
         const O = 0.5 + (off - 0.5) * 0.85;   // comping swings a little lighter than the ride, and sits a touch behind
         return this.comp(info, [
@@ -660,8 +676,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         [{ b: 0, d: 2.2, att: 0.05 }, { b: 2.5, d: 1.5 }],
         [{ b: 0, d: 3.9, att: 0.09 }, { b: 3.5, d: 0.5, next: true }]
       ], 0.01, 0.33, { roll: 0.03 });
-      const pats = [[0, 3, 6, 10], [3, 6, 11, 14], [0, 2, 7, 10, 12], [2, 5, 9, 13], [0, 7, 10]];
-      return this.comp(info, pats.map(p => p.map(n => ({ b: n / 4, d: 0.2 }))), 0, 0.4, { roll: 0.008 });
+      return this.comp(info, [], 0, 0.36, {});
     }
 
     // ---- bass. Jazz: walking or two-feel in four, two-feel in half time, walking eighths in double time.
@@ -693,9 +708,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         this.bassNote(T(0), rootM, spb * 2.9, 0.95, 'rnb'); if (chance(0.45)) this.bassNote(T(3), rootM + (chance(0.5) ? 12 : ch.fifth), spb * 0.9, 0.7, 'rnb');
       } else {
         const s16 = n => T(n / 4 + ((n % 2) ? d.swing * 0.04 : 0));
-        const kicks = (this.opts.drums && this.opts.feel === 'four' && this.funkKicks) || pick([[0, 7, 10], [0, 3, 10], [0, 6, 10, 13], [0, 3, 7, 10]]);
-        kicks.forEach((n, i) => this.bassNote(s16(n), (i === kicks.length - 1 && chance(0.4)) ? rootM + 12 : (chance(0.2) ? rootM + ch.fifth : rootM), spb * 0.22, 0.9, 'funk'));
-        if (chance(0.5)) this.bassNote(s16(15), rootM + 10 > 50 ? rootM : rootM + 10, spb * 0.2, 0.6, 'funk');
+        // locked to the kick, with the same note choices for the whole phrase
+        const F = this.fk || this.funkSetup(), iv = { R: 0, '8': 12, '5': ch.fifth };
+        F.kicks.forEach((n, i) => this.bassNote(s16(n), rootM + iv[F.bassNotes[i] || 'R'], spb * 0.2, 0.9, 'funk'));
+        if (F.pickup) this.bassNote(s16(15), rootM + 10 > 50 ? rootM : rootM + 10, spb * 0.16, 0.6, 'funk');
       }
     }
     halfBass(info) {
@@ -904,9 +920,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         [0, 2].forEach(b => { if (chance(0.12)) hit(rideT(b + off), vary(0.33, 0.12)); });
       }
 
-      // hi-hat on 2 and 4 (a firmer chick when it carries the time alone), feathered bass drum on all four
+      // hi-hat on 2 and 4 (a firmer chick when it carries the time alone)
       [1, 3].forEach(b => this.hat(T(b) + this.drift('hh', 0.0018), vary(hat24 ? 0.85 : 0.48, 0.08), false, true));
-      for (let b = 0; b < 4; b++) this.jazzKick(T(b) + this.drift('kick', 0.002), vary(0.085, 0.15) + (b === 0 ? 0.015 : 0));
+      // bass drum: no four on the floor. A barely-there feather on the top of some phrases, and now and
+      // then a single accent on a swung upbeat
+      const kT = b => T(b) + this.drift('kick', 0.002);
+      if (pos === 0 && chance(0.45)) this.jazzKick(kT(0), vary(0.06, 0.15));
+      if (!phraseEnd && chance(0.16)) this.jazzKick(kT(pick([1, 2]) + off), vary(0.24, 0.15));
 
       // snare: quiet chatter on the swung eighths, sometimes answering the comping
       const snareT = b => T(b) + this.drift('sn', 0.0025) + gauss() * 0.002;
