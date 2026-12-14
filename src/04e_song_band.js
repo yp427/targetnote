@@ -71,6 +71,15 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (this.style.id === 'lofi' && this.cfg.vinyl) for (let i = 0; i < 4; i++) if (Math.random() < 0.5) this.tick(T(Math.random() * beats), 0.05 + Math.random() * 0.11);
     this.feelBar++; this.barNo++;
   };
+  // One whole bar of a drill loop (Open and pathway landings, the style demo) played exactly as a lead sheet bar.
+  // info: { t0, spb, chord, next, swing, walking, countIn }. No held "sustain" chord on landing bars: the band
+  // comps, accents the phrase top and lets the drums answer the comping the same way it does under a song.
+  P.loopBar = function (info) {
+    if (info.countIn) return this.songBar({ countIn: true, t0: info.t0, spb: info.spb, beats: 4 });
+    const i = Object.assign({}, info, { beats: 4, segs: [{ b: 0, d: 4, chord: info.chord }], sustain: false });
+    delete i.barIn; delete i.chordBarsLeft; delete i.brush;
+    this.songBar(i);
+  };
   // The tonic of a song in its played key: 6/9 for major keys, m6 for minor. Without a key, the first chord's root.
   function tonicChord(song, transpose, firstChord) {
     const S = CT.songs, ki = song.key ? S.keyInfo(song.key) : null;
