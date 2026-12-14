@@ -207,10 +207,14 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         }
         pl = ss.keyBag.pop();
         // never the same key or the same shape twice in a row (Mixed and Mix quality can hold one key more than
-        // once). Prefer a placement that changes both; fall back to one that changes the key.
-        const fresh = x => (ss.lastKey == null || x.key !== ss.lastKey) && (ss.lastUnit == null || x.unit !== ss.lastUnit);
+        // once), and never three keys in a row a semitone apart, like A, Bb, B (Yash, 2026-12-14).
+        // Prefer a placement that passes both; fall back to one that passes the key rule, then one that changes the key.
+        const semi = (a, b) => a != null && b != null && (mod(a - b, 12) === 1 || mod(b - a, 12) === 1);
+        const keyOK = x => (ss.lastKey == null || x.key !== ss.lastKey) && !(semi(ss.lastKey, ss.prevKey) && semi(x.key, ss.lastKey));
+        const fresh = x => keyOK(x) && (ss.lastUnit == null || x.unit !== ss.lastUnit);
         if (!fresh(pl)) {
           let j = ss.keyBag.findIndex(fresh);
+          if (j < 0 && !keyOK(pl)) j = ss.keyBag.findIndex(keyOK);
           if (j < 0 && pl.key === ss.lastKey) j = ss.keyBag.findIndex(x => x.key !== ss.lastKey);
           // the bag is down to repeats: refill it from the whole pool
           if (j < 0 && pool.some(fresh)) { ss.keyBag.push(pl); const extra = pool.filter(fresh).sort(() => Math.random() - 0.5); ss.keyBag.unshift(...extra); j = 0; }
@@ -221,7 +225,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         const sorted = pool.slice().sort(st.keyOrder === 'fifths' ? (a, b) => (a.q < b.q ? -1 : a.q > b.q ? 1 : 0) || ((a.key * 7) % 12) - ((b.key * 7) % 12) : (a, b) => (a.q < b.q ? -1 : a.q > b.q ? 1 : 0) || a.key - b.key);
         ss.walk = (ss.walk == null ? -1 : ss.walk) + 1; pl = sorted[ss.walk % sorted.length];
       }
-      ss.last = pl.id; ss.lastKey = pl.key; ss.lastUnit = pl.unit;
+      ss.last = pl.id; ss.prevKey = ss.lastKey; ss.lastKey = pl.key; ss.lastUnit = pl.unit;
       ss.block = { left: (BLOCK[kind] || 3) - 1, pl };
       return pl;
     }
