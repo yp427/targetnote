@@ -25,7 +25,7 @@
   function applyTheme() {
     const t = A.settings.theme || 'dark', light = t === 'light' || (t === 'auto' && !!lightMQ && lightMQ.matches);
     document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
-    const h = document.documentElement; h.dataset.tc = light ? '#f5f1e8' : '#0a0c0f'; h.dataset.sb = light ? 'default' : 'black-translucent';
+    const h = document.documentElement; h.dataset.tc = light ? '#f5f1e8' : '#0a0c0f'; h.dataset.sb = 'default';
     if (h.classList.contains('splash')) return; // the splash keeps the bars black and restores these when it ends
     const tc = document.getElementById('themecolor'); if (tc) tc.setAttribute('content', h.dataset.tc);
     const sb = document.getElementById('statusbar'); if (sb) sb.setAttribute('content', h.dataset.sb);
