@@ -3255,10 +3255,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     { key: 'tR5', track: 'screen', cat: 'Screen', title: 'Roots, then 5ths', kind: 'task', mode: 'screen', tasks: ['R', '5'], core: true, blurb: 'All the roots first, then all the 5ths.', how: 'Tap all the roots first, then all the 5ths. Order matters.' },
     { key: 't35', track: 'screen', cat: 'Screen', title: '3rds, then 5ths', kind: 'task', mode: 'screen', tasks: ['3', '5'], core: true, blurb: 'All the 3rds first, then all the 5ths.', how: 'Tap all the 3rds first, then all the 5ths. Order matters.' },
     { key: 'tR35', track: 'screen', cat: 'Screen', title: 'Roots, 3rds, 5ths', kind: 'task', mode: 'screen', tasks: ['R', '3', '5'], core: true, blurb: 'The whole chord, one degree at a time, in order.', how: 'Tap the whole chord one degree at a time: every root, then every 3rd, then every 5th.' },
-    { key: 'play3', track: 'play', cat: 'Guitar', title: 'Play a 3rd', kind: 'degree', mode: 'play', degs: ['3'], core: true, blurb: 'Play any 3rd in the position, fast.', how: 'A chord and shape appear on screen. Play any 3rd of that chord inside the shape. With the mic on, the app hears the note and moves on. Stuck? Tap Show me.' },
-    { key: 'play5', track: 'play', cat: 'Guitar', title: 'Play a 5th', kind: 'degree', mode: 'play', degs: ['5'], core: true, blurb: 'Play any 5th in the position, fast.', how: 'Play any 5th of the chord inside the shape. With the mic on, the app hears the note and moves on. Stuck? Tap Show me.' },
-    { key: 'playmix', track: 'play', cat: 'Guitar', title: 'Call and response', kind: 'degree', mode: 'play', degs: ['R', '3', '5'], core: true, blurb: 'Root, 3rd or 5th, called at random.', how: 'Each prompt asks for a root, 3rd or 5th at random. Read the prompt, then play that note inside the shape.' },
-    { key: 'sweep', track: 'play', cat: 'Guitar', title: 'Sweeps', kind: 'sweep', mode: 'play', degs: ['R', '3', '5'], core: true, blurb: 'Play every one of a degree in the shape, octave by octave.', how: 'Play every note of the asked degree in the shape, one at a time, each octave once. The first third of the session goes low to high, the next third high to low, then the direction changes from prompt to prompt. The right note in the wrong octave doesn\'t count. The dots fill in as each note is heard.' },
+    { key: 'play3', track: 'play', cat: 'Guitar', title: 'Play a 3rd', kind: 'degree', mode: 'play', degs: ['3'], core: true, blurb: 'Play any 3rd in the position, fast.', how: 'A chord and shape appear on screen. Play any 3rd of that chord inside the shape. With the mic on, the app hears the note and moves on. A wrong note fails the prompt. Stuck? Tap Show me.' },
+    { key: 'play5', track: 'play', cat: 'Guitar', title: 'Play a 5th', kind: 'degree', mode: 'play', degs: ['5'], core: true, blurb: 'Play any 5th in the position, fast.', how: 'Play any 5th of the chord inside the shape. With the mic on, the app hears the note and moves on. A wrong note fails the prompt. Stuck? Tap Show me.' },
+    { key: 'playmix', track: 'play', cat: 'Guitar', title: 'Call and response', kind: 'degree', mode: 'play', degs: ['R', '3', '5'], core: true, blurb: 'Root, 3rd or 5th, called at random.', how: 'Each prompt asks for a root, 3rd or 5th at random. Read the prompt, then play that note inside the shape. A wrong note fails the prompt.' },
+    { key: 'sweep', track: 'play', cat: 'Guitar', title: 'Sweeps', kind: 'sweep', mode: 'play', degs: ['R', '3', '5'], core: true, blurb: 'Play every one of a degree in the shape, octave by octave.', how: 'Play every note of the asked degree in the shape, one at a time, each octave once. The first third of the session goes low to high, the next third high to low, then the direction changes from prompt to prompt. A wrong note fails the sweep. The right note in the wrong octave doesn\'t count. The dots fill in as each note is heard.' },
     { key: 'L1r', track: 'play', cat: 'Land', rung: 1, title: 'One chord · root', kind: 'land', plan: 'fixed', deg: 'R', core: true, blurb: 'Land the root on beat 1 as the loop comes around.', how: 'A backing band loops one chord. Play the root so it sounds on beat 1, the first beat of each loop. The chart shows the chord, the target and the beat.' },
     { key: 'L1t', track: 'play', cat: 'Land', rung: 1, title: 'One chord · 3rd', kind: 'land', plan: 'fixed', deg: '3', core: true, blurb: 'Land the 3rd on beat 1.', how: 'Same loop. Play the 3rd so it sounds on beat 1 each time the loop comes around.' },
     { key: 'L1f', track: 'play', cat: 'Land', rung: 1, title: 'One chord · 5th', kind: 'land', plan: 'fixed', deg: '5', core: true, blurb: 'Land the 5th on beat 1.', how: 'Same loop. Play the 5th on beat 1 each time the loop comes around.' },
@@ -3841,8 +3841,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         if (tPerf < p.tPlay + 140) return;
         const strict = this.settings.strictOctave && !this.cfg.open;
         const ok = p.targets.some(t => t.midi % 12 === n.midi % 12 && (!strict || t.midi === n.midi));
-        if (ok) this.finishPlay(true, Math.round(tPerf - p.tPlay));
-        else { p.wrongNotes.push(mod(n.midi - p.pl.key, 12)); this.view.detected.ok = false; this.emit(); }
+        if (ok) return this.finishPlay(true, Math.round(tPerf - p.tPlay));
+        this.view.detected.ok = false;
+        // A wrong note fails the prompt at once (Yash, 2026-12-14). The right note in the wrong octave
+        // (strict octave on) only keeps listening, so a pitch tracker's octave slip can't sink a prompt.
+        if (!p.targets.some(t => t.midi % 12 === n.midi % 12)) { p.wrongNotes.push(mod(n.midi - p.pl.key, 12)); return this.finishPlay(false, Math.round(tPerf - p.tPlay), false, true); }
+        this.emit();
       }
     }
     selfGrade(ok) {
@@ -3852,13 +3856,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (p.kind === 'degree' && p.phase === 'play') this.finishPlay(ok, Math.round(nowMs() - p.tPlay), true);
       else if (p.kind === 'sweep') this.sweepSelf(ok);
     }
-    finishPlay(ok, ms, self) {
+    finishPlay(ok, ms, self, wrongNote) {
       const p = this.prompt; if (!p || p.resolved) return;
       if (p.to) { clearTimeout(p.to); this.timers.delete(p.to); }
-      const used = ms == null ? KNOB.playTimeout : ms;
+      const used = ms == null || (!ok && !wrongNote) ? KNOB.playTimeout : ms;
       this.rec({ d: 'call', g: p.deg, c: ok ? 1 : 0, ms: used, e: (p.wrongNotes || []).length, n: 1, i: self ? 'self' : 'mic', p: (p.wrongNotes || []).length ? p.wrongNotes : undefined });
       this.view.revealed = !ok; this.view.found = ok ? [] : p.targets.map(t => t.s + ':' + t.f);
-      this.resolve(ok, ok ? (used / 1000).toFixed(1) + ' s' : this.inputMode === 'off' ? 'Not scored' : 'Not heard in time', used);
+      this.resolve(ok, ok ? (used / 1000).toFixed(1) + ' s' : wrongNote ? 'Wrong note' : this.inputMode === 'off' ? 'Not scored' : 'Not heard in time', used);
     }
     // ---- sweeps
     // One direction per prompt, every note of the degree once, in exact octaves.
@@ -3877,9 +3881,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (ok) { p.seqIdx++; p.noteMs.push(tPerf); this.view.seqIdx = p.seqIdx; this.view.detected.ok = true; if (p.seqIdx >= seq.length) return this.finishSweepDir(true); }
       else {
         // the right note in the wrong octave (or the last one again) doesn't move you on and isn't an error,
-        // so a pitch tracker's octave slip can't sink a sweep. Any other note is an error.
+        // so a pitch tracker's octave slip can't sink a sweep. Any other note fails the sweep at once.
         this.view.detected.ok = false;
-        if (mod(n.midi, 12) !== mod(want, 12)) p.sweepErr++;
+        if (mod(n.midi, 12) !== mod(want, 12)) { p.sweepErr++; p.wrongNote = true; return this.finishSweepDir(false); }
       }
       this.emit();
     }
@@ -3888,11 +3892,11 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const p = this.prompt, dir = p.dirs[p.dirIdx], total = this.sweepSeq(p).length;
       if (p.to) { clearTimeout(p.to); this.timers.delete(p.to); p.to = null; }
       const ms = Math.round(nowMs() - p.sweepT);
-      this.rec({ d: 'sweep', g: p.deg, c: p.sweepErr === 0 && ok ? 1 : 0, ms: ok ? ms : KNOB.sweepTimeout, e: p.sweepErr + (ok ? 0 : 1), n: total, i: self ? 'self' : 'mic', dir });
+      this.rec({ d: 'sweep', g: p.deg, c: p.sweepErr === 0 && ok ? 1 : 0, ms: ok ? ms : KNOB.sweepTimeout, e: p.sweepErr + (ok || p.wrongNote ? 0 : 1), n: total, i: self ? 'self' : 'mic', dir });
       p.dirIdx++;
       p.allOk = (p.allOk !== false) && ok && p.sweepErr === 0;
       if (!ok) p.dirIdx = p.dirs.length;
-      if (p.dirIdx >= p.dirs.length) { this.resolve(p.allOk, p.allOk ? 'Sweep done' : p.timedOut ? 'Time\'s up' : this.inputMode === 'off' ? 'Not scored' : 'Missed', ms); return; }
+      if (p.dirIdx >= p.dirs.length) { this.resolve(p.allOk, p.allOk ? 'Sweep done' : p.wrongNote ? 'Wrong note' : p.timedOut ? 'Time\'s up' : this.inputMode === 'off' ? 'Not scored' : 'Missed', ms); return; }
       p.seqIdx = 0; p.sweepErr = 0; p.sweepT = nowMs(); p.noteMs = []; this.startSweepTimer();
       this.clockSync(); this.setView();
     }

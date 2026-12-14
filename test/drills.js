@@ -83,6 +83,22 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     if (A.session) { A.session.cancel(false); A.endSession(); } A.result = null; A.free.count = 20;
     return { banners, dirs, keys, recs };
   });
+  // 5b. a wrong note fails the prompt at once: a later right note doesn't rescue it (call and sweep)
+  R.wrongNote = await page.evaluate(async () => {
+    await startFree({ drill: 'call', unit: 'A', quality: 'major', degs: ['3'] }, 20);
+    await wait(250); let p = A.session.prompt;
+    inject(pcMidi((p.targetPCs[0] + 1) % 12, 55)); await wait(100); inject(pcMidi(p.targetPCs[0], 52)); await wait(100);
+    const call = { resolved: p.resolved, fb: A.session.view.feedback && A.session.view.feedback.text, rec: (r => [r.d, r.c, r.e])(lastLog(1)[0]) };
+    A.session.cancel(false); A.endSession();
+    await startFree({ drill: 'sweep', unit: 'E', quality: 'major', degs: ['R'] }, 20);
+    await wait(1300); p = A.session.prompt; const seq = A.session.sweepSeq(p);
+    inject(seq[0]); await wait(150); inject(seq[1] + 1); await wait(150); inject(seq[1]); await wait(100);
+    const sweep = { resolved: p.resolved, seqIdx: p.seqIdx, fb: A.session.view.feedback && A.session.view.feedback.text, rec: (r => [r.d, r.c, r.e])(lastLog(1)[0]) };
+    A.session.cancel(false); A.endSession();
+    const ok = call.resolved && call.rec[1] === 0 && call.fb === 'Wrong note' && sweep.resolved && sweep.seqIdx === 1 && sweep.rec[1] === 0 && sweep.rec[2] === 1 && sweep.fb === 'Wrong note';
+    if (!ok) console.error('wrong note did not fail the prompt ' + JSON.stringify({ call, sweep }));
+    return { call, sweep };
+  });
   // 6. sweep timeout: a stalled sweep ends as a miss after 14 s
   R.sweepTimeout = await page.evaluate(async () => {
     await startFree({ drill: 'sweep', unit: 'E', quality: 'major', degs: ['5'] }, 20);

@@ -389,8 +389,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         if (tPerf < p.tPlay + 140) return;
         const strict = this.settings.strictOctave && !this.cfg.open;
         const ok = p.targets.some(t => t.midi % 12 === n.midi % 12 && (!strict || t.midi === n.midi));
-        if (ok) this.finishPlay(true, Math.round(tPerf - p.tPlay));
-        else { p.wrongNotes.push(mod(n.midi - p.pl.key, 12)); this.view.detected.ok = false; this.emit(); }
+        if (ok) return this.finishPlay(true, Math.round(tPerf - p.tPlay));
+        this.view.detected.ok = false;
+        // A wrong note fails the prompt at once (Yash, 2026-12-14). The right note in the wrong octave
+        // (strict octave on) only keeps listening, so a pitch tracker's octave slip can't sink a prompt.
+        if (!p.targets.some(t => t.midi % 12 === n.midi % 12)) { p.wrongNotes.push(mod(n.midi - p.pl.key, 12)); return this.finishPlay(false, Math.round(tPerf - p.tPlay), false, true); }
+        this.emit();
       }
     }
     selfGrade(ok) {
@@ -400,13 +404,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (p.kind === 'degree' && p.phase === 'play') this.finishPlay(ok, Math.round(nowMs() - p.tPlay), true);
       else if (p.kind === 'sweep') this.sweepSelf(ok);
     }
-    finishPlay(ok, ms, self) {
+    finishPlay(ok, ms, self, wrongNote) {
       const p = this.prompt; if (!p || p.resolved) return;
       if (p.to) { clearTimeout(p.to); this.timers.delete(p.to); }
-      const used = ms == null ? KNOB.playTimeout : ms;
+      const used = ms == null || (!ok && !wrongNote) ? KNOB.playTimeout : ms;
       this.rec({ d: 'call', g: p.deg, c: ok ? 1 : 0, ms: used, e: (p.wrongNotes || []).length, n: 1, i: self ? 'self' : 'mic', p: (p.wrongNotes || []).length ? p.wrongNotes : undefined });
       this.view.revealed = !ok; this.view.found = ok ? [] : p.targets.map(t => t.s + ':' + t.f);
-      this.resolve(ok, ok ? (used / 1000).toFixed(1) + ' s' : this.inputMode === 'off' ? 'Not scored' : 'Not heard in time', used);
+      this.resolve(ok, ok ? (used / 1000).toFixed(1) + ' s' : wrongNote ? 'Wrong note' : this.inputMode === 'off' ? 'Not scored' : 'Not heard in time', used);
     }
     // ---- sweeps
     // One direction per prompt, every note of the degree once, in exact octaves.
@@ -425,9 +429,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (ok) { p.seqIdx++; p.noteMs.push(tPerf); this.view.seqIdx = p.seqIdx; this.view.detected.ok = true; if (p.seqIdx >= seq.length) return this.finishSweepDir(true); }
       else {
         // the right note in the wrong octave (or the last one again) doesn't move you on and isn't an error,
-        // so a pitch tracker's octave slip can't sink a sweep. Any other note is an error.
+        // so a pitch tracker's octave slip can't sink a sweep. Any other note fails the sweep at once.
         this.view.detected.ok = false;
-        if (mod(n.midi, 12) !== mod(want, 12)) p.sweepErr++;
+        if (mod(n.midi, 12) !== mod(want, 12)) { p.sweepErr++; p.wrongNote = true; return this.finishSweepDir(false); }
       }
       this.emit();
     }
@@ -436,11 +440,11 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const p = this.prompt, dir = p.dirs[p.dirIdx], total = this.sweepSeq(p).length;
       if (p.to) { clearTimeout(p.to); this.timers.delete(p.to); p.to = null; }
       const ms = Math.round(nowMs() - p.sweepT);
-      this.rec({ d: 'sweep', g: p.deg, c: p.sweepErr === 0 && ok ? 1 : 0, ms: ok ? ms : KNOB.sweepTimeout, e: p.sweepErr + (ok ? 0 : 1), n: total, i: self ? 'self' : 'mic', dir });
+      this.rec({ d: 'sweep', g: p.deg, c: p.sweepErr === 0 && ok ? 1 : 0, ms: ok ? ms : KNOB.sweepTimeout, e: p.sweepErr + (ok || p.wrongNote ? 0 : 1), n: total, i: self ? 'self' : 'mic', dir });
       p.dirIdx++;
       p.allOk = (p.allOk !== false) && ok && p.sweepErr === 0;
       if (!ok) p.dirIdx = p.dirs.length;
-      if (p.dirIdx >= p.dirs.length) { this.resolve(p.allOk, p.allOk ? 'Sweep done' : p.timedOut ? 'Time\'s up' : this.inputMode === 'off' ? 'Not scored' : 'Missed', ms); return; }
+      if (p.dirIdx >= p.dirs.length) { this.resolve(p.allOk, p.allOk ? 'Sweep done' : p.wrongNote ? 'Wrong note' : p.timedOut ? 'Time\'s up' : this.inputMode === 'off' ? 'Not scored' : 'Missed', ms); return; }
       p.seqIdx = 0; p.sweepErr = 0; p.sweepT = nowMs(); p.noteMs = []; this.startSweepTimer();
       this.clockSync(); this.setView();
     }
