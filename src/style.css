@@ -337,6 +337,7 @@ h2 .ic{display:inline-block;vertical-align:-2px;margin-right:2px}
 .so-reset{margin-left:auto;display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:var(--warnbg);color:var(--R);font-weight:700;font-size:13px}
 .so-reset svg{width:16px;height:16px}.so-reset.hide{visibility:hidden}
 .so-tempo+input[type=range]{margin-top:10px}
+.so-countin{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .so-restore{margin-top:18px}.so-restore svg{width:18px;height:18px}
 .so-sum{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);color:var(--text)}
 .so-sum b{font-size:22px}.so-sum .so-ics{display:flex;gap:6px;flex:1;color:var(--acc)}.so-sum .so-ics svg{width:26px;height:26px}

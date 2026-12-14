@@ -370,6 +370,7 @@ h2 .ic{display:inline-block;vertical-align:-2px;margin-right:2px}
 .so-reset{margin-left:auto;display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:var(--warnbg);color:var(--R);font-weight:700;font-size:13px}
 .so-reset svg{width:16px;height:16px}.so-reset.hide{visibility:hidden}
 .so-tempo+input[type=range]{margin-top:10px}
+.so-countin{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .so-restore{margin-top:18px}.so-restore svg{width:18px;height:18px}
 .so-sum{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);color:var(--text)}
 .so-sum b{font-size:22px}.so-sum .so-ics{display:flex;gap:6px;flex:1;color:var(--acc)}.so-sum .so-ics svg{width:26px;height:26px}
@@ -4207,6 +4208,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     h += `<div class="so-lab">Comping</div><div class="so-tiles c3">${COMPS.map(c => tile('so-set', `data-k="comp" data-v="${c[0]}"`, c[0] === 'none' ? 'off' : c[0], c[1], o.comp === c[0])).join('')}</div>`;
     const cy = CT.CYMBALS[id];
     h += `<div class="so-lab">${id === 'jazz' ? 'Cymbals' : 'Time'}</div><div class="so-tiles c${cy.length}${o.drums ? '' : ' dim'}">${cy.map(c => tile('so-set', `data-k="cymbal" data-v="${c[0]}"`, CYM_ICON[c[0]], c[1], o.cymbal === c[0])).join('')}</div>`;
+    const ci = !window.A || !A.settings || A.settings.countIn !== false;
+    h += `<div class="switch so-countin" data-act="so-countin"><div><div>Count-in</div><div class="small">A bar of clicks before the band starts</div></div><div class="tg${ci ? ' on' : ''}"></div></div>`;
     h += `<button class="btn block ghost so-restore" data-act="so-restore" ${CT.styleOptsChanged(id) ? '' : 'disabled'}>${IC.reset}Restore ${S.name} defaults</button></div>`;
     return h;
   }
@@ -4222,6 +4225,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     else if (act === 'so-bpm-reset') { CT.resetStyleTempo(id); api.tempoChanged(); }
     else if (act === 'so-bpm-step') return setBpm((CT.styleOpts(id).bpm || api.defaultBpm(id)) + Number(d.v), api, true);
     else if (act === 'so-play') api.demo(!api.demoOn());
+    else if (act === 'so-countin') { A.settings.countIn = A.settings.countIn === false; CT.saveSettings(A.settings); }
     else return false;
     api.redraw(); return true;
   }
@@ -5416,8 +5420,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       env.band.open({ style: o.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain, variety: 1 });
       this.k0 = Math.max(0, Math.min(this.items.length - 1, fromK || 0)); this.next = this.k0;
       const cb = this.items[this.k0] ? this.items[this.k0].beats : 4;
-      this.countInT = ctx.currentTime + 0.3; this.base = this.countInT + cb * this.spb;
-      env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb });
+      this.hasCountIn = st.countIn !== false;
+      this.countInT = ctx.currentTime + 0.3; this.base = this.countInT + (this.hasCountIn ? cb * this.spb : 0);
+      if (this.hasCountIn) env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb });
       this.lands.forEach(l => { if (l.k >= this.k0 && l.state !== 'done') { l.state = 'pending'; l.result = null; } });
       this.status = 'running'; this.swing = st.swing >= 0 ? st.swing : CT.STYLES[o.style].swing;
       this.clockOff = performance.now() - ctx.currentTime * 1000;
@@ -5876,7 +5881,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function staffData(run, now) {
     const spb = run.spb, w = run.where(now), bars = [], marks = [];
     const from = Math.max(run.k0, w.k - 2), to = Math.min(run.items.length - 1, w.k + 8);
-    if (w.countIn || now < run.base + 8 * spb) { if (from === run.k0) bars.push({ t: run.countInT, countIn: true, beats: run.items[run.k0].beats }); }
+    if (run.hasCountIn && (w.countIn || now < run.base + 8 * spb)) { if (from === run.k0) bars.push({ t: run.countInT, countIn: true, beats: run.items[run.k0].beats }); }
     for (let k = from; k <= to; k++) {
       const it = run.items[k], t = run.timeOf(k);
       const chords = []; let sym = '';

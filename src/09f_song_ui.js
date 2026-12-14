@@ -357,7 +357,7 @@
   function staffData(run, now) {
     const spb = run.spb, w = run.where(now), bars = [], marks = [];
     const from = Math.max(run.k0, w.k - 2), to = Math.min(run.items.length - 1, w.k + 8);
-    if (w.countIn || now < run.base + 8 * spb) { if (from === run.k0) bars.push({ t: run.countInT, countIn: true, beats: run.items[run.k0].beats }); }
+    if (run.hasCountIn && (w.countIn || now < run.base + 8 * spb)) { if (from === run.k0) bars.push({ t: run.countInT, countIn: true, beats: run.items[run.k0].beats }); }
     for (let k = from; k <= to; k++) {
       const it = run.items[k], t = run.timeOf(k);
       const chords = []; let sym = '';
