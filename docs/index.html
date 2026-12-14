@@ -3065,7 +3065,59 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (this.style.id === 'lofi' && this.cfg.vinyl) for (let i = 0; i < 4; i++) if (Math.random() < 0.5) this.tick(T(Math.random() * beats), 0.05 + Math.random() * 0.11);
     this.feelBar++; this.barNo++;
   };
+  // The tonic of a song in its played key: 6/9 for major keys, m6 for minor. Without a key, the first chord's root.
+  function tonicChord(song, transpose, firstChord) {
+    const S = CT.songs, ki = song.key ? S.keyInfo(song.key) : null;
+    let pc, minor;
+    if (ki) { pc = mod(ki.pc + (transpose || 0), 12); minor = ki.minor; }
+    else if (firstChord && firstChord.root != null) { pc = firstChord.root; minor = firstChord.third === 3; }
+    else return null;
+    return S.parseChord(S.spellPC(pc, S.flatsFor(pc, minor)) + (minor ? '-6' : '69'));
+  }
+  // Last chord of the song: one rolled chord, a long bass note and a dark cymbal that swells into the
+  // downbeat and then washes out over `ring` seconds. Every sound decays on its own (no looped samples).
+  // info: { t0, spb, chord (band chord), ring }
+  P.songEnd = function (info) {
+    const c = this.ctx, t = info.t0, spb = info.spb, ring = info.ring, ch = info.chord;
+    if (!this.master || !ch) return;
+    const o = this.opts || this.readOpts(), id = this.style.id, soft = !!this.brushes || id === 'bossa';
+    if (o.drums) {
+      // mallet-style swell over the last beat or two, bandpass rising so it opens into the hit
+      const s0 = Math.max(t - Math.min(2 * spb, 1.3), c.currentTime + 0.02), sw = t - s0;
+      if (sw > 0.3) {
+        const n = this.noiseSrc(s0, sw + 0.05), bp = c.createBiquadFilter(), g = c.createGain();
+        bp.type = 'bandpass'; bp.Q.value = 0.7; bp.frequency.setValueAtTime(1400, s0); bp.frequency.exponentialRampToValueAtTime(3200, t);
+        g.gain.setValueAtTime(0.0001, s0); g.gain.exponentialRampToValueAtTime(soft ? 0.016 : 0.022, t - 0.01); g.gain.linearRampToValueAtTime(0.0001, t + 0.03);
+        n.connect(bp); bp.connect(g); g.connect(this.drums);
+      }
+      if (id === 'jazz' || id === 'bossa') this.jazzKick(t, 0.55); else this.kick(t, 0.7);
+      this.ride(t, 0.85, soft);
+      // the cymbal left ringing: dark filtered noise with a slow exponential tail
+      const len = ring + 0.2, n = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
+      hp.type = 'highpass'; hp.frequency.value = 1100; lp.type = 'lowpass'; lp.Q.value = 0.4;
+      lp.frequency.setValueAtTime(soft ? 4200 : 5600, t); lp.frequency.exponentialRampToValueAtTime(2400, t + ring);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(soft ? 0.02 : 0.028, t + 0.02);
+      g.gain.setTargetAtTime(0.0001, t + 0.05, ring * 0.32);
+      if (!this.longNoise || this.longNoise.duration < len || this.longNoise.sampleRate !== c.sampleRate) {
+        const b = c.createBuffer(1, Math.ceil(c.sampleRate * Math.max(8, len)), c.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        this.longNoise = b;
+      }
+      n.buffer = this.longNoise; n.start(t, 0, len);
+      n.connect(hp); hp.connect(lp); lp.connect(g); g.connect(this.drums);
+      if (this.roomIn) { const s = c.createGain(); s.gain.value = 1.5; g.connect(s); s.connect(this.roomIn); }
+    }
+    if (o.bass) {
+      const b = asBass(ch);
+      this.roundBass(t, 28 + mod(b.root - 4, 12), ring, 0.8, ring * 0.9, 0.6);
+    }
+    if (o.comp !== 'none') {
+      this.compCell = null;
+      this.chordHit(t + 0.01, ch, ring, 0.55, { roll: 0.035, att: 0.02 });
+    }
+  };
   CT.bandChord = bandChord;
+  CT.tonicChord = tonicChord;
   if (typeof module !== 'undefined') module.exports = CT;
 })();
 
@@ -6037,6 +6089,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       this.tl = tl; this.items = tl.list; this.spb = 60 / o.tempo;
       this.cum = [0]; this.items.forEach((it, k) => { this.cum.push(this.cum[k] + it.beats); });
       this.items.forEach(it => it.segs.forEach(s => { s.band = CT.bandChord(s.chord); }));
+      this.planEnding();
       this.lands = [];
       if (o.mode !== 'practice') return;
       const st = this.st, limit = CT.limitFor(st), ki = S.keyInfo(this.song.key);
@@ -6062,6 +6115,21 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         const pl = { key: c.root, q, lo: win.lo, hi: win.hi, parts: win.parts, tones, unit, shapeLabel: win.shapeLabel, label: S.chordText(c), follow: !!o.follow };
         this.lands.push({ k, b: 0, beat, chord: c, deg, pcs: [mod(c.root + INT(c, deg), 12)], pl, state: 'pending', name: S.chordText(c) });
       });
+    }
+    // The song ends on the tonic, left ringing. If the last chord already is the tonic it rings where it
+    // starts; otherwise (a song that ends on a turnaround, like Satin Doll) the band adds a bar of I.
+    planEnding() {
+      const last = this.items.length - 1, it = this.items[last];
+      this.ending = null; this.ringSec = 0;
+      if (!it) return;
+      const first = this.items.map(x => x.segs.find(s => s.chord && s.chord.root != null)).find(Boolean);
+      const tonic = CT.tonicChord(this.song, this.o.transpose, first && first.chord);
+      if (!tonic) return;
+      const seg = it.segs[it.segs.length - 1], lastC = seg && seg.chord;
+      const inPlace = !!(lastC && lastC.root === tonic.root);
+      this.ending = inPlace ? { k: last, b: seg.b, band: seg.band, inPlace: true } : { k: last, b: it.beats, band: CT.bandChord(tonic), inPlace: false };
+      this.ringSec = Math.min(7, Math.max(4, 6 * this.spb));
+      this.endBeat = this.cum[last] + this.ending.b;
     }
     timeOf(k) { return this.base + (this.cum[k] - this.cum[this.k0]) * this.spb; }
     tOfBeat(beat) { return this.base + (beat - this.cum[this.k0]) * this.spb; }
@@ -6095,13 +6163,20 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       let guard = 0;
       while (this.next < this.items.length && this.timeOf(this.next) - now < 0.45 && guard++ < 4) this.scheduleItem(this.next++);
       for (const l of this.lands) if (l.state === 'pending' && l.k >= this.k0 && now >= this.tOfBeat(l.beat) + this.spb * 0.75) this.evaluate(l);
-      const end = this.timeOf(this.items.length);
+      const end = this.ending ? this.tOfBeat(this.endBeat) + this.ringSec : this.timeOf(this.items.length);
       if (this.next >= this.items.length && now > end + 0.25) this.finish();
     }
     scheduleItem(k) {
       const it = this.items[k], nx = this.items[k + 1];
       let next = null; if (nx) { const s = nx.segs.find(x => x.band); next = s ? s.band : null; }
-      this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, beats: it.beats, segs: it.segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
+      const E = this.ending && k === this.ending.k ? this.ending : null;
+      let beats = it.beats, segs = it.segs;
+      if (E) {
+        if (!E.inPlace) next = E.band;
+        else { beats = E.b; segs = segs.filter(s => s.b < E.b); }
+      }
+      if (beats > 0) this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, beats, segs: segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
+      if (E) this.env.band.songEnd({ t0: this.tOfBeat(this.endBeat), spb: this.spb, chord: E.band, ring: this.ringSec, swing: this.swing });
     }
     // where the music is now: item index, beat in it, whether the count-in is playing
     where(now) {

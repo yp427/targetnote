@@ -30,6 +30,7 @@
       this.tl = tl; this.items = tl.list; this.spb = 60 / o.tempo;
       this.cum = [0]; this.items.forEach((it, k) => { this.cum.push(this.cum[k] + it.beats); });
       this.items.forEach(it => it.segs.forEach(s => { s.band = CT.bandChord(s.chord); }));
+      this.planEnding();
       this.lands = [];
       if (o.mode !== 'practice') return;
       const st = this.st, limit = CT.limitFor(st), ki = S.keyInfo(this.song.key);
@@ -55,6 +56,21 @@
         const pl = { key: c.root, q, lo: win.lo, hi: win.hi, parts: win.parts, tones, unit, shapeLabel: win.shapeLabel, label: S.chordText(c), follow: !!o.follow };
         this.lands.push({ k, b: 0, beat, chord: c, deg, pcs: [mod(c.root + INT(c, deg), 12)], pl, state: 'pending', name: S.chordText(c) });
       });
+    }
+    // The song ends on the tonic, left ringing. If the last chord already is the tonic it rings where it
+    // starts; otherwise (a song that ends on a turnaround, like Satin Doll) the band adds a bar of I.
+    planEnding() {
+      const last = this.items.length - 1, it = this.items[last];
+      this.ending = null; this.ringSec = 0;
+      if (!it) return;
+      const first = this.items.map(x => x.segs.find(s => s.chord && s.chord.root != null)).find(Boolean);
+      const tonic = CT.tonicChord(this.song, this.o.transpose, first && first.chord);
+      if (!tonic) return;
+      const seg = it.segs[it.segs.length - 1], lastC = seg && seg.chord;
+      const inPlace = !!(lastC && lastC.root === tonic.root);
+      this.ending = inPlace ? { k: last, b: seg.b, band: seg.band, inPlace: true } : { k: last, b: it.beats, band: CT.bandChord(tonic), inPlace: false };
+      this.ringSec = Math.min(7, Math.max(4, 6 * this.spb));
+      this.endBeat = this.cum[last] + this.ending.b;
     }
     timeOf(k) { return this.base + (this.cum[k] - this.cum[this.k0]) * this.spb; }
     tOfBeat(beat) { return this.base + (beat - this.cum[this.k0]) * this.spb; }
@@ -88,13 +104,20 @@
       let guard = 0;
       while (this.next < this.items.length && this.timeOf(this.next) - now < 0.45 && guard++ < 4) this.scheduleItem(this.next++);
       for (const l of this.lands) if (l.state === 'pending' && l.k >= this.k0 && now >= this.tOfBeat(l.beat) + this.spb * 0.75) this.evaluate(l);
-      const end = this.timeOf(this.items.length);
+      const end = this.ending ? this.tOfBeat(this.endBeat) + this.ringSec : this.timeOf(this.items.length);
       if (this.next >= this.items.length && now > end + 0.25) this.finish();
     }
     scheduleItem(k) {
       const it = this.items[k], nx = this.items[k + 1];
       let next = null; if (nx) { const s = nx.segs.find(x => x.band); next = s ? s.band : null; }
-      this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, beats: it.beats, segs: it.segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
+      const E = this.ending && k === this.ending.k ? this.ending : null;
+      let beats = it.beats, segs = it.segs;
+      if (E) {
+        if (!E.inPlace) next = E.band;
+        else { beats = E.b; segs = segs.filter(s => s.b < E.b); }
+      }
+      if (beats > 0) this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, beats, segs: segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
+      if (E) this.env.band.songEnd({ t0: this.tOfBeat(this.endBeat), spb: this.spb, chord: E.band, ring: this.ringSec, swing: this.swing });
     }
     // where the music is now: item index, beat in it, whether the count-in is playing
     where(now) {
