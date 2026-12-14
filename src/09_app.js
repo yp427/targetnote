@@ -25,7 +25,7 @@
   function applyTheme() {
     const t = A.settings.theme || 'dark', light = t === 'light' || (t === 'auto' && !!lightMQ && lightMQ.matches);
     document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
-    const h = document.documentElement; h.dataset.tc = light ? '#f5f1e8' : '#0a0c0f'; h.dataset.sb = light ? 'default' : 'black-translucent';
+    const h = document.documentElement; h.dataset.tc = light ? '#f5f1e8' : '#0a0c0f'; h.dataset.sb = 'default';
     if (h.classList.contains('splash')) return; // the splash keeps the bars black and restores these when it ends
     const tc = document.getElementById('themecolor'); if (tc) tc.setAttribute('content', h.dataset.tc);
     const sb = document.getElementById('statusbar'); if (sb) sb.setAttribute('content', h.dataset.sb);
@@ -125,7 +125,7 @@
       const fs = CT.screenFrontier(prog);
       if (fs) {
         const s0 = CT.stepDef(fs.stepKey), done = CT.SCREEN.filter(x => CT.isMastered(prog, 'ALL', x.key)).length;
-        h += `<div class="card hero"><div class="herotop">${K.ring(done / CT.SCREEN.length, 84, 7, 'var(--acc)', null, K.seqGlyph(s0.tasks, q, s0.tasks.length > 1 ? 26 : 48))}<div class="grow"><div class="caps small">Level ${done + 1} of ${CT.SCREEN.length}</div><div class="herot">${esc(s0.title)}</div><div class="pills">${K.pill('target', st.accPct + '%')}${K.pill('clock', K.timeLabel(st.screenTime))}</div></div>${help(s0.key)}</div>
+        h += `<div class="card hero"><div class="herotop">${K.ring(done / CT.SCREEN.length, 84, 7, 'var(--acc)', null, K.seqGlyph(s0.tasks, q, s0.tasks.length > 1 ? 26 : 48))}<div class="grow"><div class="caps small">Level ${done + 1} of ${CT.SCREEN.length}</div><div class="herot">${esc(s0.title)}</div><div class="pills">${K.pill('target', st.accPct + '%')}${K.pill(K.timeIcon(st.screenTime), K.timeLabel(st.screenTime))}</div></div>${help(s0.key)}</div>
           <div class="ctlrow">${K.stepper('count-step', st.promptCount, 'prompts')}${seg('set', 'quality', [['major', 'Maj'], ['minor', 'min'], ['mix', 'Mix']], st.quality)}</div>
           <button class="btn primary block" data-act="start-screen">${I('play', 18)}Start</button></div>`;
       } else h += `<div class="card hero"><div class="herotop"><span class="pico">${I('check', 30)}</span><div class="grow"><div class="herot">All levels passed</div><div class="small">Retake any level below.</div></div></div></div>`;
@@ -146,7 +146,7 @@
       return (i ? '<i class="pline"></i>' : '') + `<button class="pnode${u.id === sel ? ' on' : ''}${unl ? '' : ' lock'}" data-act="unit" data-u="${u.id}" aria-label="${esc(u.name)}">${K.ring(up.core, 44, 4, 'var(--acc)', null, `<span class="${nm.length > 1 ? 'two' : ''}">${nm}</span>`)}</button>`;
     }).join('')}</div>`;
     if (!micReady()) h += `<div class="notice">${I('micoff', 16)} ${MIC_NOTE}</div>`;
-    const heroStep = f && f.unitId === sel ? f.stepKey : (CT.PLAY.find(s => { const t = CT.stepStatus(prog, sel, s.key, st); return t.unlocked && !t.mastered; }) || {}).key;
+    const heroStep = f && f.unitId === sel ? f.stepKey : (CT.PLAY.find(s => { if (!CT.stepFits(sel, s.key)) return false; const t = CT.stepStatus(prog, sel, s.key, st); return t.unlocked && !t.mastered; }) || {}).key;
     if (heroStep) {
       const s = CT.stepDef(heroStep), stt = CT.stepStatus(prog, sel, heroStep, st), face = K.stepFace(s, q), u = CT.unitById(sel);
       const pipsH = Array.from({ length: stt.need }, (_, i) => `<i class="${i < stt.recentPass ? 'p' : ''}"></i>`).join('');
@@ -156,7 +156,7 @@
     } else h += `<div class="card hero"><div class="herotop"><span class="pico">${I('check', 30)}</span><div class="grow"><div class="herot">${CT.unitById(sel).name} mastered</div><div class="small">Retake any step below.</div></div></div></div>`;
     if (micReady()) h += `<button class="micstrip" data-act="tab" data-v="settings"><i class="${st.calibrated ? 'ok' : 'warn'}"></i><span class="grow">${st.calibrated ? 'Mic calibrated' : 'Calibrate the mic in Settings'}</span>${I('mic', 18)}</button>`;
     let lastCat = '';
-    CT.PLAY.forEach(s => {
+    CT.PLAY.filter(s => CT.stepFits(sel, s.key)).forEach(s => {
       const cat = s.cat === 'Land' ? 'land' : 'find';
       if (cat !== lastCat) { h += (lastCat ? '</div>' : '') + `<h2>${cat === 'land' ? I('band', 14) + ' Land on the beat' : I('guitar', 14) + ' Find it on the guitar'}</h2><div class="stgrid">`; lastCat = cat; }
       const t = CT.stepStatus(prog, sel, s.key, st), face = K.stepFace(s, q), isCur = s.key === heroStep;
@@ -183,11 +183,14 @@
     const list = DRILLS.filter(d => d[2] === path);
     if (!f.drill || !list.some(d => d[0] === f.drill)) f.drill = list[0][0];
     const multi = ['call', 'sweep'].indexOf(f.drill) >= 0;
+    // Sweeps take single shapes only: a blended pair falls back to its first shape.
+    if (f.drill === 'sweep' && f.unit !== 'ALL' && !CT.singleShape(f.unit)) f.unit = CT.unitById(f.unit).shapes[0];
+    const units = f.drill === 'sweep' ? CT.UNITS.filter(u => u.shapes.length === 1) : CT.UNITS;
     const scr = screenDrill(f.drill), eu = f.unit;
     let h = `<h1>Open practice</h1><div class="sub">Pick any drill, position and settings. Results are logged but don't unlock levels.</div>`;
     h += `<h2>Drill</h2><div class="card" style="padding:4px 12px">${list.map(d => `<button class="step" data-act="free-set" data-k="drill" data-v="${d[0]}"><div class="dot${f.drill === d[0] ? ' m' : ''}">${f.drill === d[0] ? '✓' : ''}</div><div class="grow"><div style="font-weight:600">${d[1]}</div><div class="small">${d[3]}</div></div></button>`).join('')}</div>`;
     if (f.drill === 'find') h += `<h2>Task</h2><div class="chips">${CT.SCREEN.map(t => chip('free-task', `data-v="${t.key}"`, esc(t.title), f.task === t.key)).join('')}</div>`;
-    h += `<h2>Position</h2><div class="chips">${CT.UNITS.concat([{ id: 'ALL', name: 'Mixed' }]).map(u => chip('free-set', `data-k="unit" data-v="${u.id}"`, u.name, eu === u.id)).join('')}</div>`;
+    h += `<h2>Position</h2><div class="chips">${units.concat([{ id: 'ALL', name: 'Mixed' }]).map(u => chip('free-set', `data-k="unit" data-v="${u.id}"`, u.name, eu === u.id)).join('')}</div>`;
     h += `<div class="field"><label>Chord quality</label>${seg('free-set', 'quality', [['major', 'Major'], ['minor', 'Minor'], ['mix', 'Mix']], f.quality)}</div>`;
     if (multi) h += `<div class="field"><label>Degrees to ask for</label><div class="chips">${['R', '3', '5', '7'].map(d => chip('free-deg', `data-v="${d}"`, `<span class="dg-${d}">${(d === '3' || d === '7') && f.quality === 'minor' ? '♭' + d : d}</span>`, f.degs.indexOf(d) >= 0, d === '7' ? ' extra' : '')).join('')}</div></div>`;
     if (f.drill === 'land') {
@@ -203,7 +206,7 @@
       h += `<div class="field"><label>Style</label><div class="chips">${Object.values(CT.STYLES).map(s => chip('set', `data-k="style" data-v="${s.id}"`, s.name, st.style === s.id)).join('')}</div></div>`;
       h += `<div class="field"><label>Band</label>${CT.styleUI.summary(st.style, freeBpm())}</div>`;
       h += `<div class="field"><label>Where to land</label>${seg('set', 'timing', [['beat', 'On beat 1'], ['anticip', 'Just before'], ['either', 'Either']], st.timing)}</div>`;
-      if (f.rung === 'song') h += `<div class="field"><label>Land on</label>${seg('free-set', 'songLand', [['change', 'Each chord change'], ['bar', 'Every bar']], f.songLand || 'change')}</div><div class="field"><label>Position</label>${seg('free-set', 'songFollow', [[0, 'Stay in the key'], [1, 'Move with each chord']], f.songFollow ? 1 : 0)}</div>`;
+      if (f.rung === 'song') h += `<div class="field"><label>Land on</label>${seg('free-set', 'songLand', [['bar', 'Every bar'], ['bar2', 'Every other bar']], f.songLand === 'bar2' ? 'bar2' : 'bar')}</div><div class="field"><label>Position</label>${seg('free-set', 'songFollow', [[0, 'Stay in the key'], [1, 'Move with each chord']], f.songFollow ? 1 : 0)}</div>`;
       if (f.rung === 1) h += `<div class="field"><label>Loop length</label>${seg('set', 'loopBars', [[2, '2 bars'], [4, '4 bars'], [8, '8 bars']], st.loopBars)}</div>`;
       if (f.rung === 4) h += `<div class="field"><label>Bars per chord</label>${seg('set', 'barsEach', [[1, '1 bar'], [2, '2 bars']], st.barsEach)}</div>`;
     }
@@ -327,7 +330,7 @@
       ${sw('showRoots', 'Show roots as anchors', 'Roots appear on the diagram while you hunt for 3rds and 5ths')}
       <div class="field"><label>Shape diagram</label>${seg('set', 'shapeDiagram', [['always', 'Always'], ['after', 'After answer'], ['off', 'Off']], st.shapeDiagram)}</div>
       ${sw('fretSound', 'Fret sounds', 'Tapping a fret on the diagram plays its note')}${sw('countIn', 'Count-in bar before backing tracks')}${sw('metronomeCall', 'Metronome click during guitar prompts')}${sw('wakeLock', 'Keep the screen awake in sessions')}</div>`;
-    h += `${head('Screen practice', 'screen')}<div class="card"><div class="field" style="margin-top:0"><label>Time for full points</label>${seg('set', 'screenTime', CT.SCREEN_TIME_OFFSETS.map(o => [o, o > 0 ? '+' + o : o < 0 ? '−' + (-o) : '0']), st.screenTime)}</div><div class="small">${K.timeLabel(st.screenTime)} per prompt, where n is the notes to find. Never under 1 s. Up to 1 s over earns half.</div></div>`;
+    h += `${head('Screen practice', 'screen')}<div class="card"><div class="field" style="margin-top:0"><label>Timer</label>${seg('set', 'screenTime', [['off', 'Off']].concat(CT.SCREEN_TIME_OFFSETS.map(o => [o, o > 0 ? '+' + o : o < 0 ? '−' + (-o) : '0'])), st.screenTime)}</div><div class="small">${st.screenTime === 'off' ? 'Untimed. Each prompt still counts by its number of notes.' : K.timeLabel(st.screenTime) + ' per prompt for full points, where n is the notes to find. Never under 1 s. Up to 1 s over earns half.'}</div></div>`;
     h += `${head('Mastery', 'mastery')}<div class="card">${range('accPct', 'Accuracy needed', 70, 100, 1, RANGEFMT.accPct)}${range('speedMs', 'Response time per target', 1000, 4000, 100, RANGEFMT.speedMs)}
       <div class="field"><label>Clean sessions in a row</label>${seg('set', 'sessionsNeeded', [[1, '1'], [2, '2'], [3, '3']], st.sessionsNeeded)}</div>
       <div class="field"><label>Keys per session</label>${seg('set', 'minKeys', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], st.minKeys)}</div>
@@ -359,7 +362,7 @@
       const K = CT.kit, I = K.I;
       const s = CT.stepDef(sh.k), t = CT.stepStatus(prog, sh.u, sh.k, st), e = (prog[sh.u] && prog[sh.u][sh.k]) || { sessions: [] };
       const cnt = sh.count || st.promptCount, q = st.quality === 'minor' ? 'minor' : 'major', face = K.stepFace(s, q), scr = s.track === 'screen';
-      let h = `<div class="sheet"><div class="herotop"><span class="heropic">${face.pic}</span><div class="grow"><div class="caps small">${esc(scr ? 'Screen level' : unitName(sh.u))}</div><div class="herot">${esc(s.title)}</div><div class="pills">${K.pill('target', st.accPct + '%')}${scr ? K.pill('clock', K.timeLabel(st.screenTime)) : s.kind === 'land' ? K.pill('metro', '170 ms') : K.pill('clock', ((st.speedMs + 500) / 1000).toFixed(1) + ' s')}</div></div><button class="xbtn" data-act="coach" data-k="${sh.k}" aria-label="How it works">${I('help', 22)}</button></div>`;
+      let h = `<div class="sheet"><div class="herotop"><span class="heropic">${face.pic}</span><div class="grow"><div class="caps small">${esc(scr ? 'Screen level' : unitName(sh.u))}</div><div class="herot">${esc(s.title)}</div><div class="pills">${K.pill('target', st.accPct + '%')}${scr ? K.pill(K.timeIcon(st.screenTime), K.timeLabel(st.screenTime)) : s.kind === 'land' ? K.pill('metro', '170 ms') : K.pill('clock', ((st.speedMs + 500) / 1000).toFixed(1) + ' s')}</div></div><button class="xbtn" data-act="coach" data-k="${sh.k}" aria-label="How it works">${I('help', 22)}</button></div>`;
       if (!scr && t.unlocked) h += `<div class="rrow" style="margin-top:12px"><span class="grow small">Passes in a row</span><span class="bigpips">${Array.from({ length: t.need }, (_, i) => `<i class="${t.mastered || i < t.recentPass ? 'p' : ''}"></i>`).join('')}</span></div>`;
       if (e.sessions.length) h += `<div class="hbars">${e.sessions.slice(-8).map(x => `<div class="hb"><div class="hbt"><i style="height:${Math.round(x.acc * 100)}%;background:${x.pass ? 'var(--acc)' : 'var(--R)'}"></i></div><span>${pct(x.acc)}</span></div>`).join('')}</div>`;
       if (s.kind === 'land') { const tier = CT.tierOf(CT.progressStore.tiers(), sh.u, s.rung); h += `<div class="rrow" style="margin-top:10px">${I('metro', 18)}<span class="grow small">Tempo ${tier + 1} of 5</span><b>${CT.tempoFor(st.style, s.rung, tier, st.tempoAdj)} bpm</b></div>`; }
@@ -807,7 +810,7 @@
         const f = A.free;
         if (f.drill === 'land' && f.rung === 'song') {
           if (!f.song) break;
-          CT.songUI.startFromOpen(f.song, { path: 'guitar', degs: f.plan === 'fixed' ? [f.deg] : ['R', '3', '5'], plan: f.plan === 'live' ? 'live' : 'announced', unit: f.unit, follow: !!f.songFollow, landOn: f.songLand || 'change', repeats: f.songReps || 1, style: A.settings.style, tempo: CT.styleOpts(A.settings.style).bpm || CT.songUI.songView(CT.songs.get(f.song)).tempo });
+          CT.songUI.startFromOpen(f.song, { path: 'guitar', degs: f.plan === 'fixed' ? [f.deg] : ['R', '3', '5'], plan: f.plan === 'live' ? 'live' : 'announced', unit: f.unit, follow: !!f.songFollow, landOn: f.songLand === 'bar2' ? 'bar2' : 'bar', repeats: f.songReps || 1, style: A.settings.style, tempo: CT.styleOpts(A.settings.style).bpm || CT.songUI.songView(CT.songs.get(f.song)).tempo });
           break;
         }
         startSession(freeCfg()); break;
@@ -897,10 +900,9 @@
     A.session.tap(+hit.dataset.s, +hit.dataset.f);
   }
   // Launch splash: a slow C major 7 arpeggio in open position (C on the A string 3rd fret, then open G, B and
-  // high E), 400 ms apart. The notes ring until a second after the landing page appears, then fade out over
-  // 1.5 s. The ripple starts on the second note. Phones block sound until a tap, so
+  // high E), 400 ms apart, each ringing out at its natural length. The ripple starts on the second note. Phones block sound until a tap, so
   // when the audio context can't start by itself the splash shows "Tap to start" and waits for one.
-  const SPLASH_ARP = [[1, 3], [3, 0], [4, 0], [5, 0]], SPLASH_GAP = 400, SPLASH_HOLD = 1.0, SPLASH_FADE = 1.5;
+  const SPLASH_ARP = [[1, 3], [3, 0], [4, 0], [5, 0]], SPLASH_GAP = 400;
   function splashChord() {
     const S = window.tnSplash; S.waiting = true;
     const gtr = CT.loadGuitar ? CT.loadGuitar().catch(() => null) : Promise.resolve(null);
@@ -910,14 +912,10 @@
       ['touchend', 'click', 'keydown'].forEach(t => document.removeEventListener(t, onTap, true));
       // give the samples a moment if they are still decoding, otherwise the synth pluck plays
       Promise.race([gtr, new Promise(r => setTimeout(r, 700))]).then(() => {
-        // notes scheduled on the audio clock so the spacing is exact; the ripple starts with the second one
-        const t0 = A.ctx.currentTime + 0.03; A.splashT0 = performance.now() + 30;
-        const held = SPLASH_ARP.map(([st, f], i) => A.fret.hold(st, f, t0 + i * SPLASH_GAP / 1000));
-        setTimeout(() => S.go(), 30 + SPLASH_GAP);
+        // each note rings out naturally (the plain fret-tap sound); the ripple starts with the second one
+        A.splashT0 = performance.now();
+        SPLASH_ARP.forEach(([st, f], i) => setTimeout(() => { A.fret.play(st, f); if (i === 1) S.go(); }, i * SPLASH_GAP));
         A.splashNotes = SPLASH_ARP.map(([st, f]) => CT.OPEN[st] + f);
-        // ring on for a second after the landing page appears, then fade to silence over 1.5 s
-        const wait = () => { if (!S.done) return setTimeout(wait, 40); A.fret.release(held, A.ctx.currentTime + SPLASH_HOLD, SPLASH_FADE); A.splashRelease = performance.now(); };
-        wait();
       });
     };
     let ctxOK = false;

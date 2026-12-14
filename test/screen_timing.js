@@ -119,14 +119,28 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   ok(nm2.tier === 'half' && nm2.pts === 0.5, 'name prompt answered at 1.5 s earns half (' + nm2.pts + ')');
 
   // 5. setting: segmented buttons, revert arrow, export/import
-  await page.evaluate(() => { setOff(1); A.result = null; A.session = null; A.pathway = 'screen'; A.tab = 'settings'; A.render(); });
+  // 4b. timer off (the default): no allowance, no timeout, notes still weighted
+  const off = await page.evaluate(async () => {
+    localStorage.setItem('ct1.settings', JSON.stringify({ v2: true, v3: true, v4: true, v5: true })); A.settings = CT.settings();
+    const def = A.settings.screenTime; A.result = null; A.startScreen(10, 'tR');
+    let s = await live(); const p = s.prompt; const al = p.allowMs, lim = !!p.tLimit, bar = !!document.querySelector('.ptime');
+    const slow = await finishAt(30000); await w(900);
+    const wrong = await finishAt(30000, 1); s.cancel(false); A.session = null;
+    return { def, al, lim, bar, slow, wrong, label: CT.kit.timeLabel(def) };
+  });
+  ok(off.def === 'off' && off.label === 'Untimed', 'timer is off by default (' + off.def + ')');
+  ok(off.al == null && !off.lim && !off.bar, 'untimed prompt has no limit, no auto-end, no countdown bar');
+  ok(off.slow.fb.tier === 'full' && off.slow.fb.pts === off.slow.n, 'untimed: a 30 s finish still earns full points (' + off.slow.fb.text + ')');
+  ok(off.wrong.fb.tier === 'half' && off.wrong.fb.pts === off.wrong.n - 1, 'untimed: a wrong tap still costs a note point (' + off.wrong.fb.text + ')');
+
+  await page.evaluate(() => { setOff('off'); A.result = null; A.session = null; A.pathway = 'screen'; A.tab = 'settings'; A.render(); });
   await page.waitForTimeout(200);
   const opts = await page.$$eval('[data-k="screenTime"]', b => b.map(x => x.textContent));
-  ok(JSON.stringify(opts) === JSON.stringify(['−1', '0', '+1', '+2', '+3', '+4']), 'setting offers −1, 0, +1 … +4: ' + opts.join(' '));
-  ok(await page.$eval('[data-k="screenTime"].on', b => b.dataset.v) === '1', 'default is +1');
+  ok(JSON.stringify(opts) === JSON.stringify(['Off', '−1', '0', '+1', '+2', '+3', '+4']), 'setting offers Off, −1, 0, +1 … +4: ' + opts.join(' '));
+  ok(await page.$eval('[data-k="screenTime"].on', b => b.dataset.v) === 'off', 'default is Off');
   ok(!(await page.$('.shead[data-g="screen"] .revert')), 'no revert arrow at the default');
   const offs = [];
-  for (const o of [-1, 0, 2, 3, 4]) {
+  for (const o of [-1, 0, 1, 2, 3, 4]) {
     await page.click(`[data-k="screenTime"][data-v="${o}"]`); await page.waitForTimeout(80);
     const got = await page.evaluate(async () => { const s = JSON.parse(localStorage.getItem('ct1.settings')).screenTime; A.tab = 'practice'; A.startScreen(10, 'tR'); const ss = await live(); const r = { s, n: ss.prompt.nNotes, al: ss.prompt.allowMs }; ss.cancel(false); A.session = null; A.tab = 'settings'; A.render(); return r; });
     offs.push(got); await page.waitForTimeout(80);
@@ -137,7 +151,7 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   const ex = await page.evaluate(() => JSON.parse(CT.exportAll()).settings.screenTime);
   ok(ex === 4, 'export carries the offset');
   await page.click('.shead[data-g="screen"] .revert'); await page.waitForTimeout(100);
-  ok(await page.evaluate(() => A.settings.screenTime) === 1, 'revert sets it back to +1');
+  ok(await page.evaluate(() => A.settings.screenTime) === 'off', 'revert sets it back to Off');
   const im = await page.evaluate(() => { const o = JSON.parse(CT.exportAll()); o.settings.screenTime = -1; CT.importAll(JSON.stringify(o)); return CT.settings().screenTime; });
   ok(im === -1, 'import restores the offset');
 

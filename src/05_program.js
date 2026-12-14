@@ -30,10 +30,16 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   const SCREEN = STEPS.filter(s => s.track === 'screen'), PLAY = STEPS.filter(s => s.track !== 'screen');
   const CORE = PLAY.filter(s => s.core), ADV = PLAY.filter(s => !s.core);
   const SCR = 'ALL';
+  // Sweeps run one CAGED shape at a time (Yash: a blended pair like G + E can't be swept in order),
+  // so the sweep step only exists for single-shape positions.
+  const SINGLE_ONLY = { sweep: 1 };
+  const singleShape = u => { const un = CT.unitById(u); return !!un && un.shapes.length === 1; };
+  const stepFits = (u, k) => !SINGLE_ONLY[k] || singleShape(u);
+  const coreFor = u => CORE.filter(s => stepFits(u, s.key));
 
   function entry(prog, u, k) { return (prog[u] && prog[u][k]) || { sessions: [], mastered: false }; }
   function isMastered(prog, u, k) { return !!entry(prog, u, k).mastered; }
-  function coreDone(prog, u) { return CORE.every(s => isMastered(prog, u, s.key)); }
+  function coreDone(prog, u) { return coreFor(u).every(s => isMastered(prog, u, s.key)); }
   function unitUnlocked(prog, idx, st) {
     if (st.unlockAll || idx === 0) return true;
     return coreDone(prog, CT.UNITS[idx - 1].id);
@@ -44,7 +50,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (s0.track === 'screen') { const i0 = SCREEN.findIndex(x => x.key === k); return i0 === 0 || isMastered(prog, SCR, SCREEN[i0 - 1].key); }
     const idx = CT.UNITS.findIndex(x => x.id === u);
     if (!unitUnlocked(prog, idx, st)) return false;
-    const s = stepDef(k), list = s.core ? CORE : ADV;
+    if (!stepFits(u, k)) return false;
+    const s = stepDef(k), list = s.core ? coreFor(u) : ADV;
     if (!s.core && !coreDone(prog, u)) return false;
     const i = list.findIndex(x => x.key === k);
     return i === 0 || isMastered(prog, u, list[i - 1].key);
@@ -53,7 +60,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     for (let i = 0; i < CT.UNITS.length; i++) {
       const u = CT.UNITS[i].id;
       if (!unitUnlocked(prog, i, st)) break;
-      const s = CORE.find(x => !isMastered(prog, u, x.key));
+      const s = coreFor(u).find(x => !isMastered(prog, u, x.key));
       if (s) return { unitId: u, stepKey: s.key };
     }
     for (const un of CT.UNITS) {
@@ -85,15 +92,16 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const f = frontier(prog, st);
     if (!f && !unitOverride) return null;
     const unitId = unitOverride || f.unitId;
-    const main = unitOverride ? (CORE.concat(ADV).find(s => !isMastered(prog, unitId, s.key) && stepUnlocked(prog, unitId, s.key, st)) || stepDef('L1r')) : stepDef(f.stepKey);
+    const main = unitOverride ? (coreFor(unitId).concat(ADV).find(s => !isMastered(prog, unitId, s.key) && stepUnlocked(prog, unitId, s.key, st)) || stepDef('L1r')) : stepDef(f.stepKey);
     return { unitId, segs: [{ unitId, stepKey: main.key, count, sec: 36000, role: 'main' }], count, main: main.key };
   }
 
   // ---- screen timing ----
   // Full credit within max(1, n + offset) seconds of the prompt appearing, half credit up to 1 s later, then none.
   const SCREEN_GRACE_MS = 1000, SCREEN_TIME_OFFSETS = [-1, 0, 1, 2, 3, 4];
-  function screenAllowMs(n, off) { const o = SCREEN_TIME_OFFSETS.indexOf(+off) >= 0 ? +off : 1; return Math.max(1, n + o) * 1000; }
-  function timeCredit(ms, allowMs) { return ms <= allowMs ? 1 : ms <= allowMs + SCREEN_GRACE_MS ? 0.5 : 0; }
+  // null when the timer is off: the prompt is untimed and only note weighting applies
+  function screenAllowMs(n, off) { if (off === 'off' || off == null) return null; const o = SCREEN_TIME_OFFSETS.indexOf(+off) >= 0 ? +off : 1; return Math.max(1, n + o) * 1000; }
+  function timeCredit(ms, allowMs) { if (allowMs == null) return 1; return ms <= allowMs ? 1 : ms <= allowMs + SCREEN_GRACE_MS ? 0.5 : 0; }
   // Timed screen score: note points earned over notes asked for. Untimed records (older app versions) count n - e.
   function screenScore(rs) {
     let pts = 0, tot = 0;
@@ -188,10 +196,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     return { mastered: !!e.mastered, unlocked, recentPass, need, last, best: e.sessions.reduce((b, x) => (!b || x.acc > b.acc) ? x : b, null), count: e.sessions.length };
   }
   function unitProgress(prog, u) {
-    const done = CORE.filter(s => isMastered(prog, u, s.key)).length, adv = ADV.filter(s => isMastered(prog, u, s.key)).length;
-    return { core: done / CORE.length, adv: adv / ADV.length, coreDone: done, coreTotal: CORE.length, advDone: adv, advTotal: ADV.length };
+    const cs = coreFor(u), done = cs.filter(s => isMastered(prog, u, s.key)).length, adv = ADV.filter(s => isMastered(prog, u, s.key)).length;
+    return { core: done / cs.length, adv: adv / ADV.length, coreDone: done, coreTotal: cs.length, advDone: adv, advTotal: ADV.length };
   }
 
-  Object.assign(CT, { SCREEN_GRACE_MS, SCREEN_TIME_OFFSETS, screenAllowMs, timeCredit, screenScore, SCREEN, PLAY, SCR, screenFrontier, planScreen, needFor, STEPS, stepDef, CORE, ADV, isMastered, coreDone, unitUnlocked, stepUnlocked, frontier, planGuitar, evalSegment, recordResult, stepStatus, unitProgress, tierOf, tierKey, median });
+  Object.assign(CT, { SCREEN_GRACE_MS, SCREEN_TIME_OFFSETS, screenAllowMs, timeCredit, screenScore, SCREEN, PLAY, SCR, screenFrontier, planScreen, needFor, STEPS, stepDef, CORE, ADV, coreFor, stepFits, singleShape, isMastered, coreDone, unitUnlocked, stepUnlocked, frontier, planGuitar, evalSegment, recordResult, stepStatus, unitProgress, tierOf, tierKey, median });
   if (typeof module !== 'undefined') module.exports = CT;
 })();
