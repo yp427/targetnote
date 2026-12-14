@@ -1,0 +1,164 @@
+'use strict';
+// Playing a lead sheet: the band follows the song's form (repeats, endings, D.S./D.C., coda) bar by bar.
+// In practice mode beat 1 of every bar (or of every other bar) is a landing: a chord tone to sound on that
+// beat, heard through the mic. Lead sheet practice is Guitar only. The landing window and the
+// 170 ms on-time rule are the same as the loop drills.
+(function () {
+  const S = CT.songs, mod = (n, m) => ((n % m) + m) % m;
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const INT = (c, d) => d === 'R' ? 0 : d === '3' ? c.third : d === '5' ? c.fifth : c.seventh;
+  function tonesIn(c, lo, hi, degs) {
+    const out = [];
+    for (let s = 0; s < 6; s++) for (let f = Math.max(0, lo); f <= hi; f++) {
+      const midi = CT.OPEN[s] + f, d = mod(midi - c.root, 12);
+      const deg = degs.find(g => INT(c, g) != null && mod(INT(c, g), 12) === d);
+      if (deg) out.push({ s, f, deg, midi });
+    }
+    return out;
+  }
+  class SongRun {
+    // o: { mode: 'listen'|'practice', path: 'guitar', degs, plan: 'announced'|'live', landOn: 'bar'|'bar2',
+    //      unit, follow, tempo, style, repeats, transpose, flats, fromItem }
+    constructor(song, o, env) {
+      this.song = song; this.o = o; this.env = env; this.id = 'song-' + Date.now().toString(36);
+      this.status = 'idle'; this.notes = []; this.events = []; this.view = {}; this.inputMode = o.mode === 'practice' ? 'mic' : 'none';
+      this.build();
+    }
+    get st() { return this.env.getSettings(); }
+    build() {
+      const o = this.o, tl = S.songTimeline(this.song, { transpose: o.transpose, flats: o.flats, repeats: o.repeats });
+      this.tl = tl; this.items = tl.list; this.spb = 60 / o.tempo;
+      this.cum = [0]; this.items.forEach((it, k) => { this.cum.push(this.cum[k] + it.beats); });
+      this.items.forEach(it => it.segs.forEach(s => { s.band = CT.bandChord(s.chord); }));
+      this.lands = [];
+      if (o.mode !== 'practice') return;
+      const st = this.st, limit = CT.limitFor(st), ki = S.keyInfo(this.song.key);
+      const keyPC = mod(ki.pc + (o.transpose || 0), 12), keyQ = ki.minor ? 'minor' : 'major';
+      const keyPl = {};
+      const unitsAll = CT.UNITS.map(u => u.id);
+      // one landing per bar, on beat 1 (Yash: more than one target a bar is too much); 'bar2' lands every other bar
+      let lastDeg = null;
+      this.items.forEach((it, k) => {
+        if (o.landOn === 'bar2' && k % 2) return;
+        const sg = it.segs[0], c = sg && sg.chord, beat = this.cum[k];
+        if (!c || c.root == null) return;
+        const avail = o.degs.filter(d => d === 'R' || d === '5' || (d === '3' && c.third != null) || (d === '7' && c.seventh != null));
+        if (!avail.length) return;
+        let deg = pick(avail); if (avail.length > 1 && deg === lastDeg && Math.random() < 0.7) deg = pick(avail.filter(d => d !== deg));
+        lastDeg = deg;
+        const unit = o.unit === 'ALL' ? pick(unitsAll) : o.unit, q = c.third === 3 ? 'minor' : 'major';
+        let win;
+        if (o.follow) win = CT.movePlacement(unit, c.root, q, { limit });
+        else win = keyPl[unit] = keyPl[unit] || CT.placement(unit, keyPC, keyQ, { limit }) || CT.movePlacement(unit, keyPC, keyQ, { limit });
+        const showDegs = ['R', '3', '5'].concat(o.degs.indexOf('7') >= 0 ? ['7'] : []);
+        const tones = tonesIn(c, win.lo, win.hi, showDegs);
+        const pl = { key: c.root, q, lo: win.lo, hi: win.hi, parts: win.parts, tones, unit, shapeLabel: win.shapeLabel, label: S.chordText(c), follow: !!o.follow };
+        this.lands.push({ k, b: 0, beat, chord: c, deg, pcs: [mod(c.root + INT(c, deg), 12)], pl, state: 'pending', name: S.chordText(c) });
+      });
+    }
+    timeOf(k) { return this.base + (this.cum[k] - this.cum[this.k0]) * this.spb; }
+    tOfBeat(beat) { return this.base + (beat - this.cum[this.k0]) * this.spb; }
+    async start(fromK) {
+      const env = this.env, st = this.st, ctx = env.ctx, o = this.o;
+      if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) { } }
+      const mic = this.inputMode === 'mic';
+      if (mic && !this.micOff) {
+        try { await env.mic.start(); this.micOff = env.mic.onNote(n => this.onNote(n)); env.mic.onFail = () => this.micDown('Microphone stopped'); env.mic.setMinGate(CT.bleedGate(st)); }
+        catch (e) { this.micDown('Microphone not working'); }
+      }
+      let keysGain = 1;
+      if (this.inputMode === 'mic' && st.keysWithMic === 'quiet') keysGain = 0.4; if (this.inputMode === 'mic' && st.keysWithMic === 'off') keysGain = 0;
+      env.band.open({ style: o.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain, variety: 1 });
+      this.k0 = Math.max(0, Math.min(this.items.length - 1, fromK || 0)); this.next = this.k0;
+      const cb = this.items[this.k0] ? this.items[this.k0].beats : 4;
+      this.countInT = ctx.currentTime + 0.3; this.base = this.countInT + cb * this.spb;
+      env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb });
+      this.lands.forEach(l => { if (l.k >= this.k0 && l.state !== 'done') { l.state = 'pending'; l.result = null; } });
+      this.status = 'running'; this.swing = st.swing >= 0 ? st.swing : CT.STYLES[o.style].swing;
+      this.clockOff = performance.now() - ctx.currentTime * 1000;
+      clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 25);
+      this.emit();
+    }
+    micDown(msg) { if (this.inputMode !== 'mic') return; this.inputMode = 'off'; this.view.notice = msg + '. The band keeps playing, unscored.'; this.emit(); }
+    tick() {
+      if (this.status !== 'running') return;
+      const now = this.env.ctx.currentTime;
+      let guard = 0;
+      while (this.next < this.items.length && this.timeOf(this.next) - now < 0.45 && guard++ < 4) this.scheduleItem(this.next++);
+      for (const l of this.lands) if (l.state === 'pending' && l.k >= this.k0 && now >= this.tOfBeat(l.beat) + this.spb * 0.75) this.evaluate(l);
+      const end = this.timeOf(this.items.length);
+      if (this.next >= this.items.length && now > end + 0.25) this.finish();
+    }
+    scheduleItem(k) {
+      const it = this.items[k], nx = this.items[k + 1];
+      let next = null; if (nx) { const s = nx.segs.find(x => x.band); next = s ? s.band : null; }
+      this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, beats: it.beats, segs: it.segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
+    }
+    // where the music is now: item index, beat in it, whether the count-in is playing
+    where(now) {
+      if (now == null) now = this.env.ctx.currentTime;
+      if (this.base == null) return { k: this.k0 || 0, beat: 0, countIn: true, now };
+      if (now < this.base) return { k: this.k0, beat: (now - this.countInT) / this.spb, countIn: true, now };
+      const beats = (now - this.base) / this.spb + this.cum[this.k0];
+      let k = this.k0; while (k + 1 < this.cum.length - 1 && this.cum[k + 1] <= beats) k++;
+      return { k: Math.min(k, this.items.length - 1), beat: beats - this.cum[k], countIn: false, now, beats };
+    }
+    nextLanding(now) {
+      const tol = this.spb * 0.8;
+      return this.lands.find(l => l.k >= this.k0 && this.tOfBeat(l.beat) > now - tol) || null;
+    }
+    onNote(n) {
+      if (this.status !== 'running') return;
+      this.notes.push(n); if (this.notes.length > 100) this.notes.shift();
+      this.view.heard = { midi: n.midi, t: performance.now() };
+      this.emit();
+    }
+    evaluate(l) {
+      const st = this.st, spb = this.spb, t = this.tOfBeat(l.beat), mode = st.timing || 'beat';
+      l.state = 'done';
+      if (this.inputMode === 'off') { l.result = { skipped: true }; return; }
+      const offFrac = CT.swingFrac(this.swing, spb), idealA = t - spb * (1 - offFrac);
+      const winA = [idealA - 0.3 * spb, idealA + 0.3 * spb], winB = [t - 0.35 * spb, t + 0.6 * spb];
+      const inWin = n => (mode === 'beat' && n.t >= winB[0] && n.t <= winB[1]) || (mode === 'anticip' && n.t >= winA[0] && n.t <= winA[1]) || (mode === 'either' && n.t >= winA[0] && n.t <= winB[1]);
+      const notes = this.notes.filter(inWin), good = notes.filter(n => l.pcs.indexOf(mod(n.midi, 12)) >= 0);
+      if (good.length) {
+        let best = null, bd = 1e9;
+        good.forEach(n => [[t, 'b'], [idealA, 'a']].forEach(([ideal, an]) => { if (mode === 'beat' && an === 'a') return; if (mode === 'anticip' && an === 'b') return; const d = Math.abs(n.t - ideal); if (d < bd) { bd = d; best = { n, ideal, an }; } }));
+        l.result = { ok: true, off: Math.round((best.n.t - best.ideal) * 1000), note: CT.noteName(best.n.midi) };
+      } else {
+        const w = notes[0];
+        l.result = { ok: false, note: w ? CT.noteName(w.midi) : null };
+      }
+      const r = l.result;
+      CT.log.add({ t: Date.now(), s: this.id, d: 'song', u: l.pl.unit, k: l.chord.root, q: l.chord.third === 3 ? 'm' : 'M', g: l.deg, i: this.inputMode, ins: st.instrument, st: this.o.style, tp: this.o.tempo, ch: l.name, song: this.song.title, c: r.ok ? 1 : 0, off: r.ok ? r.off : undefined, n: 1, e: r.ok ? 0 : 1 });
+      this.view.feedback = { ok: r.ok, text: r.ok ? (CT.degWord(l.deg, l.pl.q) + ' ' + (Math.abs(r.off) <= 40 ? 'on time' : r.off < 0 ? Math.abs(r.off) + ' ms early' : r.off + ' ms late')) : (r.note ? 'Played ' + r.note : 'Missed'), t: performance.now() };
+      this.emit();
+    }
+    pause() {
+      if (this.status !== 'running') return;
+      const w = this.where(); this.resumeAt = w.countIn ? this.k0 : w.k;
+      // landings not yet judged in the bar we stop in are replayed
+      this.status = 'paused'; clearInterval(this.timer); this.env.band.close(); this.emit();
+    }
+    resume() { if (this.status === 'paused') this.start(this.resumeAt); }
+    teardown() {
+      clearInterval(this.timer); this.timer = null;
+      try { this.env.band.close(); } catch (e) { }
+      if (this.micOff) { this.micOff(); this.micOff = null; }
+      if (this.env.mic && this.inputMode !== 'none') { this.env.mic.setMinGate(0); if (this.env.mic.running) this.env.mic.stop(); }
+    }
+    stop() { if (this.status === 'done' || this.status === 'stopped') return; this.status = 'stopped'; this.teardown(); CT.log.flush(); this.emit(); }
+    finish() { if (this.status === 'done') return; this.status = 'done'; this.teardown(); CT.log.flush(); this.results = this.summary(); this.emit(); }
+    summary() {
+      const done = this.lands.filter(l => l.result && !l.result.skipped), ok = done.filter(l => l.result.ok);
+      const offs = ok.map(l => Math.abs(l.result.off)).sort((a, b) => a - b);
+      const med = offs.length ? offs[Math.floor(offs.length / 2)] : null;
+      const byDeg = {}; done.forEach(l => { const b = byDeg[l.deg] = byDeg[l.deg] || { n: 0, ok: 0 }; b.n++; if (l.result.ok) b.ok++; });
+      const byChord = {}; done.forEach(l => { const b = byChord[l.name] = byChord[l.name] || { n: 0, ok: 0 }; b.n++; if (l.result.ok) b.ok++; });
+      const onTime = ok.filter(l => Math.abs(l.result.off) <= 170).length;
+      return { n: done.length, ok: ok.length, acc: done.length ? ok.length / done.length : 0, med, onTime, byDeg, byChord, unscored: this.inputMode === 'off' && !done.length };
+    }
+    emit() { if (this.env.onChange) this.env.onChange(this); }
+  }
+  CT.SongRun = SongRun;
+})();

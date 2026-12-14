@@ -109,7 +109,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     logFlush();
     return JSON.stringify({
       app: 'targetnote', version: 1, exported: new Date().toISOString(),
-      settings: get('settings', {}), log: logAll(), sessions: sessions(), progress: progress(), tiers: tiers(), styleOpts: get('styleOpts', {})
+      settings: get('settings', {}), log: logAll(), sessions: sessions(), progress: progress(), tiers: tiers(), styleOpts: get('styleOpts', {}), songs: get('songs', [])
     });
   }
   function importAll(text) {
@@ -118,6 +118,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     set('settings', Object.assign({}, o.settings || {}, { v4: true, v5: true })); logReplace(o.log || []); set('sessions', o.sessions || []);
     set('progress', o.progress || {}); set('tiers', o.tiers || {});
     if (o.styleOpts && CT.setAllStyleOpts) CT.setAllStyleOpts(o.styleOpts);
+    if (Array.isArray(o.songs)) set('songs', o.songs);
   }
   function exportCSV() {
     const rows = logAll();

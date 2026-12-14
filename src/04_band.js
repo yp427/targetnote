@@ -19,7 +19,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     return 0.5 + clamp(sw, 0, 1) * (full - 0.5);
   }
   // seventh (or sixth) above the root for a quality
-  const sevOf = q => (q.startsWith('maj') || q === 'mmaj7') ? 11 : ((q === '69' || q === 'm6') ? 9 : 10);
+  // (triads from lead sheets: major-type take the 6th, diminished the double-flat 7th)
+  const sevOf = q => (q === 'maj' || q === '6' || q === 'add9' || q === 'aug' || q === 'sus4' || q === 'dim7') ? 9 : (q.startsWith('maj') || q === 'mmaj7') ? 11 : ((q === '69' || q === 'm6') ? 9 : 10);
 
   // ---------------------------------------------------------------- chords
   const D = { R: 0, b9: 13, '9': 14, '#9': 15, b3: 3, '3': 4, '4': 5, '11': 17, '#11': 18, b5: 6, '5': 7, '#5': 8, b13: 20, '13': 21, '6': 9, b7: 10, '7': 11 };
