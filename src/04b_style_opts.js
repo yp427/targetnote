@@ -8,17 +8,22 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     lofi: [['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']],
     rnb: [['shaker', 'Shaker'], ['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']],
     funk: [['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']],
-    bossa: [['shaker', 'Shaker'], ['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']]
+    bossa: [['shaker', 'Shaker'], ['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']],
+    rock: [['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']]
   };
-  const BASE = { feel: 'four', drums: true, bass: true, comp: 'keys', vDrums: 1, vBass: 1, vComp: 1 };
+  // shuffle: swung eighths on or off, shufAmt how far (0 straight to 1 the full tempo-scaled triplet feel).
+  // Yash (2026-12-14): on for jazz only by default. The other styles keep their old swing amount as the
+  // slider's starting point, so switching shuffle on brings back the lilt they used to have.
+  const BASE = { feel: 'four', drums: true, bass: true, comp: 'keys', vDrums: 1, vBass: 1, vComp: 1, shuffle: false, shufAmt: 0.7 };
   const STYLE_DEFAULTS = {
-    jazz: Object.assign({}, BASE, { cymbal: 'auto' }),
-    lofi: Object.assign({}, BASE, { cymbal: 'hat' }),
+    jazz: Object.assign({}, BASE, { cymbal: 'auto', shuffle: true, shufAmt: 1 }),
+    lofi: Object.assign({}, BASE, { cymbal: 'hat', shufAmt: 0.45 }),
     rnb: Object.assign({}, BASE, { cymbal: 'shaker' }),
     funk: Object.assign({}, BASE, { cymbal: 'hat' }),
-    bossa: Object.assign({}, BASE, { cymbal: 'shaker', comp: 'guitar' })
+    bossa: Object.assign({}, BASE, { cymbal: 'shaker', comp: 'guitar' }),
+    rock: Object.assign({}, BASE, { cymbal: 'hat' })
   };
-  const KEYS = ['feel', 'drums', 'bass', 'comp', 'cymbal', 'vDrums', 'vBass', 'vComp'];
+  const KEYS = ['feel', 'drums', 'bass', 'comp', 'cymbal', 'vDrums', 'vBass', 'vComp', 'shuffle', 'shufAmt'];
   let cache = null;
   function all() {
     if (!cache) {
@@ -52,8 +57,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   function resetStyleTempo(id) { const a = all(); if (a[id]) delete a[id].bpm; CT.store.set('styleOpts', a); }
   function styleOptsChanged(id) { const o = (all()[id]) || {}; return KEYS.some(k => k in o); }
+  // how much the band swings for a style right now (0 = straight eighths)
+  function swingFor(id) { const o = styleOpts(id); return o.shuffle ? Math.max(0, Math.min(1, +o.shufAmt || 0)) : 0; }
   function setAllStyleOpts(v) { cache = v && typeof v === 'object' ? v : {}; CT.store.set('styleOpts', cache); }
 
-  Object.assign(CT, { CYMBALS, STYLE_DEFAULTS, styleOpts, setStyleOpt, resetStyleOpts, resetStyleTempo, styleOptsChanged, allStyleOpts: () => all(), setAllStyleOpts });
+  Object.assign(CT, { CYMBALS, STYLE_DEFAULTS, styleOpts, setStyleOpt, resetStyleOpts, resetStyleTempo, styleOptsChanged, swingFor, allStyleOpts: () => all(), setAllStyleOpts });
   if (typeof module !== 'undefined') module.exports = CT;
 })();

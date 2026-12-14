@@ -22,9 +22,11 @@ Design rules and history: HANDOFF.md (read only when the task touches pathway or
 | 02_store.js | localStorage (prefix `ct1.`), settings defaults, progress, log | reset_v4, settings_revert |
 | 03_pitch.js | YIN pitch, mic gate, calibration helpers | t_pitch, mic_pipeline, cal, mic_off |
 | 04_band.js | backing band synth: chord ladder, voicings, drums, bass, comping, swing | band_offline, swing_feel |
-| 04b_style_opts.js | per-style band option defaults and storage | style_opts |
+| 04b_style_opts.js | per-style band option defaults and storage, shuffle (`swingFor`) | style_opts |
 | 04c_guitar.js | comping guitar sample sprite loader | style_opts_audio |
 | 04d_fretsound.js | fret tap sounds in Screen drills | fret_sound |
+| 04g_rock.js | Rock Dreams style: drums, bass, comping | meter |
+| 04h_meter.js | playback time signatures (METERS, meterFor, remapSegs, `meterBar` groove for non-4/4) | meter |
 | 05_program.js | pathway steps, `how` text, mastery rules | packet, order |
 | 06_session.js | Session class: prompts, taps, play/sweep, Screen timing, finish | drills, screen, screen_timing, screen_variety |
 | 06b_land.js | Session landing methods (`land*`, `buildLoopFor`) | land, land_ls, guided_land |

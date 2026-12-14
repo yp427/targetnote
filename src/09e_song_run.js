@@ -28,6 +28,14 @@
     build() {
       const o = this.o, tl = S.songTimeline(this.song, { transpose: o.transpose, flats: o.flats, repeats: o.repeats });
       this.tl = tl; this.items = tl.list; this.spb = 60 / o.tempo;
+      // playback time signature (band pop-up): every bar becomes one bar of that meter, chord changes kept in
+      // place; on 'auto' bars keep their own meter, played with that meter's groove where we have one
+      const auto = CT.meterSetting() === 'auto';
+      this.items.forEach(it => {
+        const M = CT.meterFor(it.ts);
+        if (auto && (M.id === '4/4' || Math.abs(M.beats - it.beats) > 1e-6)) return;
+        it.segs = CT.remapSegs(it.segs, it.beats, M); it.beats = M.beats; it.meter = M;
+      });
       this.cum = [0]; this.items.forEach((it, k) => { this.cum.push(this.cum[k] + it.beats); });
       this.items.forEach(it => it.segs.forEach(s => { s.band = CT.bandChord(s.chord); }));
       this.planEnding();
@@ -90,9 +98,9 @@
       const cb = this.items[this.k0] ? this.items[this.k0].beats : 4;
       this.hasCountIn = st.countIn !== false;
       this.countInT = ctx.currentTime + 0.3; this.base = this.countInT + (this.hasCountIn ? cb * this.spb : 0);
-      if (this.hasCountIn) env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb });
+      if (this.hasCountIn) env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb, meter: this.items[this.k0] && this.items[this.k0].meter });
       this.lands.forEach(l => { if (l.k >= this.k0 && l.state !== 'done') { l.state = 'pending'; l.result = null; } });
-      this.status = 'running'; this.swing = st.swing >= 0 ? st.swing : CT.STYLES[o.style].swing;
+      this.status = 'running'; this.swing = CT.swingFor(o.style);
       this.clockOff = performance.now() - ctx.currentTime * 1000;
       clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 25);
       this.emit();
@@ -116,7 +124,8 @@
         if (!E.inPlace) next = E.band;
         else { beats = E.b; segs = segs.filter(s => s.b < E.b); }
       }
-      if (beats > 0) this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, beats, segs: segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
+      this.swing = CT.swingFor(this.o.style);   // shuffle changes are heard from the next bar
+      if (beats > 0) this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, meter: it.meter, beats, segs: segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
       if (E) this.env.band.songEnd({ t0: this.tOfBeat(this.endBeat), spb: this.spb, chord: E.band, ring: this.ringSec, swing: this.swing });
     }
     // where the music is now: item index, beat in it, whether the count-in is playing

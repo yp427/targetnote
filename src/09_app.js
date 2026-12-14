@@ -302,7 +302,7 @@
     screen: ['screenTime'],
     mastery: ['accPct', 'speedMs', 'sessionsNeeded', 'minKeys'],
     landings: ['timing', 'loopBars', 'barsEach'],
-    backing: ['style', 'tempoAdj', 'swing', 'levels', 'brightness', 'reverb', 'richness', 'variety', 'vinyl'],
+    backing: ['style', 'tempoAdj', 'levels', 'brightness', 'reverb', 'richness', 'variety', 'vinyl'],
     display: ['board'],
     advanced: ['unlockAll']
   };
@@ -343,7 +343,7 @@
       <div class="field"><label>Four-chord bars per chord</label>${seg('set', 'barsEach', [[1, '1 bar'], [2, '2 bars']], st.barsEach)}</div></div>`;
     h += `${head('Backing track', 'backing')}<div class="card"><div class="field" style="margin-top:0"><label>Style</label><div class="chips">${Object.values(CT.STYLES).map(s => chip('set', `data-k="style" data-v="${s.id}"`, s.name, st.style === s.id)).join('')}</div><div class="small" style="margin-top:6px">${CT.STYLES[st.style].desc}</div></div>
       <div class="field"><label>Feel and instruments</label>${CT.styleUI.summary(st.style)}</div>
-      ${range('tempoAdj', 'Guided steps: tempo offset from each level', -40, 40, 1, RANGEFMT.tempoAdj)}${range('swing', 'Swing', -1, 1, 0.05, RANGEFMT.swing)}
+      ${range('tempoAdj', 'Guided steps: tempo offset from each level', -40, 40, 1, RANGEFMT.tempoAdj)}
       ${['drums', 'bass', 'keys'].map(k => `<div class="field"><label>${k === 'keys' ? 'Comping' : k[0].toUpperCase() + k.slice(1)} level</label><input type="range" data-act="range" data-k="levels.${k}" min="0" max="1" step="0.05" value="${st.levels[k]}"></div>`).join('')}
       ${range('brightness', 'Rhodes brightness', 0, 1, 0.05, RANGEFMT.brightness)}${range('reverb', 'Reverb', 0, 1, 0.05, RANGEFMT.reverb)}
       <div class="field"><label>Chord richness</label>${seg('set', 'richness', [[0, 'Sevenths'], [1, 'Extended'], [2, 'Rich']], st.richness)}</div>
@@ -461,10 +461,11 @@
     const snap = s.landSnapshot ? s.landSnapshot() : null; if (!snap || !snap.loops) return null;
     const spb = snap.spb, bars = [], marks = [], st = A.settings;
     let t0 = Infinity, end = -Infinity;
-    if (snap.countInT != null && s.land.curLoop && s.land.curLoop.idx === 0 && snap.now < snap.countInT + 8 * spb) { bars.push({ t: snap.countInT, countIn: true }); t0 = snap.countInT; end = snap.countInT + 4 * spb; }
+    const BL = snap.barLen || 4 * spb, sl = snap.meter ? snap.meter.slashes : null;
+    if (snap.countInT != null && s.land.curLoop && s.land.curLoop.idx === 0 && snap.now < snap.countInT + 2 * BL) { bars.push({ t: snap.countInT, countIn: true, slashes: sl }); t0 = snap.countInT; end = snap.countInT + BL; }
     snap.loops.forEach(loop => {
       if (loop.viewBase == null) return;
-      loop.chords.forEach(c => { for (let k = 0; k < c.bars; k++) { const t = loop.viewBase + (c.startBar + k) * 4 * spb; bars.push({ t, sym: k === 0 ? c.name : '' }); t0 = Math.min(t0, t); end = Math.max(end, t + 4 * spb); } });
+      loop.chords.forEach(c => { for (let k = 0; k < c.bars; k++) { const t = loop.viewBase + (c.startBar + k) * BL; bars.push({ t, sym: k === 0 ? c.name : '', slashes: sl }); t0 = Math.min(t0, t); end = Math.max(end, t + BL); } });
     });
     if (!bars.length) return null;
     const offFrac = 0.5 + (snap.swing || 0) / 6, early = st.timing === 'anticip' ? spb * (1 - offFrac) : 0;
@@ -498,8 +499,9 @@
         bars += `<div class="b${isCur ? ' cur' : ''}${snap.countIn ? ' cn' : ''}${res}"><div class="cn">${k === 0 ? esc(c.name) : '…'}</div>${tg}</div>`;
       }
     });
-    const beat = snap.beat == null ? -1 : Math.floor(snap.beat);
-    let beats = ''; for (let i = 0; i < 4; i++) beats += `<i class="${i === beat ? 'on' : ''}${i === 0 ? ' one' : ''}"></i>`;
+    const SL = snap.meter ? snap.meter.slashes : [0, 1, 2, 3];
+    let beat = -1; if (snap.beat != null) SL.forEach((b, i) => { if (snap.beat >= b - 1e-6) beat = i; });
+    let beats = ''; for (let i = 0; i < SL.length; i++) beats += `<i class="${i === beat ? 'on' : ''}${i === 0 ? ' one' : ''}"></i>`;
     const nt = snap.nextTarget; let tgt = '';
     if (snap.jam) tgt = `<div class="target"><div class="big">Jam</div></div>`;
     else if (snap.countIn) tgt = `<div class="target ltgt"><span class="ipill">${CT.kit.I('metro', 14)}${snap.tempo} bpm</span></div>`;
@@ -730,7 +732,7 @@
     el.textContent = 'Playing… stay quiet.';
     const st = A.settings, band = A.band; band.open({ style: st.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain: st.keysWithMic === 'quiet' ? 0.4 : st.keysWithMic === 'off' ? 0 : 1, variety: 1 });
     const loop = CT.buildLoop({ rung: 1, quality: 'major', key: 2, richness: 1, variety: 1, loopBars: 2, sess: {} }), spb = 60 / CT.tempoFor(st.style, 1, 2, 0);
-    let t = A.ctx.currentTime + 0.2; for (let b = 0; b < 2; b++) { band.scheduleBar({ t0: t, spb, chord: loop.chords[0], next: loop.chords[0], barIn: b, chordBarsLeft: 2 - b, swing: CT.STYLES[st.style].swing, sustain: b === 0, walking: true }); t += 4 * spb; }
+    let t = A.ctx.currentTime + 0.2; for (let b = 0; b < 2; b++) { band.scheduleBar({ t0: t, spb, chord: loop.chords[0], next: loop.chords[0], barIn: b, chordBarsLeft: 2 - b, swing: CT.swingFor(st.style), sustain: b === 0, walking: true }); t += 4 * spb; }
     let mx = 0; const tStart = A.ctx.currentTime + 0.6; const off = A.mic.onLevel(r => { if (A.ctx.currentTime > tStart) mx = Math.max(mx, r); });
     setTimeout(() => { off(); band.close(); A.settings.bleedRms = mx; CT.saveSettings(A.settings); A.cal.bleed = mx > 0.03 ? 'The mic hears the backing clearly (' + (mx * 1000).toFixed(0) + '). Headphones are strongly advised.' : 'Little bleed detected (' + (mx * 1000).toFixed(0) + '). Good to go.'; if ($('#cal3')) $('#cal3').textContent = A.cal.bleed; }, 4200);
   }
@@ -760,8 +762,9 @@
         if (!loop || bi >= loop.bars) { loop = CT.buildLoop({ rung: 3, quality: 'major', key: Math.floor(Math.random() * 12), richness: st.richness, variety: 2, sess }); bi = 0; loop.chords.forEach((c, i) => { c.startBar = loop.chords.slice(0, i).reduce((a, x) => a + x.bars, 0); }); }
         let ci = 0; loop.chords.forEach((c, i) => { if (bi >= c.startBar) ci = i; });
         const c = loop.chords[ci], nx = loop.chords[Math.min(ci + 1, loop.chords.length - 1)];
-        A.band.loopBar({ t0: t, spb, chord: c, next: bi + 1 >= loop.bars ? loop.chords[0] : (loop.chords[ci + 1] && bi + 1 >= loop.chords[ci + 1].startBar ? loop.chords[ci + 1] : c), swing: st.swing >= 0 ? st.swing : CT.STYLES[st.style].swing, walking: Math.random() < 0.6 });
-        t += 4 * spb; bi++;
+        const M = CT.meterFor(null);   // read every bar, so a new time signature is heard from the next bar
+        A.band.loopBar({ t0: t, spb, meter: M, chord: c, next: bi + 1 >= loop.bars ? loop.chords[0] : (loop.chords[ci + 1] && bi + 1 >= loop.chords[ci + 1].startBar ? loop.chords[ci + 1] : c), swing: CT.swingFor(st.style), walking: Math.random() < 0.6 });
+        t += M.beats * spb; bi++;
       }
     };
     const demo = A.demo = { timer: setInterval(tick, 50) }; tick();

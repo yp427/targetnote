@@ -576,3 +576,10 @@ html.fit #view{padding-left:calc(16px + var(--safe-l));padding-right:calc(16px +
 .spkh{font-size:12px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin:6px 4px 6px}
 .spkrow{padding:10px 14px}.spkrow b{font-size:15px}.spkrow.on{background:var(--accs)}
 .spkck{color:var(--acc);display:flex;flex:none}
+.so-shuf{margin-top:6px;gap:10px}.so-shuf>div:first-child{flex:1}
+.so-shuf .so-shufbtn{width:40px;height:40px}.so-shuf .so-shufbtn svg{width:20px;height:20px}
+.so-shufamt{margin:2px 0 4px}.so-shufamt b{text-align:left;color:var(--dim)}
+.so-labrow{display:flex;align-items:center;min-height:30px}.so-labrow .so-reset{text-transform:none;letter-spacing:0}
+.so-meters{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.so-meters .so-st{font-size:14px;font-variant-numeric:tabular-nums}
+.so-note{margin-top:6px}

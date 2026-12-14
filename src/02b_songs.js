@@ -297,7 +297,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const reps = Math.max(1, o.repeats || 1), out = [];
     for (let r = 0; r < reps; r++) order.forEach(bi => {
       const rb = res[bi];
-      out.push({ bar: bi, chorus: r, beats: rb.beats, segs: rb.segs.map(s => ({ b: s.b, d: s.d, chord: xp(s.chord) })) });
+      out.push({ bar: bi, chorus: r, beats: rb.beats, ts: rb.ts, segs: rb.segs.map(s => ({ b: s.b, d: s.d, chord: xp(s.chord) })) });
     });
     return { bars, res, order, list: out };
   }
@@ -485,7 +485,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function styleFor(song) {
     const s = ((song.comp || '') + ' ' + (song.style || '')).toLowerCase();
     if (/r&b|rnb|soul|neo|gospel|pop|ballad(?!.*swing)|slow rock/.test(s) && !/swing|jazz/.test(s)) return 'rnb';
-    if (/funk|disco|rock|reggae|shuffle(?!.*swing)/.test(s)) return 'funk';
+    if (/rock|shuffle(?!.*swing)/.test(s)) return 'rock';
+    if (/funk|disco|reggae/.test(s)) return 'funk';
     if (/bossa|latin|samba|lo-?fi|hip|afro|cuban|salsa|bolero|calypso/.test(s)) return 'lofi';
     return 'jazz';
   }

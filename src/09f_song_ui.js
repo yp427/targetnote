@@ -480,14 +480,14 @@
   function staffData(run, now) {
     const spb = run.spb, w = run.where(now), bars = [], marks = [];
     const from = Math.max(run.k0, w.k - 2), to = Math.min(run.items.length - 1, w.k + 8);
-    if (run.hasCountIn && (w.countIn || now < run.base + 8 * spb)) { if (from === run.k0) bars.push({ t: run.countInT, countIn: true, beats: run.items[run.k0].beats }); }
+    if (run.hasCountIn && (w.countIn || now < run.base + 8 * spb)) { if (from === run.k0) bars.push({ t: run.countInT, countIn: true, beats: run.items[run.k0].beats, slashes: run.items[run.k0].meter && run.items[run.k0].meter.slashes }); }
     for (let k = from; k <= to; k++) {
       const it = run.items[k], t = run.timeOf(k);
       const chords = []; let sym = '';
       it.segs.forEach((s, j) => { const name = s.chord ? S.chordText(s.chord) : (j === 0 ? 'N.C.' : ''); const prevName = j ? (it.segs[j - 1].chord ? S.chordText(it.segs[j - 1].chord) : 'N.C.') : null; if (j === 0) sym = name; else if (name && name !== prevName) chords.push({ beat: s.b, sym: name }); });
       // repeat the symbol only where it changes
       if (k > from) { const pv = run.items[k - 1].segs[run.items[k - 1].segs.length - 1]; const pn = pv.chord ? S.chordText(pv.chord) : 'N.C.'; if (pn === sym) sym = ''; }
-      bars.push({ t, sym, chords, beats: it.beats });
+      bars.push({ t, sym, chords, beats: it.beats, slashes: it.meter && it.meter.slashes });
     }
     // shrink a symbol that would run into the next one
     const B = G.staffB0 || 36, syms = [];
@@ -519,7 +519,8 @@
     const now = run.env.ctx.currentTime, w = run.where(now), nt = run.nextLanding(now), st = A.settings;
     const fb = run.view.feedback && performance.now() - run.view.feedback.t < 2200 ? run.view.feedback : null;
     const hidden = nt && run.o.plan === 'live' && now < run.tOfBeat(nt.beat) - 2 * run.spb;
-    const beatN = w.countIn ? -1 : Math.floor(w.beat);
+    const itw = run.items[w.k], SL = itw && itw.meter ? itw.meter.slashes : Array.from({ length: Math.ceil(itw ? itw.beats : 4) }, (_, i) => i);
+    let beatN = -1; if (!w.countIn) SL.forEach((b, i) => { if (w.beat >= b - 1e-6) beatN = i; });
     const it = run.items[w.k], bar = it ? run.tl.bars[it.bar] : null;
     const sec = (() => { if (!it) return ''; for (let b = it.bar; b >= 0; b--) if (run.tl.bars[b].section) return run.tl.bars[b].section; return ''; })();
     const sig = [w.k, w.countIn, beatN, nt && nt.beat, hidden, fb && fb.t, run.status, run.view.heard && run.view.heard.t, run.view.notice].join('|');
@@ -531,7 +532,7 @@
       if (w.countIn) tgt = `<div class="target ltgt"><span class="ipill">${I('metro', 14)}${run.o.tempo} bpm</span></div>`;
       else if (nt) tgt = hidden ? `<div class="target ltgt"><span class="gl gl-q" style="--s:52px">?</span><span class="lchord">${esc(nt.name)}</span></div>` : `<div class="target ltgt">${K.glyph(nt.deg, nt.pl.q, 52)}<span class="lchord">${esc(nt.name)}</span><span class="ipill">${I('metro', 14)}${st.timing === 'anticip' ? '&amp; before' : st.timing === 'either' ? 'Beat or before' : 'On the beat'}</span></div>`;
       else tgt = `<div class="target"><div class="big">${esc(bar && it ? '' : '')}</div></div>`;
-      const nb = it ? it.beats : 4; let beats = ''; for (let i = 0; i < nb; i++) beats += `<i class="${i === beatN ? 'on' : ''}${i === 0 ? ' one' : ''}"></i>`;
+      let beats = ''; for (let i = 0; i < SL.length; i++) beats += `<i class="${i === beatN ? 'on' : ''}${i === 0 ? ' one' : ''}"></i>`;
       let heard = '';
       if (run.inputMode === 'mic' && run.view.heard && performance.now() - run.view.heard.t < 1500) heard = `<span class="sgheard">${I('mic', 14)}${CT.noteName(run.view.heard.midi)}</span>`;
       panel.innerHTML = `<div class="chart">${tgt}<div class="beats">${beats}</div><div class="fb ${fb ? (fb.ok ? 'ok' : 'bad') : ''}">${fb ? (fb.ok ? '✓ ' : '✗ ') + esc(fb.text) : ''}${heard}</div></div>`;
