@@ -108,7 +108,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       g += `<line x1="${x}" x2="${x}" y1="${ST.top - 6}" y2="${ST.top + 4 * ST.gap + 6}" stroke="var(--sv-string)" stroke-width="2.5"/>`;
       if (b.sym) g += `<text x="${x + 4}" y="${ST.sym}" font-size="24" font-weight="700" fill="var(--text)">${esc(prettyChord(b.sym))}</text>`;
       if (b.countIn) g += `<text x="${x + 4}" y="${ST.sym}" font-size="16" font-weight="600" fill="var(--dim)">count-in</text>`;
-      for (let i = 0; i < 4; i++) { const tb = b.t + i * o.spb; if (!o.marks.some(m => Math.abs(m.t - tb) < o.spb * 0.1)) g += slash(X(tb) + B / 2, b.countIn); }
+      // lead sheets: chords that change inside the bar sit over their beat; bars may be shorter or longer than 4
+      (b.chords || []).forEach(c => { g += `<text x="${X(b.t + c.beat * o.spb) + 4}" y="${ST.sym}" font-size="${c.small ? 18 : 24}" font-weight="700" fill="var(--text)">${esc(prettyChord(c.sym))}</text>`; });
+      for (let i = 0; i < (b.beats || 4); i++) { const tb = b.t + i * o.spb; if (!o.marks.some(m => Math.abs(m.t - tb) < o.spb * 0.1)) g += slash(X(tb) + B / 2, b.countIn); }
     });
     const r = Math.min(19, B / 2 + 2);
     o.marks.forEach(m => { g += badge(X(m.t) + B / 2, m, r); });
@@ -174,7 +176,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     // otherwise of the shape whose window holds it (nearest centre where windows overlap)
     const tones = pl.tones || [], at2 = (s, f) => tones.find(t => t.s === s && t.f === f);
     const owner = new Map();
-    parts.forEach(p => {
+    if (!o.noVoicing) parts.forEach(p => {
       const pts = (VOICING[p.shape] || []).map(([s, off, d]) => at2(s, p.r + off - (d === '3' && pl.q === 'minor' ? 1 : 0))).filter(Boolean);
       pts.forEach(t => owner.set(t, p));
       if (pts.length > 1) g += `<polyline points="${pts.map(t => xf(t.f) + ',' + ys(t.s)).join(' ')}" fill="none" stroke="${SHAPECOL[p.shape]}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-opacity=".8"/>`;
