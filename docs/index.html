@@ -3334,11 +3334,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     [[0, 1.85, 'R'], [2, 1.85, 'F']],                                                    // halves, root and fifth
     [[0, 0.9, 'R'], [1, 0.9, 'O'], [2, 0.9, 'R'], [3, 0.9, 'O']]                         // octave bounce
   ];
-  // fills: the bar starts like the groove, beats 3 and 4 lead into the next section
+  // fills: the bar starts like the groove; beats 3 and 4 use only roots, octaves and a chromatic approach
+  // to the next bar's root (Yash, 2026-12-14). N-1/N-2 = a half or whole step below it, N+1 a half step above.
   const FILLS = [
-    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'M3'], [3, 0.42, 'F'], [3.5, 0.42, '6']],   // walk up R 3 5 6
-    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'O'], [2.5, 0.42, 'b7'], [3, 0.42, '6'], [3.5, 0.42, 'F']],   // down from the octave
-    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.9, 'F'], [3, 0.42, 'N-2'], [3.5, 0.42, 'N-1']]                    // step into the next root
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'O'], [2.5, 0.42, 'R'], [3, 0.42, 'O'], [3.5, 0.42, 'R']],    // octave bounce
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'R'], [3, 0.42, 'N-2'], [3.5, 0.42, 'N-1']], // chromatic run up
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.9, 'O'], [3, 0.42, 'O'], [3.5, 0.42, 'N+1']],                    // octave, in from above
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'O'], [3, 0.9, 'R'], [3.75, 0.22, 'N-1']]   // late pickup a half step under
   ];
   P.rockBass = function (d, off) {
     const spb = d.spb, T = b => d.t0 + CT.sw8(b, off) * spb, ch = d.chord, nx = d.next || ch;
@@ -3353,9 +3355,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       let i = Math.floor(Math.random() * FILLS.length); if (i === this.rkFill) i = (i + 1) % FILLS.length;
       this.rkFill = i; pat = FILLS[i];
     }
-    const iv = { R: 0, O: 12, F: ch.fifth, M3: ch.third || 4, '6': 9, b7: 10 };
+    const iv = { R: 0, O: 12, F: ch.fifth };
     pat.forEach(([b, len, n], k) => {
-      let m = n === 'N-2' ? nR - 2 : n === 'N-1' ? nR - 1 : R + iv[n];
+      let m = n === 'N-2' ? nR - 2 : n === 'N-1' ? nR - 1 : n === 'N+1' ? nR + 1 : R + iv[n];
       while (m > 52) m -= 12; while (m < 28) m += 12;
       this.bassNote(T(b), m, spb * len, k === 0 ? 0.84 : (b % 1 ? 0.62 : 0.72), 'rock');
     });
