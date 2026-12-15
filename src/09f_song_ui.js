@@ -81,24 +81,25 @@
     const top = (title, back) => `<div class="sgtop"><button class="iconbtn" data-act="${G.picking ? 'sg-pickx' : back}" aria-label="${G.picking ? 'Cancel' : 'Back'}">${G.picking ? I('x', 20) : I('back', 20)}</button><h1 class="grow">${G.picking ? (G.picked.length ? G.picked.length + ' selected' : 'Select songs') : title}</h1>`;
     // same logo banner as the Screen and Guitar pages; tapping it goes to the title screen
     const brand = document.querySelector('#brand svg'), bar = brand ? `<header class="sgbrand"><button data-act="home" aria-label="targetnote home">${brand.outerHTML}</button></header>` : '';
-    // home-style row: actions on the left, Screen | Guitar | Lead sheets toggle on the right
-    const head = acts => `${bar}<div class="hhead sghh">${acts}<div class="grow"></div>${A.pathToggle ? A.pathToggle('sheets') : ''}</div>`;
+    // home-style row with the Screen | Guitar | Lead sheets toggle on the right; adding things goes through the floating +
+    const head = () => `${bar}<div class="hhead sghh"><div class="grow"></div>${A.pathToggle ? A.pathToggle('sheets') : ''}</div>`;
+    const fab = `<button class="sgfab" data-act="sg-addmenu" aria-label="Add">${I('plus', 26)}</button>`;
     let h;
     // ---- playlists tab
     if (G.tab === 'lists' && !pl) {
       const lists = S.lists();
-      h = head(`<button class="iconbtn" data-act="sg-import" aria-label="Import">${Ic('import', 20)}</button><button class="iconbtn" data-act="sg-plnew" aria-label="New playlist">${I('plus', 20)}</button>`);
+      h = head();
       h += `<div class="sgtabs"><div class="seg"><button data-act="sg-tab" data-v="songs">Songs</button><button class="on" data-act="sg-tab" data-v="lists">Playlists</button></div></div><div class="sgscroll">`;
       if (!lists.length) h += `<div class="sgempty sm"><span class="pico big">${Ic('list', 40)}</span><b>No playlists yet</b><div class="small">Import a playlist from a chart app, or make one and add songs to it.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-plnew">${I('plus', 18)}New playlist</button></div></div>`;
       else h += `<div class="sglist">${lists.map(p => { const n = S.listSongs(p.id).length; return swipeRow(`<button class="sgopen" data-act="sg-pl" data-id="${esc(p.id)}"><span class="sgplic">${Ic('list', 20)}</span><div class="grow"><b>${esc(p.name)}</b><div class="small">${plural(n, 'song')}</div></div>${I('chev', 18)}</button>`, 'sg-swpldel', p.id, 'Delete'); }).join('')}</div><div class="small sgcount">${plural(lists.length, 'playlist')} · swipe left to delete</div>`;
-      return h + '</div>';
+      return h + '</div>' + fab;
     }
     // ---- songs (whole library or one playlist)
     const by = sortBy(), base = pl ? S.listSongs(pl.id) : all;
     const list = by === 'order' && pl ? base : S.sortSongs(base, by === 'order' ? 'title' : by);
     const shown = q ? list.filter(s => (s.title + ' ' + s.composer + ' ' + s.style).toLowerCase().indexOf(q) >= 0) : list;
     const picked = new Set(G.picked);
-    if (!pl && !G.picking) h = head(`${list.length ? `<button class="iconbtn" data-act="sg-pick" aria-label="Select songs">${Ic('check', 20)}</button>` : ''}<button class="iconbtn" data-act="sg-import" aria-label="Import">${Ic('import', 20)}</button><button class="iconbtn" data-act="sg-new" aria-label="New song">${I('plus', 20)}</button>`);
+    if (!pl && !G.picking) h = head();
     else {
     h = bar + top(pl ? esc(pl.name) : 'Lead sheets', pl ? 'sg-pl' : 'sg-close');
     if (G.picking) h += `<button class="btn sm ghost" data-act="sg-pickall">${shown.length && shown.every(s => picked.has(s.id)) ? 'None' : 'All'}</button>`;
@@ -107,7 +108,9 @@
     }
     if (!pl && !G.picking) h += `<div class="sgtabs"><div class="seg"><button class="on" data-act="sg-tab" data-v="songs">Songs</button><button data-act="sg-tab" data-v="lists">Playlists</button></div></div>`;
     h += `<div class="sgscroll">`;
-    if (list.length > 1) h += `<div class="sgsort"><span class="small">Sort</span>${SORTS.filter(x => pl || x[0] !== 'order').map(x => `<button class="chip${by === x[0] ? ' on' : ''}" data-act="sg-sort" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+    // sort chips spread across the row; in the library, Select is the circled check at the end
+    const selBtn = !pl && !G.picking && list.length ? `<button class="sgselb" data-act="sg-pick" aria-label="Select songs">${Ic('check', 22)}</button>` : '';
+    if (list.length > 1 || selBtn) h += `<div class="sgsort">${list.length > 1 ? `<span class="small">Sort</span>${SORTS.filter(x => pl || x[0] !== 'order').map(x => `<button class="chip${by === x[0] ? ' on' : ''}" data-act="sg-sort" data-v="${x[0]}">${x[1]}</button>`).join('')}` : '<span class="grow"></span>'}${selBtn}</div>`;
     if (list.length > 6) h += `<label class="sgsearch">${Ic('search', 18)}<input id="sgq" type="search" placeholder="Search" value="${esc(G.q)}" autocomplete="off"></label>`;
     if (!all.length) h += `<div class="sgempty"><span class="pico big">${Ic('sheet', 44)}</span><b>No songs yet</b><div class="small">Import a chart file or link, or write a new chart.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-import">${Ic('import', 18)}Import</button><button class="btn" data-act="sg-new">${I('plus', 18)}New</button></div></div>`;
     else if (pl && !list.length) h += `<div class="sgempty sm"><b>This playlist is empty</b><div class="small">In Songs, tap ⋯ on a song or select several, then Add to playlist.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="sg-tab" data-v="songs">Songs</button><button class="btn" data-act="sg-new">${I('plus', 18)}New song</button></div></div>`;
@@ -118,6 +121,7 @@
       const n = G.picked.length, dis = n ? '' : ' disabled', b = (v, ic, label, cls) => `<button${cls ? ' class="' + cls + '"' : ''} data-act="sg-bulk" data-v="${v}"${dis}>${ic}<span>${label}</span></button>`;
       h += `<div class="sgselbar">${b('export', Ic('share', 22), 'Export')}${b('add', Ic('listadd', 22), 'Add to')}${pl ? b('move', Ic('move', 22), 'Move to') : ''}${b('dup', Ic('dup', 22), 'Duplicate')}${pl ? b('remove', I('x', 22), 'Remove') : ''}${b('delete', Ic('trash', 22), 'Delete', 'bad')}</div>`;
     }
+    if (!pl && !G.picking) h += fab;
     return h;
   }
 
@@ -343,6 +347,10 @@
     if (sh.type === 'plname') {
       const p = sh.id ? S.getList(sh.id) : null;
       return `<h3>${p ? 'Rename playlist' : 'New playlist'}</h3>${sh.ids && sh.ids.length ? `<div class="small">${sh.op === 'move' ? 'Moves' : 'Adds'} ${plural(sh.ids.length, 'song')} to it.</div>` : ''}<div class="field"><input class="sgin" id="sgplname" value="${esc(p ? p.name : '')}" placeholder="Playlist name" autocomplete="off" maxlength="60"></div>${msg}<div class="row" style="margin-top:12px"><button class="btn primary grow" data-act="sg-plsave">${p ? 'Save' : 'Create'}</button>${close}</div>`;
+    }
+    if (sh.type === 'addmenu') {
+      const row = (act, ic, label) => `<button class="sgmrow" data-act="${act}">${ic}<span>${label}</span></button>`;
+      return `<h3>Add</h3><div class="sgmenu">${row('sg-new', I('plus', 20), 'New song')}${row('sg-import', Ic('import', 20), 'Import songs or playlists')}${row('sg-plnew', Ic('list', 20), 'New playlist')}</div><div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act="sg-sheetx">Close</button></div>`;
     }
     if (sh.type === 'plmenu') {
       const p = S.getList(sh.id); if (!p) return '';
@@ -776,6 +784,7 @@
       // playlists
       case 'sg-pl': G.pl = d.id || null; G.tab = 'lists'; G.q = ''; endPick(); G.keepScroll = false; draw(); return true;
       case 'sg-plnew': G.sheet = { type: 'plname' }; draw(); focusSoon('#sgplname'); return true;
+      case 'sg-addmenu': G.sheet = { type: 'addmenu' }; draw(); return true;
       case 'sg-plmenu': G.sheet = { type: 'plmenu', id: G.pl }; draw(); return true;
       case 'sg-plrename': G.sheet = { type: 'plname', id: G.pl }; draw(); focusSoon('#sgplname', true); return true;
       case 'sg-plsave': {

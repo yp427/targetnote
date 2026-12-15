@@ -423,6 +423,12 @@ html.fit #view{padding-left:calc(16px + var(--safe-l));padding-right:calc(16px +
 .sgtabs{padding:0 16px 10px}.sgtabs .seg{max-width:360px}
 .sgsort{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}.sgsort::-webkit-scrollbar{display:none}
 .sgsort .chip{flex:none;padding:6px 11px;font-size:12px}.sgsort .small{flex:none;margin-right:2px}
+/* library: chips spread evenly, circled-check Select at the end, floating + bottom right */
+.sgv-lib .sgsort{justify-content:space-between}
+.sgselb{flex:none;width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;color:var(--dim)}.sgselb:active{color:var(--acc)}
+.sgfab{position:absolute;right:calc(18px + var(--safe-r));bottom:calc(22px + var(--safe-b));width:58px;height:58px;border-radius:29px;background:var(--acc);color:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:3}
+.sgfab:active{transform:scale(.94)}.sgfab svg{width:26px;height:26px;stroke:currentColor}
+#songroot:has(.sgfab) .sgscroll{padding-bottom:96px}
 .sgtoast.act{display:flex;align-items:center;gap:14px;padding:6px 6px 6px 16px}
 .sgtoast.act button{background:var(--bg);color:var(--text);border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px}
 .sgmrow .grow .small{display:block;margin-top:2px;font-size:12px;line-height:1.3}

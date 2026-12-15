@@ -51,7 +51,7 @@ const html = fs.readFileSync(__dirname + '/fixtures/abc.html', 'utf8');
   const rv = await page.evaluate(() => { const s = CT.songs.all()[0]; return s.music === s.orig.music && !CT.songs.changedFromOrig(s); }); if (!rv) throw new Error('revert');
   await page.click('[data-act=sg-edit]');
   // new song
-  await page.click('[data-act=sg-back]'); await page.click('[data-act=sg-new]'); await page.waitForTimeout(100); await shot('new-meta');
+  await page.click('[data-act=sg-back]'); await page.click('[data-act=sg-addmenu]'); await page.click('.sgmenu [data-act=sg-new]'); await page.waitForTimeout(100); await shot('new-meta');
   await page.fill('#sgm-title', 'Blues in F'); await page.click('[data-act=sg-savemeta]'); await page.click('[data-act=sg-etab][data-v=bar]');
   const bl = ['F7', 'Bb7', 'F7', 'F7', 'Bb7', 'Bb7', 'F7', 'D7', 'G-7', 'C7', 'F7 D7', 'G-7 C7'];
   for (let i = 0; i < 12; i++) { await page.click(`.lbar[data-bar="${i}"]`); await page.fill('#sgchords', bl[i]); await page.click('[data-act=sg-setchords]'); }
