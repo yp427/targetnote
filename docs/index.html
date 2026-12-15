@@ -609,6 +609,27 @@ html.fit #view{padding-left:calc(16px + var(--safe-l));padding-right:calc(16px +
 .spkh{font-size:12px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin:6px 4px 6px}
 .spkrow{padding:10px 14px}.spkrow b{font-size:15px}.spkrow.on{background:var(--accs)}
 .spkck{color:var(--acc);display:flex;flex:none}
+.so-shuf{margin-top:6px;gap:10px}.so-shuf>div:first-child{flex:1}
+.so-shufamt{margin:2px 0 4px}.so-shufamt b{text-align:left;color:var(--dim)}
+.so-labrow{display:flex;align-items:center;min-height:30px}.so-labrow .so-reset{text-transform:none;letter-spacing:0}
+.so-meters{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.so-meters .so-st{font-size:14px;font-variant-numeric:tabular-nums}
+.so-note{margin-top:6px}
+.so-shuf.dis{opacity:.4}
+/* times through (08f_reps.js) */
+.reps{display:flex;flex-direction:column;align-items:center}
+.reps-n{font-size:84px;font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--text);margin:4px 0 10px}
+.reps-btns{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:320px}
+.reps-b{width:64px;height:64px;padding:0;background:none;border:0;color:var(--acc)}
+.reps-b svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.reps-b.reset{color:var(--text);width:56px;height:56px}
+.reps-b:disabled{opacity:.3}
+.reps-loop{width:100%;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.reps.compact{flex-direction:row;flex-wrap:wrap;gap:10px}
+.reps.compact .reps-n{font-size:40px;font-weight:400;margin:0;min-width:48px;text-align:center}
+.reps.compact .reps-btns{flex:1;max-width:none;justify-content:flex-start;gap:14px}
+.reps.compact .reps-b{width:44px;height:44px}.reps.compact .reps-b.reset{width:38px;height:38px}
+.reps.compact .reps-loop{margin-top:4px}
 
 [hidden]{display:none!important}
 #sessroot{position:fixed;inset:0;z-index:5;max-width:1100px;margin:0 auto}
@@ -896,6 +917,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     levels: { drums: 0.8, bass: 0.75, keys: 0.7 },
     mute: { drums: false, bass: false, keys: false },
     swing: -1, tempoAdj: 0, brightness: 0.6, reverb: 0.35, vinyl: true, richness: 1,
+    meter: 'auto',           // playback time signature: auto (songs as written, drills 4/4) or '3/4', '6/8', ... (04h_meter.js)
     keysWithMic: 'quiet',    // quiet | on | off
     micOffsetMs: 0, gate: 0.006, calibrated: false, micSens: 'normal', playRms: 0,
     unlockAll: false, wakeLock: true, openMode: false, countIn: true,
@@ -1309,7 +1331,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const reps = Math.max(1, o.repeats || 1), out = [];
     for (let r = 0; r < reps; r++) order.forEach(bi => {
       const rb = res[bi];
-      out.push({ bar: bi, chorus: r, beats: rb.beats, segs: rb.segs.map(s => ({ b: s.b, d: s.d, chord: xp(s.chord) })) });
+      out.push({ bar: bi, chorus: r, beats: rb.beats, ts: rb.ts, segs: rb.segs.map(s => ({ b: s.b, d: s.d, chord: xp(s.chord) })) });
     });
     return { bars, res, order, list: out };
   }
@@ -1406,7 +1428,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const e = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const name = playlist || (songs.length === 1 ? songs[0].title : songs.length + ' songs');
     const link = encodeLink(songs, songs.length > 1 ? (playlist || 'targetnote') : playlist);
-    const keep = songs.map(x => ({ title: x.title, composer: x.composer, style: x.style, key: x.key, music: x.music, comp: x.comp, bpm: x.bpm, repeats: x.repeats, band: x.band, tempo: x.tempo, reps: x.reps, tr: x.tr }));
+    const keep = songs.map(x => ({ title: x.title, composer: x.composer, style: x.style, key: x.key, music: x.music, comp: x.comp, bpm: x.bpm, repeats: x.repeats, band: x.band, tempo: x.tempo, reps: x.reps, loop: x.loop, tr: x.tr }));
     const data = JSON.stringify({ app: 'targetnote', format: 1, exported: new Date().toISOString(), playlist: playlist || null, songs: keep }).replace(/<\//g, '<\\/');
     const rows = songs.map(x => `<li><b>${e(x.title)}</b>${x.composer ? ' · ' + e(composerDisplay(x.composer)) : ''}</li>`).join('');
     return `<!DOCTYPE html>
@@ -1436,7 +1458,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const n = {
       id: s.id || uid(), title: s.title || 'Untitled', composer: s.composer || '', style: s.style || '', key: s.key || 'C',
       music: s.music || '', comp: s.comp || '', bpm: s.bpm || 0, repeats: s.repeats || 0,
-      band: s.band || null, tempo: s.tempo || 0, reps: s.reps || 0, tr: s.tr || 0, created: s.created || Date.now(), updated: s.updated || Date.now()
+      band: s.band || null, tempo: s.tempo || 0, reps: s.reps || 0, loop: !!s.loop, tr: s.tr || 0, created: s.created || Date.now(), updated: s.updated || Date.now()
     };
     n.orig = s.orig && typeof s.orig === 'object' ? snapOrig(s.orig) : snapOrig(n);
     return n;
@@ -1497,7 +1519,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function styleFor(song) {
     const s = ((song.comp || '') + ' ' + (song.style || '')).toLowerCase();
     if (/r&b|rnb|soul|neo|gospel|pop|ballad(?!.*swing)|slow rock/.test(s) && !/swing|jazz/.test(s)) return 'rnb';
-    if (/funk|disco|rock|reggae|shuffle(?!.*swing)/.test(s)) return 'funk';
+    if (/rock|shuffle(?!.*swing)/.test(s)) return 'rock';
+    if (/funk|disco|reggae/.test(s)) return 'funk';
     if (/bossa|samba|brazil/.test(s)) return 'bossa';
     if (/latin|lo-?fi|hip|afro|cuban|salsa|bolero|calypso/.test(s)) return 'lofi';
     return 'jazz';
@@ -1822,10 +1845,15 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const full = clamp(0.72 - (bpm - 100) * 0.0007, 0.6, 0.72);
     return 0.5 + clamp(sw, 0, 1) * (full - 0.5);
   }
+  // a beat position with its straight upbeat eighth (x.5) moved to the swung spot; anything else as is.
+  // Lets the styles written in straight eighths take the shuffle option.
+  const sw8 = (b, off) => (Math.abs(b - Math.floor(b) - 0.5) < 1e-6 ? Math.floor(b) + off : b);
   // seventh (or sixth) above the root for a quality
   // (triads from lead sheets: major-type take the 6th, diminished the double-flat 7th)
   const sevOf = q => (q === 'maj' || q === '6' || q === 'add9' || q === 'aug' || q === 'sus4' || q === 'dim7') ? 9 : (q.startsWith('maj') || q === 'mmaj7') ? 11 : ((q === '69' || q === 'm6') ? 9 : 10);
 
+  // a 16th-note position in beats; with shuffle the second 16th of each eighth leans late, the funk way
+  const s16b = (n, sw, spb) => Math.floor(n / 2) * 0.5 + ((n % 2) ? 0.5 * swingFrac(sw, spb) : 0);
   // ---------------------------------------------------------------- chords
   const D = { R: 0, b9: 13, '9': 14, '#9': 15, b3: 3, '3': 4, '4': 5, '11': 17, '#11': 18, b5: 6, '5': 7, '#5': 8, b13: 20, '13': 21, '6': 9, b7: 10, '7': 11 };
   function parseDeg(s) { let plus = 0; if (s.endsWith('+')) { plus = 12; s = s.slice(0, -1); } return D[s] + plus; }
@@ -1926,7 +1954,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     lofi: { id: 'lofi', name: 'Lo-fi', base: 62, step: 5, swing: 0.45, lp: 1600, trem: 0.1, tremRate: 3.1, wobble: 9, wet: 0.42, room: 0.24, vinyl: true, desc: 'Dusty, laid back, tape wobble' },
     rnb: { id: 'rnb', name: 'Dreamy R&B', base: 56, step: 4, swing: 0.2, lp: 2100, trem: 0.28, tremRate: 2.4, wobble: 5, wet: 0.52, room: 0.26, vinyl: false, desc: 'Slow, spacious, long Rhodes' },
     funk: { id: 'funk', name: 'Funk', base: 84, step: 5, swing: 0.1, lp: 3000, trem: 0.05, tremRate: 5, wobble: 0, wet: 0.24, room: 0.2, vinyl: false, desc: 'Tight 16ths, syncopated kick, stabs' },
-    bossa: { id: 'bossa', name: 'Midnight Bossa', base: 88, step: 6, swing: 0, lp: 1800, trem: 0.16, tremRate: 2.8, wobble: 3, wet: 0.6, room: 0.22, vinyl: false, desc: 'Soft bossa nova groove with quiet, drifting arpeggios' }
+    bossa: { id: 'bossa', name: 'Midnight Bossa', base: 88, step: 6, swing: 0, lp: 1800, trem: 0.16, tremRate: 2.8, wobble: 3, wet: 0.6, room: 0.22, vinyl: false, desc: 'Soft bossa nova groove with quiet, drifting arpeggios' },
+    rock: { id: 'rock', name: 'Rock Dreams', base: 92, step: 6, swing: 0, lp: 2200, trem: 0.12, tremRate: 3.2, wobble: 2, wet: 0.58, room: 0.24, vinyl: false, desc: 'Straight eighths: kick on 1 and 3, snare on 2 and 4, washy chords' }
   };
   const RUNG_TEMPO_OFFSET = { 1: 0, 2: -4, 3: -4, 4: -6 };
   function tempoFor(styleId, rung, tier, adj) {
@@ -2092,7 +2121,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       // comping guitar: recorded archtop pickup samples (Shinyguitar), darkened toward Yash's reference
       // (energy at 80 to 320 Hz, about -27 dB by 1 kHz with a small lift near 1.7 kHz). Funk stays brighter.
       // Same level control (and mic ducking) as the keys, no tremolo, generous reverb to sit back in the mix.
-      const funkG = cfg.style === 'funk', GT = { jazz: 1000, lofi: 900, rnb: 1150, funk: 3200, bossa: 950 }[cfg.style] || 1100;
+      const funkG = cfg.style === 'funk', GT = { jazz: 1000, lofi: 900, rnb: 1150, funk: 3200, bossa: 950, rock: 1400 }[cfg.style] || 1100;
       const gf = (type, f, q, gain) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; if (gain != null) n.gain.value = gain; return n; };
       const gchain = [gf('highpass', 60, 0.5), gf('lowshelf', 180, 0.7, funkG ? 0 : 5), gf('peaking', 550, 0.8, funkG ? 0 : -7),
         gf('lowpass', GT * (0.75 + 0.4 * cfg.brightness), 0.5), gf('peaking', 1700, 1.2, funkG ? 0 : 6)];
@@ -2276,7 +2305,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     bassNote(t, midi, dur, v, style) {
       // round bass for every style; ring = how long the note takes to fade, bright = pluck amount
       if (this.isPhraseTop(t, 0.03)) v = Math.min(1, v * 1.12);   // the 1 of each 4-bar phrase is firm
-      const P = { jazz: { ring: 0.5, bright: 1 }, lofi: { ring: 0.9, bright: 0.6 }, rnb: { ring: 1.2, bright: 0.4 }, funk: { ring: 0.3, bright: 1.3 }, bossa: { ring: 0.75, bright: 0.45 } }[style] || { ring: 0.6, bright: 1 };
+      const P = { jazz: { ring: 0.5, bright: 1 }, lofi: { ring: 0.9, bright: 0.6 }, rnb: { ring: 1.2, bright: 0.4 }, funk: { ring: 0.3, bright: 1.3 }, bossa: { ring: 0.75, bright: 0.45 }, rock: { ring: 0.45, bright: 0.8 } }[style] || { ring: 0.6, bright: 1 };
       this.roundBass(t, midi, dur, v, P.ring, P.bright);
     }
     roundBass(t, midi, dur, v, ring, bright) {
@@ -2434,6 +2463,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       else if (id === 'lofi') this.lofiDrums(d, cy);
       else if (id === 'rnb') this.rnbDrums(d, cy);
       else if (id === 'bossa') this.bossaDrums(d, cy);
+      else if (id === 'rock') this.rockDrums(d, cy);
       else this.funkDrums(d, cy);
       this.drumBar++;
     }
@@ -2450,7 +2480,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       }
     }
     rnbDrums(d, cy) {
-      const spb = d.spb, T = b => d.t0 + b * spb, human = () => (Math.random() - 0.5) * 0.012;
+      const spb = d.spb, off = swingFrac(d.swing, spb), T = b => d.t0 + sw8(b, off) * spb, human = () => (Math.random() - 0.5) * 0.012;
       this.kick(T(0), 0.78); if (chance(0.5)) this.kick(T(2.75), 0.5);
       this.snap(T(2) + 0.012, 0.5); if (chance(0.3)) this.snap(T(1) + 0.012, 0.22);
       if (cy === 'shaker') { for (let i = 0; i < 8; i++) if (chance(0.7)) this.shaker(T(i / 2) + human(), i % 2 ? 0.3 : 0.5); }
@@ -2461,7 +2491,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     funkDrums(d, cy) {
       // tight: the kick, ghost notes and open hat hold for a 4-bar phrase (funkSetup), timing spread ±2 ms
       const spb = d.spb, T = b => d.t0 + b * spb, sw = d.swing, human = () => (Math.random() - 0.5) * 0.004, F = this.fk || this.funkSetup();
-      const s16 = n => T(n / 4 + ((n % 2) ? sw * 0.04 : 0));
+      const s16 = n => T(s16b(n, sw, spb));
       if (cy === 'hat') for (let n = 0; n < 16; n++) { const accent = n % 4 === 0 ? 0.55 : (n % 2 === 0 ? 0.4 : 0.22); this.hat(s16(n) + human(), accent * (0.95 + Math.random() * 0.1), F.last && n === F.openHat); }
       else if (cy === 'ride') for (let n = 0; n < 16; n += 2) this.ride(s16(n) + human(), n % 4 === 0 ? 0.5 : 0.36);
       F.kicks.forEach(n => this.kick(s16(n), 0.85));
@@ -2500,6 +2530,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         [{ b: off, d: 1.5 }, { b: 2 + off, d: 1.3 }, { b: 3 + off, d: 0.5, next: true }]
       ], 0.018, 0.34, { roll: 0.022 });
       if (id === 'bossa') return this.bossaComp(info);
+      if (id === 'rock') return this.rockComp(info, off);
       if (id === 'rnb') return this.comp(info, [
         [{ b: 0, d: 3.9, att: 0.07 }],
         [{ b: 0, d: 2.2, att: 0.05 }, { b: 2.5, d: 1.5 }],
@@ -2532,11 +2563,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         this.bassNote(T(0) + lag, rootM, spb * 1.9, 0.85, 'lofi');
         if (chance(0.55)) this.bassNote(T(2 + off) + lag, chance(0.5) ? rootM + ch.fifth : rootM + 12, spb * 1.2, 0.7, 'lofi');
       } else if (id === 'bossa') {
-        this.bossaBass(d, T);
+        this.bossaBass(d, b => T(sw8(b, off)));
+      } else if (id === 'rock') {
+        this.rockBass(d, off);
       } else if (id === 'rnb') {
         this.bassNote(T(0), rootM, spb * 2.9, 0.95, 'rnb'); if (chance(0.45)) this.bassNote(T(3), rootM + (chance(0.5) ? 12 : ch.fifth), spb * 0.9, 0.7, 'rnb');
       } else {
-        const s16 = n => T(n / 4 + ((n % 2) ? d.swing * 0.04 : 0));
+        const s16 = n => T(s16b(n, d.swing, spb));
         // locked to the kick, with the same note choices for the whole phrase
         const F = this.fk || this.funkSetup(), iv = { R: 0, '8': 12, '5': ch.fifth };
         F.kicks.forEach((n, i) => this.bassNote(s16(n), rootM + iv[F.bassNotes[i] || 'R'], spb * 0.2, 0.9, 'funk'));
@@ -2547,7 +2580,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       // one long root per bar with a pickup now and then, under the stretched groove
       const id = this.style.id, spb = info.spb, T = b => info.t0 + b * spb, ch = info.chord, rootM = 36 + mod(ch.root, 12), lag = id === 'lofi' ? 0.018 : 0;
       this.bassNote(T(0) + lag, rootM, spb * (id === 'funk' ? 1.2 : 2.8), 0.9, id);
-      if (chance(0.5)) this.bassNote(T(3.5) + lag, chance(0.5) ? rootM + ch.fifth : rootM + 12, spb * 0.45, 0.6, id);
+      if (chance(0.5)) this.bassNote(T(3 + swingFrac(info.swing, spb)) + lag, chance(0.5) ? rootM + ch.fifth : rootM + 12, spb * 0.45, 0.6, id);
     }
     comp(info, cells, lag, vel, o) {
       // landing / sustained bars get a held chord
@@ -2565,7 +2598,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       }
       const jit = o.jit != null ? o.jit : 0.02;
       const gtr = this.opts && this.opts.comp === 'guitar';
-      let hits = cell.map(h => Object.assign({}, h));
+      // shuffle: straight upbeat eighths in a cell move to the swung spot (cells already written swung are left alone)
+      const offC = swingFrac(info.swing, spb);
+      let hits = cell.map(h => Object.assign({}, h, { b: this.style.id === 'funk' ? h.b : sw8(h.b, offC) }));
       // every style: the 1 of each 4-bar phrase gets a firm chord on the downbeat
       if (!info.sustain && !info.sliceIdx && this.isPhraseTop(info.t0)) {
         const first = hits.length ? Math.min(...hits.map(h => h.b)) : 4;
@@ -2644,7 +2679,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     // ---- bossa nova. Straight eighths over a two-bar cycle: soft surdo-style kick (1, 2&, 3, 4&),
     // cross-stick on the bossa clave, quiet shaker or hats, hat foot on 2 and 4.
     bossaDrums(d, cy) {
-      const spb = d.spb, T = b => d.t0 + b * spb, human = () => (Math.random() - 0.5) * 0.008, second = this.drumBar % 2 === 1;
+      const spb = d.spb, off = swingFrac(d.swing, spb), T = b => d.t0 + sw8(b, off) * spb, human = () => (Math.random() - 0.5) * 0.008, second = this.drumBar % 2 === 1;
       this.jazzKick(T(0) + human(), 0.34); this.jazzKick(T(1.5) + human(), 0.16);
       this.jazzKick(T(2) + human(), 0.3); this.jazzKick(T(3.5) + human(), 0.16);
       (second ? [1, 2.5] : [0, 1.5, 3]).forEach((b, i) => this.xstick(T(b) + 0.004 + human(), i === 0 ? 0.5 : 0.42));
@@ -2691,7 +2726,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     // arp: a broken chord that rings over itself. rest: nothing. Plenty of rests leave room for the player.
     bossaComp(info) {
       if (info.sustain) return this.comp(info, [], 0.006, 0.34, { roll: 0.02, sustainAtt: 0.04 });
-      const W = this.cfg.variety === 0 ? { stab: 3, hold: 3, arp: 3, rest: 3 } : { stab: 3, hold: 2.5, arp: 2.5, rest: 3 };
+      // arpeggio bars now come from the Arpeggios option (04i_arp.js); bossa defaults to Mix
+      const W = this.cfg.variety === 0 ? { stab: 3, hold: 3, arp: 0, rest: 3 } : { stab: 3, hold: 2.5, arp: 0, rest: 3 };
       const last = this.bLast;
       if (last.length >= 1 && last[last.length - 1] !== 'rest') W[last[last.length - 1]] *= 0.35;
       if (last.length >= 2 && last[last.length - 1] === last[last.length - 2]) W[last[last.length - 1]] = 0;
@@ -2842,7 +2878,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
   }
 
-  Object.assign(CT, { swingFrac, QUAL, STYLES, RUNG_NAME, buildLoop, tempoFor, Band, safeOut, voicing, chordName, RUNG_TEMPO_OFFSET });
+  Object.assign(CT, { swingFrac, sw8, QUAL, STYLES, RUNG_NAME, buildLoop, tempoFor, Band, safeOut, voicing, chordName, RUNG_TEMPO_OFFSET });
   if (typeof module !== 'undefined') module.exports = CT;
 })();
 
@@ -2856,17 +2892,26 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     lofi: [['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']],
     rnb: [['shaker', 'Shaker'], ['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']],
     funk: [['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']],
-    bossa: [['shaker', 'Shaker'], ['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']]
+    bossa: [['shaker', 'Shaker'], ['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']],
+    rock: [['hat', 'Hi-hat'], ['ride', 'Ride'], ['none', 'None']]
   };
-  const BASE = { feel: 'four', drums: true, bass: true, comp: 'keys', vDrums: 1, vBass: 1, vComp: 1 };
+  // shuffle: swung eighths on or off, shufAmt how far (0 straight to 1 the full tempo-scaled triplet feel).
+  // Yash (2026-12-14): on for jazz only by default. The other styles keep their old swing amount as the
+  // slider's starting point, so switching shuffle on brings back the lilt they used to have.
+  const BASE = { feel: 'four', drums: true, bass: true, comp: 'keys', vDrums: 1, vBass: 1, vComp: 1, shuffle: false, shufAmt: 0.7 };
   const STYLE_DEFAULTS = {
-    jazz: Object.assign({}, BASE, { cymbal: 'auto' }),
-    lofi: Object.assign({}, BASE, { cymbal: 'hat' }),
+    jazz: Object.assign({}, BASE, { cymbal: 'auto', shuffle: true, shufAmt: 1 }),
+    lofi: Object.assign({}, BASE, { cymbal: 'hat', shufAmt: 0.45 }),
     rnb: Object.assign({}, BASE, { cymbal: 'shaker' }),
     funk: Object.assign({}, BASE, { cymbal: 'hat' }),
-    bossa: Object.assign({}, BASE, { cymbal: 'shaker', comp: 'guitar' })
+    bossa: Object.assign({}, BASE, { cymbal: 'shaker', comp: 'guitar', arp: 'mix' }),
+    rock: Object.assign({}, BASE, { cymbal: 'hat' })
   };
-  const KEYS = ['feel', 'drums', 'bass', 'comp', 'cymbal', 'vDrums', 'vBass', 'vComp'];
+  // arpeggios (rock, lo-fi, R&B, bossa): arp 'on' | 'off', arpAmt from less (0.05) to always (1).
+  // Bossa is on by default (Yash, 2026-12-14). Older stored values (some/lots/mix) count as on.
+  const ARP_STYLES = ['rock', 'lofi', 'bossa', 'rnb'];
+  ARP_STYLES.forEach(id => { const d = STYLE_DEFAULTS[id]; d.arp = d.arp ? 'on' : 'off'; d.arpAmt = id === 'bossa' ? 0.4 : 0.35; });
+  const KEYS = ['arp', 'arpAmt', 'feel', 'drums', 'bass', 'comp', 'cymbal', 'vDrums', 'vBass', 'vComp', 'shuffle', 'shufAmt'];
   let cache = null;
   function all() {
     if (!cache) {
@@ -2885,6 +2930,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const o = Object.assign({}, STYLE_DEFAULTS[id] || BASE, (all()[id]) || {});
     if (!CYMBALS[id] || !CYMBALS[id].some(c => c[0] === o.cymbal)) o.cymbal = (STYLE_DEFAULTS[id] || {}).cymbal;
     if (o.bpm == null) o.bpm = null;
+    if (o.arp && o.arp !== 'off' && o.arp !== 'on') o.arp = 'on';
     return o;
   }
   function setStyleOpt(id, key, val) {
@@ -2900,9 +2946,11 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   function resetStyleTempo(id) { const a = all(); if (a[id]) delete a[id].bpm; CT.store.set('styleOpts', a); }
   function styleOptsChanged(id) { const o = (all()[id]) || {}; return KEYS.some(k => k in o); }
+  // how much the band swings for a style right now (0 = straight eighths)
+  function swingFor(id) { const o = styleOpts(id); return o.shuffle ? Math.max(0, Math.min(1, +o.shufAmt || 0)) : 0; }
   function setAllStyleOpts(v) { cache = v && typeof v === 'object' ? v : {}; CT.store.set('styleOpts', cache); }
 
-  Object.assign(CT, { CYMBALS, STYLE_DEFAULTS, styleOpts, setStyleOpt, resetStyleOpts, resetStyleTempo, styleOptsChanged, allStyleOpts: () => all(), setAllStyleOpts });
+  Object.assign(CT, { CYMBALS, STYLE_DEFAULTS, styleOpts, setStyleOpt, resetStyleOpts, resetStyleTempo, styleOptsChanged, swingFor, ARP_STYLES, allStyleOpts: () => all(), setAllStyleOpts });
   if (typeof module !== 'undefined') module.exports = CT;
 })();
 
@@ -3244,9 +3292,406 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (info.sustain) return this.comp(info, [], 0, 0.36, { roll: 0.01 });
     const pat = F.last && F.answer ? F.answer : F.stab;
     // the 16ths sit where the hats and kick sit: comp() adds t0 + b * spb, no lag, no jitter, no drift
-    const cell = pat.map(([n, v]) => ({ b: n / 4 + ((n % 2) ? sw * 0.04 : 0), d: 0.13, v: v * (0.97 + Math.random() * 0.06), att: 0.004, roll: 0.002, next: n >= 14 }));
+    const cell = pat.map(([n, v]) => ({ b: Math.floor(n / 2) * 0.5 + ((n % 2) ? 0.5 * CT.swingFrac(sw, spb) : 0), d: 0.13, v: v * (0.97 + Math.random() * 0.06), att: 0.004, roll: 0.002, next: n >= 14 }));
     return this.comp(info, [], 0, 0.44, { jit: 0.002, cell });
   };
+})();
+
+'use strict';
+var CT = (typeof CT !== 'undefined') ? CT : {};
+// Rock Dreams (Yash, 2026-12-14): straight ahead, no real syncopation. Kick on 1 and 3, snare on 2 and 4,
+// hi-hat eighths. Bass and comping stay on the beat; the "dreams" part is the wash: long chords, ringing
+// broken chords and a wetter room than the other straight styles.
+(function () {
+  const P = CT.Band.prototype;
+  const mod = (n, m) => ((n % m) + m) % m;
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const chance = p => Math.random() < p;
+
+  P.rockDrums = function (d, cy) {
+    const spb = d.spb, off = CT.swingFrac(d.swing, spb), T = b => d.t0 + CT.sw8(b, off) * spb;
+    const human = () => (Math.random() - 0.5) * 0.006, pos = this.drumBar % 4, end = pos === 3;
+    this.kick(T(0) + human(), this.isPhraseTop(d.t0) ? 0.9 : 0.82);
+    this.kick(T(2) + human(), 0.74);
+    this.snare(T(1) + human(), 0.72);
+    // the last bar of a 4-bar phrase: now and then two eighths on the snare into the next 1, never busier
+    if (end && chance(0.45)) { this.snare(T(3) + human(), 0.66); this.snare(T(3.5) + human(), 0.5); }
+    else this.snare(T(3) + human(), 0.76);
+    if (cy === 'hat') {
+      for (let i = 0; i < 8; i++) {
+        const b = i / 2, open = end && i === 7 && chance(0.4);
+        this.hat(T(b) + human(), (i % 2 ? 0.24 : 0.4) * (0.94 + Math.random() * 0.12), open, false);
+      }
+    } else if (cy === 'ride') {
+      for (let i = 0; i < 8; i++) this.ride(T(i / 2) + human(), i % 2 ? 0.3 : 0.44);
+      [1, 3].forEach(b => this.hat(T(b) + human(), 0.35, false, true));
+    }
+  };
+
+  // Rock bass (Yash, 2026-12-14: the first one was too close to a walking bass). Roots only, in fixed
+  // rhythms: one main groove, a few others for bridge sections, and a fill in the last bar of a section.
+  // Songs use the chart's section letters (A and the intro are main, other letters are bridges, a fill
+  // before each new section). Drills: 8-bar sections, every 4th one a bridge.
+  // [beat, length in beats, note] with note R root, O octave, F fifth
+  const MAIN = [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 1.4, 'R'], [3.5, 0.4, 'R']];        // 1 . 2& 3 . 4&
+  const BRIDGE = [
+    [[0, 0.42, 'R'], [0.5, 0.42, 'R'], [1, 0.42, 'R'], [1.5, 0.42, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'R'], [3, 0.42, 'R'], [3.5, 0.42, 'R']],  // driving eighths
+    [[0, 1.85, 'R'], [2, 1.85, 'F']],                                                    // halves, root and fifth
+    [[0, 0.9, 'R'], [1, 0.9, 'O'], [2, 0.9, 'R'], [3, 0.9, 'O']]                         // octave bounce
+  ];
+  // fills: the bar starts like the groove; beats 3 and 4 use only roots, octaves and a chromatic approach
+  // to the next bar's root (Yash, 2026-12-14). N-1/N-2 = a half or whole step below it, N+1 a half step above.
+  const FILLS = [
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'O'], [2.5, 0.42, 'R'], [3, 0.42, 'O'], [3.5, 0.42, 'R']],    // octave bounce
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'R'], [3, 0.42, 'N-2'], [3.5, 0.42, 'N-1']], // chromatic run up
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.9, 'O'], [3, 0.42, 'O'], [3.5, 0.42, 'N+1']],                    // octave, in from above
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'O'], [3, 0.9, 'R'], [3.75, 0.22, 'N-1']]   // late pickup a half step under
+  ];
+  P.rockBass = function (d, off) {
+    const spb = d.spb, T = b => d.t0 + CT.sw8(b, off) * spb, ch = d.chord, nx = d.next || ch;
+    const R = 33 + mod(ch.root - 33, 12), nR = 33 + mod(nx.root - 33, 12), bar = this.barNo || 0;
+    const song = d.section != null;
+    const bridge = song ? !/^(A|i|)$/.test(d.section || '') : Math.floor(bar / 8) % 4 === 3;
+    const fill = song ? !!d.sectionEnd : bar % 8 === 7;
+    const key = song ? 's' + d.section : 'd' + Math.floor(bar / 8);
+    if (bridge && this.rkSec !== key) { this.rkSec = key; this.rkBridge = Math.floor(Math.random() * BRIDGE.length); }
+    let pat = bridge ? BRIDGE[this.rkBridge || 0] : MAIN;
+    if (fill && !d.half1) {
+      let i = Math.floor(Math.random() * FILLS.length); if (i === this.rkFill) i = (i + 1) % FILLS.length;
+      this.rkFill = i; pat = FILLS[i];
+    }
+    const iv = { R: 0, O: 12, F: ch.fifth };
+    pat.forEach(([b, len, n], k) => {
+      let m = n === 'N-2' ? nR - 2 : n === 'N-1' ? nR - 1 : n === 'N+1' ? nR + 1 : R + iv[n];
+      while (m > 52) m -= 12; while (m < 28) m += 12;
+      this.bassNote(T(b), m, spb * len, k === 0 ? 0.84 : (b % 1 ? 0.62 : 0.72), 'rock');
+    });
+  };
+
+  // Comping: tasteful rock rhythms with space. Mostly one or two chords a bar that ring, a single push
+  // (on 2& or 4&) at most, and an empty bar now and then. One rhythm holds for a 4-bar phrase.
+  // Yash (2026-12-14): the first version was too busy and crowded (keys and guitar only; drums and bass stay).
+  const ROCK = [
+    [{ b: 0, d: 3.6 }],                                                    // whole note
+    [{ b: 0, d: 1.4 }, { b: 1.5, d: 2.3, v: 1.05 }],                       // 1, then the push on 2& rings
+    [{ b: 0, d: 3.2 }, { b: 3.5, d: 0.45, v: 1.05, next: true }],          // ring, anticipate the next chord
+    [{ b: 0, d: 1.85 }, { b: 2, d: 1.75 }]                                 // halves
+  ];
+  const ANSWER = [[{ b: 0, d: 1.4 }], [{ b: 0, d: 3.2 }, { b: 3.5, d: 0.45, v: 1.05, next: true }]];
+  P.rockComp = function (info, off) {
+    if (info.sustain) return this.comp(info, [], 0.008, 0.34, { roll: 0.02, sustainAtt: 0.05 });
+    const pos = (this.barNo || 0) % 4;
+    if (this.rkCell == null || pos === 0) {
+      let i = this.cfg.variety === 0 ? 0 : Math.floor(Math.random() * ROCK.length);
+      if (i === this.rkCell && ROCK.length > 1) i = (i + 1) % ROCK.length;
+      this.rkCell = i; this.rkAnswer = chance(0.4);
+    }
+    // a bar of space now and then (never the 1 of a phrase)
+    if (pos === 2 && this.cfg.variety !== 0 && chance(0.18)) return [];
+    const base = pos === 3 && this.rkAnswer ? pick(ANSWER) : ROCK[this.rkCell];
+    const cell = base.map(h => Object.assign({}, h, { v: (h.v || 1) * (0.93 + Math.random() * 0.1) }));
+    return this.comp(info, [], 0.006, 0.33, { roll: 0.012, jit: 0.005, cell });
+  };
+  if (typeof module !== 'undefined') module.exports = CT;
+})();
+
+'use strict';
+var CT = (typeof CT !== 'undefined') ? CT : {};
+// Time signatures for playback (Yash, 2026-12-14): a setting in the band pop-up that plays drills and lead
+// sheets in 2/4, 3/4, 4/4, 5/4, 5/8, 6/8, 7/8 or 12/8 without editing the song. 'auto' keeps each song's
+// own meter and plays drills in 4/4.
+// Tempo always counts quarter notes, so an eighth in 6/8 lasts half a beat at the set bpm.
+// 4/4 goes through each style's own groove. Every other meter uses the groove below: the style's own kit
+// sounds, kick and snare placed by the meter's groups, the bass and comping on the group starts.
+(function () {
+  const mod = (n, m) => ((n % m) + m) % m;
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const chance = p => Math.random() < p;
+  // n pulses of 1/unit; groups = pulses per felt beat; K and S = kick and snare (backbeat) pulses
+  const METERS = {
+    '2/4': { n: 2, unit: 4, groups: [2], K: [0], S: [1] },
+    '3/4': { n: 3, unit: 4, groups: [3], K: [0], S: [2] },
+    '4/4': { n: 4, unit: 4, groups: [2, 2], K: [0, 2], S: [1, 3] },
+    '5/4': { n: 5, unit: 4, groups: [3, 2], K: [0, 3], S: [2, 4] },
+    '5/8': { n: 5, unit: 8, groups: [3, 2], K: [0], S: [3] },
+    '6/8': { n: 6, unit: 8, groups: [3, 3], K: [0], S: [3] },
+    '7/8': { n: 7, unit: 8, groups: [2, 2, 3], K: [0, 4], S: [2] },
+    '12/8': { n: 12, unit: 8, groups: [3, 3, 3, 3], K: [0, 6], S: [3, 9] }
+  };
+  const IDS = Object.keys(METERS);
+  IDS.forEach(id => {
+    const M = METERS[id]; M.id = id; M.q = 4 / M.unit; M.beats = M.n * M.q;
+    let p = 0; M.starts = M.groups.map(g => { const s = p; p += g; return s; });
+    // where the staff draws a beat slash, in quarter beats: every quarter, or every group in eighth meters
+    M.slashes = M.unit === 4 ? Array.from({ length: M.n }, (_, i) => i) : M.starts.map(s => s * M.q);
+  });
+  // a song's own meter (lead sheet time signature code) when it plays the same length in our table
+  const NATIVE = { '24': '2/4', '34': '3/4', '44': '4/4', '54': '5/4', '68': '6/8', '12': '12/8' };
+  const setting = () => { const s = CT.settings ? CT.settings() : {}; return METERS[s.meter] ? s.meter : 'auto'; };
+  // the meter to play: the playback setting, or for 'auto' the song's own (ts) or 4/4
+  function meterFor(ts) {
+    const m = setting();
+    if (m !== 'auto') return METERS[m];
+    return METERS[NATIVE[ts] || '4/4'];
+  }
+  // a lead sheet bar of `beats` quarter beats played as one bar of meter M: chord changes keep their place
+  // in the bar, moved to the nearest beat (or group start in eighth meters)
+  function remapSegs(segs, beats, M) {
+    const grid = M.unit === 4 ? Array.from({ length: M.n }, (_, i) => i) : M.starts.map(s => s * M.q);
+    const snap = x => grid.reduce((a, g) => Math.abs(g - x) < Math.abs(a - x) ? g : a, 0);
+    const out = [];
+    segs.forEach(s => {
+      const b = snap(s.b * M.beats / (beats || 4));
+      if (out.length && out[out.length - 1].b === b) out[out.length - 1] = Object.assign({}, s, { b });
+      else out.push(Object.assign({}, s, { b }));
+    });
+    out.forEach((s, k) => { s.d = (k + 1 < out.length ? out[k + 1].b : M.beats) - s.b; });
+    return out;
+  }
+
+  const P = CT.Band.prototype;
+  const songBar = P.songBar, loopBar = P.loopBar;
+  P.songBar = function (info) {
+    const M = info.meter;
+    if (!M || M.id === '4/4') return songBar.call(this, info);
+    return this.meterBar(info);
+  };
+  P.loopBar = function (info) {
+    const M = info.meter;
+    if (!M || M.id === '4/4') return loopBar.call(this, info);
+    this.meterBar(Object.assign({}, info, { segs: info.countIn ? [] : [{ b: 0, d: M.beats, chord: info.chord }] }));
+  };
+
+  // info: { t0, spb (quarter), meter, segs [{b, d, chord}] in quarter beats, next, swing, countIn }
+  P.meterBar = function (info) {
+    const M = info.meter, spb = info.spb, p = spb * M.q, Tp = i => info.t0 + i * p, len = Math.min(M.beats, info.beats || M.beats) * spb;
+    if (info.countIn) {
+      this.barNo = 0; this.feelBar = 0; this.drumBar = 0;
+      if (M.unit === 4) for (let i = 0; i < M.n; i++) this.click(Tp(i), i === 0);
+      else M.starts.forEach((s, k) => this.click(Tp(s), k === 0));
+      return;
+    }
+    const o = this.opts = this.readOpts(); this.applyMix();
+    this.markPhrase(info.t0, len);
+    const segs = info.segs || [], first = segs.find(s => s.chord) || null;
+    if (this.style.id === 'jazz') this.jazzSetup(Object.assign({}, info, { chord: first ? first.chord : null }));
+    const sw = M.unit === 4 ? (info.swing || 0) : 0, off = CT.swingFrac(sw, spb);
+    // eighth positions in quarter beats; in quarter meters the upbeat takes the shuffle
+    const T = b => info.t0 + CT.sw8(b, off) * spb;
+    this.compCell = null;
+    const nextOf = k => { for (let j = k + 1; j < segs.length; j++) if (segs[j].chord) return segs[j].chord; return info.next || (segs[k] && segs[k].chord); };
+    segs.forEach((s, k) => {
+      if (!s.chord) return;
+      const si = Object.assign({}, info, { t0: T(s.b), chord: s.chord, next: nextOf(k), b0: s.b, d: s.d, sliceIdx: k, swing: sw });
+      this.gateWin = [info.t0 + s.b * spb - 0.3 * spb, info.t0 + (s.b + s.d) * spb - 0.01, spb * 0.15];
+      try {
+        if (o.comp !== 'none') this.meterComp(si, M, T, off);
+        if (o.bass) this.meterBass(si, M, T);
+      } finally { this.gateWin = null; }
+    });
+    if (o.drums) {
+      this.gateWin = [info.t0 - 0.3 * spb, info.t0 + len - 0.01, spb * 0.3];
+      try { this.meterDrums(info, M, T, o.cymbal); } finally { this.gateWin = null; }
+      this.drumBar++;
+    }
+    if (this.style.id === 'lofi' && this.cfg.vinyl) for (let i = 0; i < 4; i++) if (chance(0.5)) this.tick(info.t0 + Math.random() * len, 0.05 + Math.random() * 0.11);
+    this.feelBar++; this.barNo++;
+  };
+
+  P.meterDrums = function (info, M, T, cy) {
+    const id = this.style.id, q = M.q, human = () => (Math.random() - 0.5) * 0.008;
+    const end = this.drumBar % 4 === 3, top = this.isPhraseTop(info.t0), jazz = id === 'jazz';
+    const br = jazz ? this.br : false;
+    const lag = id === 'lofi' ? 0.018 : 0;
+    // time: eighths (quarter meters) or every pulse (eighth meters), louder on the group starts
+    const steps = M.unit === 4 ? M.n * 2 : M.n, at = i => (M.unit === 4 ? i / 2 : i * q);
+    const groupStart = b => M.starts.some(s => Math.abs(s * q - b) < 1e-6);
+    const keep = jazz ? null : cy;
+    for (let i = 0; i < steps; i++) {
+      const b = at(i), t = T(b) + lag + human(), strong = groupStart(b), onBeat = Math.abs(b - Math.round(b)) < 1e-6;
+      const v = strong ? 1 : onBeat ? 0.8 : 0.62;
+      if (jazz) {
+        // ride on every beat with the skip note before the backbeats; eighth meters ride the pulse
+        if (cy === 'hat24') continue;
+        const skip = M.unit === 4 ? (!onBeat && M.S.some(s => Math.abs(s - Math.ceil(b)) < 1e-6) && chance(0.9)) : true;
+        if (onBeat || skip) this.ride(t, (onBeat ? 0.62 : 0.4) * (strong ? 1.05 : 1), br);
+      } else if (keep === 'hat') this.hat(t, 0.4 * v, false, false);
+      else if (keep === 'ride') { if (onBeat || M.unit === 8) this.ride(t, 0.46 * v); }
+      else if (keep === 'shaker') this.shaker(t, 0.42 * v);
+    }
+    const sn = (b, v) => {
+      const t = T(b) + lag + human();
+      if (jazz || (id === 'bossa' && cy !== 'none')) return this.hat(t, v, false, true);
+      if (id === 'bossa') return this.xstick(t, v * 0.7);
+      if (id === 'rnb') return this.snap(t + 0.012, v * 0.7);
+      this.snare(t, v);
+    };
+    const kk = (b, v) => { const t = T(b) + human(); if (jazz || id === 'bossa') this.jazzKick(t, v * (jazz ? 0.3 : 0.45)); else this.kick(t, v); };
+    M.K.forEach((pp, k) => { if (!jazz || k === 0 && (top || chance(0.4))) kk(pp * q, (k === 0 ? 0.85 : 0.72) * (top && k === 0 ? 1.08 : 1)); });
+    M.S.forEach((pp, k) => sn(pp * q, jazz ? 0.5 : id === 'funk' || id === 'rock' ? 0.78 : 0.62));
+    if (jazz && cy === 'hat24') M.S.forEach(pp => this.hat(T(pp * q), 0.8, false, true));
+    if (id === 'bossa') M.starts.forEach((s, k) => { if (k) this.xstick(T(s * q) + 0.004 + human(), 0.42); });
+    // the last bar of each 4-bar phrase leads into the next 1 with a light pickup
+    if (end && chance(0.45) && !jazz && id !== 'bossa') {
+      const lastP = (M.n - 1) * q;
+      this.snare(T(lastP) + human(), 0.5, false);
+      if (M.unit === 4) this.snare(T(lastP + 0.5) + human(), 0.4, false);
+    }
+    if (jazz && end && chance(0.4)) this.snare(T((M.n - 1) * q) + human(), 0.34, false);
+  };
+
+  P.meterBass = function (si, M, T) {
+    const id = this.style.id, spb = si.spb, ch = si.chord, nx = si.next || ch, q = M.q;
+    const R = 33 + mod(ch.root - 33, 12), fifth = R + ch.fifth > 50 ? R + ch.fifth - 12 : R + ch.fifth, third = R + (ch.third || 4);
+    const nextR = 33 + mod(nx.root - 33, 12), step = nextR > R ? nextR - 1 : nextR + 1, change = nx.root !== ch.root;
+    const from = si.b0, to = si.b0 + si.d;
+    const notes = [];   // {b, m, d, v}
+    if (id === 'jazz' && M.unit === 4) {
+      // walking quarters: root, chord tones, and a chromatic step into the next chord on the last beat
+      const n = Math.round(si.d);
+      for (let k = 0; k < n; k++) {
+        let m = k === 0 ? R : (k === n - 1 && change) ? step : pick([third, fifth, R + 12 > 55 ? R : R + 12, fifth]);
+        notes.push({ b: from + k, m, d: 0.92, v: k === 0 ? 0.85 : 0.72 });
+      }
+    } else {
+      // the root on the chord's first beat, then the fifth or root on each group start; a step into a change
+      const starts = M.starts.map(s => s * q).filter(b => b >= from - 1e-6 && b < to - 1e-6);
+      if (!starts.length || starts[0] > from + 1e-6) starts.unshift(from);
+      const rock = id === 'rock' || id === 'funk';
+      starts.forEach((b, k) => {
+        const nb = k + 1 < starts.length ? starts[k + 1] : to, last = k === starts.length - 1;
+        const m = k === 0 ? R : (k % 2 ? fifth : R);
+        if (rock && M.unit === 4) {
+          // straight quarters (eighths in the rock style) through the group
+          for (let x = b; x < nb - 1e-6; x += (id === 'rock' ? 0.5 : 1)) notes.push({ b: x, m: last && change && x + (id === 'rock' ? 0.5 : 1) >= nb - 1e-6 && x > b ? step : m, d: id === 'rock' ? 0.42 : 0.85, v: x === b ? 0.82 : 0.62 });
+        } else {
+          notes.push({ b, m, d: (nb - b) * 0.9, v: k === 0 ? 0.85 : 0.7 });
+          if (last && change && nb - b >= 1 && chance(0.6)) { notes[notes.length - 1].d = (nb - b - q) * 0.9; notes.push({ b: nb - q, m: step, d: q * 0.85, v: 0.55 }); }
+        }
+      });
+    }
+    notes.forEach(x => this.bassNote(T(x.b) + (id === 'lofi' ? 0.018 : 0), x.m, x.d * spb, x.v, id));
+  };
+
+  // comping: one chord a group start (or one held chord), with a rest bar now and then for space
+  P.meterComp = function (si, M, T, off) {
+    const id = this.style.id, spb = si.spb, q = M.q, from = si.b0, to = si.b0 + si.d;
+    // Arpeggios option: the chord broken up in eighths (quarter meters) or on every pulse (eighth meters)
+    if (CT.ARP_STYLES.indexOf(id) >= 0 && this.arpPick(si)) return this.arpMeter(si, M);
+    const starts = M.starts.map(s => s * q).filter(b => b >= from - 1e-6 && b < to - 1e-6);
+    if (!starts.length || starts[0] > from + 1e-6) starts.unshift(from);
+    const W = { rnb: [4, 1, 1], lofi: [3, 2, 1], bossa: [2, 2, 2], jazz: [2, 2, 2], funk: [1, 3, 1], rock: [3, 3, 0.5] }[id] || [2, 2, 1];
+    let r = Math.random() * (W[0] + W[1] + W[2]), kind = r < W[0] ? 'hold' : r < W[0] + W[1] ? 'groups' : 'stab';
+    if (this.cfg.variety === 0) kind = (this.barNo || 0) % 2 ? 'groups' : 'hold';
+    const rel = b => b - from, cell = [];
+    if (kind === 'hold') cell.push({ b: 0, d: Math.max(0.3, si.d - 0.15), att: id === 'rnb' ? 0.06 : 0.02 });
+    else if (kind === 'groups') starts.forEach((b, k) => { const nb = k + 1 < starts.length ? starts[k + 1] : to; cell.push({ b: rel(b), d: Math.max(0.25, (nb - b) * 0.85), v: k ? 0.9 : 1 }); });
+    else {
+      // short chords: the first group start, then the upbeat before a later group (quarter meters only)
+      cell.push({ b: 0, d: 0.3 });
+      if (M.unit === 4 && starts.length > 1) cell.push({ b: rel(starts[1]) - 1 + off, d: 0.3, v: 1.05 });
+      else if (starts.length > 1) cell.push({ b: rel(starts[starts.length - 1]), d: 0.3, v: 1.05 });
+    }
+    // the hits are placed by comp() at t0 + b * spb, so pass the slice start without its own swing shift
+    const base = Object.assign({}, si, { t0: si.t0 - (T(from) - (T(0) + from * spb)) });
+    const lag = id === 'lofi' ? 0.018 : id === 'jazz' ? 0.014 : 0.006;
+    return this.comp(base, [], lag, 0.35, { roll: kind === 'hold' ? 0.02 : 0.006, jit: 0.006, cell });
+  };
+
+  Object.assign(CT, { METERS, METER_IDS: IDS, meterFor, meterSetting: setting, remapSegs });
+  if (typeof module !== 'undefined') module.exports = CT;
+})();
+
+'use strict';
+var CT = (typeof CT !== 'undefined') ? CT : {};
+// Arpeggios option for rock, lo-fi, R&B and bossa. A switch, then a slider from Less to Always: the share
+// of bars broken up instead of comped; all the way to Always, every bar is an arpeggio.
+// Yash (2026-12-14): an arpeggio is distinct single notes, often with a rhythm (like the bossa ones), never
+// a fast roll. So notes sit at least an eighth apart and each one rings only a little into the next.
+(function () {
+  const P = CT.Band.prototype;
+  const mod = (n, m) => ((n % m) + m) % m;
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const chance = p => Math.random() < p;
+  const on = o => !!o && o.arp && o.arp !== 'off' && o.comp !== 'none';
+
+  // true when this bar is an arpeggio
+  P.arpPick = function (info) {
+    const o = this.opts || this.readOpts();
+    if (!on(o) || info.sustain) return false;
+    const amt = Math.max(0, Math.min(1, o.arpAmt == null ? 0.35 : +o.arpAmt));
+    if (amt >= 0.99) return true;
+    const last = this.aLast || (this.aLast = []);
+    let p = amt;
+    // below the top of the scale, never three arpeggio bars running, and the 1 of a phrase gets a chord
+    if (amt < 0.6 && last.length >= 2 && last[last.length - 1] && last[last.length - 2]) p = 0;
+    if (this.isPhraseTop(info.t0)) p = 0;
+    const k = chance(p); last.push(k); if (last.length > 4) last.shift();
+    return k;
+  };
+  // chord tones from the voicing up, with the ninth (octave for rock) on top
+  P.arpNotes = function (ch, spb) {
+    const gtr = this.opts.comp === 'guitar' && CT.gtrSamples && CT.gtrSamples();
+    let notes = gtr ? this.shellVoicing(ch, 4 * spb).slice(0, 3) : CT.voicing(ch, this.prevVoicing, null).slice();
+    if (!gtr) this.prevVoicing = notes;
+    notes = Array.from(new Set(notes)).sort((a, b) => a - b);
+    const hi = notes[notes.length - 1];
+    let top = hi + mod(ch.root + (this.style.id === 'rock' ? 0 : 14) - hi, 12); if (top <= hi) top += 12;
+    if (top <= 74) notes.push(top);
+    return { notes, gtr };
+  };
+  // pat: [[beat, note index]] within len beats. Each note rings to the next one plus a short overlap, the last
+  // to the end of the bar, so the notes are heard one by one.
+  P.arpPlay = function (info, pat, len) {
+    const spb = info.spb, A = this.arpNotes(info.chord, spb), dest = A.gtr ? this.arpGtr : this.arpKeys;
+    const off = CT.swingFrac(info.swing || 0, spb);
+    const hits = pat.filter(([b]) => b < len - 0.01).map(([b, k]) => [CT.sw8(b, off), k]);
+    hits.forEach(([b, k], i) => {
+      const nb = i + 1 < hits.length ? hits[i + 1][0] : len;
+      const m = A.notes[Math.min(k, A.notes.length - 1)], t = info.t0 + b * spb + 0.008 + (Math.random() - 0.5) * 0.006;
+      const v = (i === 0 ? 0.34 : 0.28) * (0.88 + Math.random() * 0.2);
+      const dur = (i + 1 < hits.length ? Math.min(nb - b + 0.35, 1.6) : Math.max(0.6, len - b + 0.15)) * spb;
+      if (A.gtr) this.guitarNote(t, m, dur, v, null, dest); else this.rhodes(t, m, dur, v * 0.9, 0.012, dest);
+    });
+  };
+  // rhythmic shapes, notes at least an eighth apart. Rock moves more; the slower styles leave space.
+  const PATS = {
+    rock: [
+      [[0, 0], [0.5, 1], [1, 2], [1.5, 3], [2, 0], [2.5, 1], [3, 2], [3.5, 3]],
+      [[0, 0], [1, 1], [1.5, 2], [2.5, 3], [3, 2]],
+      [[0, 0], [0.5, 2], [1, 1], [2, 3], [2.5, 2], [3, 1]],
+      [[0, 0], [1.5, 1], [2, 2], [3, 3], [3.5, 2]],
+      [[0, 0], [0.5, 1], [1, 2], [2, 3], [3, 2]]
+    ],
+    slow: [
+      [[0, 0], [0.5, 1], [1, 2], [1.5, 3]],
+      [[0, 0], [1, 1], [1.5, 2], [2.5, 3]],
+      [[0.5, 0], [1, 1], [1.5, 2], [2, 4]],
+      [[0, 1], [0.5, 2], [1, 3], [2, 4], [3, 2]],
+      [[0, 0], [1, 2], [2, 1], [3, 3]],
+      [[0, 0], [1.5, 1], [2, 2], [3, 3]]
+    ]
+  };
+  P.arpBar = function (info) {
+    const list = PATS[this.style.id === 'rock' ? 'rock' : 'slow'];
+    let i = Math.floor(Math.random() * list.length);
+    if (i === this.aPat && list.length > 1) i = (i + 1) % list.length;
+    this.aPat = i;
+    this.arpPlay(info, list[i], 4);
+  };
+  // in front of each style's comping
+  const compPart = P.compPart;
+  P.compPart = function (info) {
+    if (CT.ARP_STYLES && CT.ARP_STYLES.indexOf(this.style.id) >= 0 && this.arpPick(info)) { this.arpBar(info); return []; }
+    return compPart.call(this, info);
+  };
+  // the time-signature groove (04h): eighths in quarter meters, every pulse in eighth meters, with a gap now and then
+  P.arpMeter = function (si, M) {
+    const step = M.unit === 4 ? 0.5 : M.q, n = Math.max(1, Math.round(si.d / step)), ord = [0, 1, 2, 3, 2, 1];
+    const pat = []; for (let i = 0; i < n; i++) if (i === 0 || !chance(0.25)) pat.push([i * step, ord[i % ord.length]]);
+    this.arpPlay(si, pat, si.d);
+  };
+  if (typeof module !== 'undefined') module.exports = CT;
 })();
 
 'use strict';
@@ -3675,6 +4120,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
           if (j < 0 && pl.key === ss.lastKey) j = ss.keyBag.findIndex(x => x.key !== ss.lastKey);
           // the bag is down to repeats: refill it from the whole pool
           if (j < 0 && pool.some(fresh)) { ss.keyBag.push(pl); const extra = pool.filter(fresh).sort(() => Math.random() - 0.5); ss.keyBag.unshift(...extra); j = 0; }
+          if (j < 0 && !keyOK(pl) && pool.some(keyOK)) { ss.keyBag.push(pl); const extra = pool.filter(keyOK).sort(() => Math.random() - 0.5); ss.keyBag.unshift(...extra); j = 0; }
           if (j >= 0) { const alt = ss.keyBag.splice(j, 1)[0]; ss.keyBag.push(pl); pl = alt; }
         }
       } else {
@@ -4007,9 +4453,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const variety = st.variety === 'auto' ? (this.cfg.gated && rung === 1 && spec.plan === 'fixed' ? 0 : 1) : +st.variety;
       this.land = {
         rung, spec, tempo, tier, spb: 60 / tempo, running: false, loopIdx: ss.loops || 0, bars: [], events: [], curLoop: null, nextLoop: null,
-        variety, richness: st.richness, swing: st.swing >= 0 ? st.swing : CT.STYLES[style].swing, jam: spec.kind === 'jam', targetLoops: 0, ask: null, evalQ: [], lastDeg: null, endAt: null
+        variety, richness: st.richness, swing: CT.swingFor(style), meter: CT.meterFor(null), jam: spec.kind === 'jam', targetLoops: 0, ask: null, evalQ: [], lastDeg: null, endAt: null
       };
-      const loopSec = this.land.spb * 4 * (rung === 1 ? st.loopBars : (rung === 2 ? 4 : (rung === 3 ? 4 : 4 * st.barsEach)));
+      this.land.barLen = this.land.meter.beats * this.land.spb;
+      const loopSec = this.land.barLen * (rung === 1 ? st.loopBars : (rung === 2 ? 4 : (rung === 3 ? 4 : 4 * st.barsEach)));
       this.land.loopSec = loopSec;
       this.land.targetLoops = Math.max(3, Math.round(this.seg.sec / loopSec));
       if (this.seg.loops) this.land.targetLoops = this.seg.loops;
@@ -4092,14 +4539,18 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (L.ending && !L.events.some(e => e.state === 'pending') && now > L.endAt) { this.landFinishSegment(); }
     },
     landScheduleBar() {
-      const L = this.land, st = this.settings, ctx = this.env.ctx, band = this.env.band, spb = L.spb;
-      const t0 = L.nextBarT;
+      const L = this.land, st = this.settings, ctx = this.env.ctx, band = this.env.band;
+      // band options apply from the next bar while it plays: time signature, tempo (Open mode), shuffle
+      L.meter = CT.meterFor(null); L.barLen = L.meter.beats * L.spb;
+      const spb = L.spb, t0 = L.nextBarT;
       if (L.countIn) {
-        band.loopBar({ t0, spb, chord: L.curLoop.chords[0], countIn: true });
+        band.loopBar({ t0, spb, chord: L.curLoop.chords[0], countIn: true, meter: L.meter });
         L.countInT = t0; L.bars.push({ t0, countIn: true, loopIdx: L.loopIdx, barInLoop: -1 });
-        L.countIn = false; L.nextBarT = t0 + 4 * spb; return;
+        L.countIn = false; L.nextBarT = t0 + L.barLen; return;
       }
       const loop = L.curLoop, b = L.loopBarIdx;
+      L.swing = CT.swingFor(this.cfg.style);   // the shuffle option is heard from the next bar
+      (loop.barT = loop.barT || [])[b] = t0;
       if (b === 0) { loop.startT = t0; if (!L.nextLoop && L.loopIdx + 1 < L.loopsBudget) L.nextLoop = this.buildLoopFor(L.loopIdx + 1); }
       // find chord for this bar
       let ci = 0; for (let i = 0; i < loop.chords.length; i++) if (b >= loop.chords[i].startBar) ci = i;
@@ -4121,10 +4572,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       }
       // the same bar a lead sheet plays (04e loopBar): no held chord on landing bars
       band.cfg.variety = L.variety;
-      band.loopBar({ t0, spb, chord, next: nextChord, swing: L.swing, walking: L.tempo < 200 && (L.variety > 0 ? Math.random() < 0.6 : (this.sessBand.walk = this.sessBand.walk == null ? Math.random() < 0.5 : this.sessBand.walk)) });
+      band.loopBar({ t0, spb, meter: L.meter, chord, next: nextChord, swing: L.swing, walking: L.tempo < 200 && (L.variety > 0 ? Math.random() < 0.6 : (this.sessBand.walk = this.sessBand.walk == null ? Math.random() < 0.5 : this.sessBand.walk)) });
       L.bars.push({ t0, loopIdx: L.loopIdx, barInLoop: b, chordIdx: ci, countIn: false });
       if (L.bars.length > 24) L.bars.shift();
-      L.loopBarIdx++; L.nextBarT = t0 + 4 * spb;
+      L.loopBarIdx++; L.nextBarT = t0 + L.barLen;
       if (L.loopBarIdx >= loop.bars) {
         // loop complete
         this.segState[this.segIdx].loops = L.loopIdx + 1;
@@ -4137,6 +4588,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         else this.persistSoft();
       }
     },
+    // Open mode tempo from the band pop-up, heard from the next bar
+    landSetTempo(bpm) {
+      const L = this.land; if (!L || !(bpm > 0)) return;
+      L.tempo = bpm; L.spb = 60 / bpm; L.barLen = L.meter.beats * L.spb; this.cfg.tempo = bpm;
+      if (this.view.land) this.view.land.tempo = bpm;
+    },
     landCurrentBar(now) {
       const L = this.land; let cur = null;
       for (const b of L.bars) if (now >= b.t0) cur = b;
@@ -4145,17 +4602,24 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     landSnapshot() {
       const L = this.land, ctx = this.env.ctx; if (!L) return null;
       const now = ctx.currentTime, cur = this.landCurrentBar(now), spb = L.spb;
-      const beat = cur ? clamp((now - cur.t0) / spb, 0, 3.999) : null;
+      const beat = cur ? clamp((now - cur.t0) / spb, 0, L.meter.beats - 0.001) : null;
       const loops = [L.prevLoop, L.curLoop, L.nextLoop].filter(Boolean), targets = [];
+      // when each bar starts: as scheduled, or counted on from the last scheduled bar at the current length
+      const barT = (loop, bar) => {
+        const T = loop.barT || [];
+        if (T[bar] != null) return T[bar];
+        for (let j = Math.min(bar, T.length) - 1; j >= 0; j--) if (T[j] != null) return T[j] + (bar - j) * L.barLen;
+        return loop.viewBase == null ? null : loop.viewBase + bar * L.barLen;
+      };
       let prevEnd = null;
       loops.forEach(loop => {
         let base = loop.startT;
-        if (base == null) base = prevEnd != null ? prevEnd : (loop === L.curLoop && L.countInT != null ? L.countInT + 4 * spb : null);
-        prevEnd = base == null ? null : base + loop.bars * 4 * spb;
+        if (base == null) base = prevEnd != null ? prevEnd : (loop === L.curLoop && L.countInT != null ? L.countInT + L.barLen : null);
         loop.viewBase = base;
+        prevEnd = base == null ? null : barT(loop, loop.bars);
         if (base == null) return;
         loop.landings.forEach(l => {
-          const t = base + l.bar * 4 * spb, ev = L.events.find(e => e.loopIdx === loop.idx && e.bar === l.bar);
+          const t = barT(loop, l.bar), ev = L.events.find(e => e.loopIdx === loop.idx && e.bar === l.bar);
           targets.push({ loopIdx: loop.idx, bar: l.bar, t, deg: l.deg, chord: loop.chords[l.chordIdx], ev, hidden: L.spec.plan === 'live' && now < t - 2 * spb });
         });
       });
@@ -4163,7 +4627,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const nextTarget = targets.find(t => t.t > now - spb * 0.8) || null;
       let loop = L.curLoop;
       if (cur && !cur.countIn) loop = loops.find(l => l.idx === cur.loopIdx) || L.curLoop;
-      return { now, cur, beat, spb, tempo: L.tempo, loop, loops, countInT: L.countInT, swing: L.swing, targets, nextTarget, countIn: !!(cur && cur.countIn), ask: L.ask, jam: L.jam, plan: L.spec.plan, rung: L.rung, loopIdx: L.loopIdx, loopsTotal: L.loopsBudget };
+      return { now, cur, beat, spb, barT, meter: L.meter, barLen: L.barLen, tempo: L.tempo, loop, loops, countInT: L.countInT, swing: L.swing, targets, nextTarget, countIn: !!(cur && cur.countIn), ask: L.ask, jam: L.jam, plan: L.spec.plan, rung: L.rung, loopIdx: L.loopIdx, loopsTotal: L.loopsBudget };
     },
     landEvaluate(ev) {
       const L = this.land, spb = ev.spb;
@@ -4511,7 +4975,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (b.countIn) g += `<text x="${x + 4}" y="${ST.sym}" font-size="16" font-weight="600" fill="var(--dim)">count-in</text>`;
       // lead sheets: chords that change inside the bar sit over their beat; bars may be shorter or longer than 4
       (b.chords || []).forEach(c => { g += `<text x="${X(b.t + c.beat * o.spb) + 4}" y="${ST.sym}" font-size="${c.fs || 24}" font-weight="700" fill="var(--text)">${esc(prettyChord(c.sym))}</text>`; });
-      for (let i = 0; i < (b.beats || 4); i++) { const tb = b.t + i * o.spb; if (!o.marks.some(m => Math.abs(m.t - tb) < o.spb * 0.1)) g += slash(X(tb) + B / 2, b.countIn); }
+      // slashes on each beat (b.slashes: quarter-beat positions, e.g. the group starts of 6/8 or 7/8)
+      const sl = b.slashes || Array.from({ length: Math.ceil(b.beats || 4) }, (_, i) => i);
+      for (const i of sl) { const tb = b.t + i * o.spb; if (!o.marks.some(m => Math.abs(m.t - tb) < o.spb * 0.1)) g += slash(X(tb) + B / 2, b.countIn); }
     });
     const r = Math.min(19, B / 2 + 2);
     o.marks.forEach(m => { g += badge(X(m.t) + B / 2, m, r); });
@@ -4797,19 +5263,34 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const id = sh.style, S = CT.STYLES[id], o = CT.styleOpts(id), playing = api.demoOn();
     let h = `<div class="sheet so"><div class="so-head"><h3>${S.name}</h3><button class="iconbtn${playing ? ' on' : ''}" data-act="so-play" aria-label="${playing ? 'Stop preview' : 'Preview'}">${IC[playing ? 'stop' : 'play']}</button><button class="iconbtn" data-act="close-sheet" aria-label="Close">${IC.close}</button></div>`;
     if (sh.where !== 'session') h += `<div class="so-styles">${Object.values(CT.STYLES).map(s => `<button class="so-st${s.id === id ? ' on' : ''}" data-act="so-style" data-v="${s.id}">${s.name}${CT.styleOptsChanged(s.id) || CT.styleOpts(s.id).bpm != null ? '<i></i>' : ''}</button>`).join('')}</div>`;
-    if (sh.where === 'free') {
+    if (sh.where === 'free' || sh.liveTempo) {
       const def = api.defaultBpm(id), bpm = o.bpm || def, lo = Math.max(30, def - 100), hi = def + 100;
       h += `<div class="so-lab">Tempo</div><div class="so-tempo"><button class="iconbtn" data-act="so-bpm-step" data-v="-1" aria-label="Slower">−</button><input class="so-bpm" type="number" inputmode="numeric" data-act="so-bpm-box" min="30" max="320" value="${bpm}" aria-label="Tempo in bpm"><span class="small">bpm</span><button class="iconbtn" data-act="so-bpm-step" data-v="1" aria-label="Faster">+</button>
         <button class="so-reset${o.bpm != null && o.bpm !== def ? '' : ' hide'}" data-act="so-bpm-reset" aria-label="Back to ${def} bpm">${IC.reset}<span>${def}</span></button></div>
         <input type="range" data-act="so-bpm" min="${lo}" max="${hi}" step="1" value="${Math.min(hi, Math.max(lo, bpm))}">`;
     }
     h += `<div class="so-lab">Feel</div><div class="so-tiles c3">${FEELS.map(f => tile('so-set', `data-k="feel" data-v="${f[0]}"`, f[0], f[1], o.feel === f[0])).join('')}</div>`;
+    // shuffle: a switch; when it is on, the amount slider shows under it. Meters in eighths have no
+    // shuffle, so there the switch shows off and can't be turned on.
+    const M = CT.meterFor(null), noShuf = M.unit === 8 && CT.meterSetting() !== 'auto', shufOn = o.shuffle && !noShuf;
+    h += `<div class="switch so-shuf${noShuf ? ' dis' : ''}" data-act="${noShuf ? 'so-noop' : 'so-shuf'}" aria-disabled="${noShuf}"><div>Shuffle</div><div class="tg${shufOn ? ' on' : ''}"></div></div>`;
+    if (shufOn) h += `<label class="so-vol so-shufamt"><span>Light</span><input type="range" data-act="so-shuf-amt" min="0.05" max="1" step="0.05" value="${o.shufAmt}" aria-label="Shuffle amount"><b>Heavy</b></label>`;
+    // arpeggios: same pattern, a switch and then a slider with four stops
+    if (CT.ARP_STYLES.indexOf(id) >= 0) {
+      const aOn = o.arp === 'on';
+      h += `<div class="switch so-shuf" data-act="so-arp"><div>Arpeggios</div><div class="tg${aOn ? ' on' : ''}"></div></div>`;
+      if (aOn) h += `<label class="so-vol so-shufamt"><span>Less</span><input type="range" data-act="so-arp-amt" min="0.05" max="1" step="0.05" value="${o.arpAmt}" aria-label="How often the comping is arpeggios"><b>Always</b></label>`;
+    }
     h += `<div class="so-lab">Band</div><div class="so-tiles c3">${tile('so-tog', 'data-k="drums"', 'drums', 'Drums', o.drums, o.drums ? '' : ' x')}${tile('so-tog', 'data-k="bass"', 'bass', 'Bass', o.bass, o.bass ? '' : ' x')}<div></div></div>`;
     h += `<div class="so-lab">Comping</div><div class="so-tiles c3">${COMPS.map(c => tile('so-set', `data-k="comp" data-v="${c[0]}"`, c[0] === 'none' ? 'off' : c[0], c[1], o.comp === c[0])).join('')}</div>`;
     const cy = CT.CYMBALS[id];
-    h += `<div class="so-lab">${id === 'jazz' ? 'Cymbals' : 'Time'}</div><div class="so-tiles c${cy.length}${o.drums ? '' : ' dim'}">${cy.map(c => tile('so-set', `data-k="cymbal" data-v="${c[0]}"`, CYM_ICON[c[0]], c[1], o.cymbal === c[0])).join('')}</div>`;
+    h += `<div class="so-lab">${id === 'jazz' ? 'Cymbals' : 'Timekeeping'}</div><div class="so-tiles c${cy.length}${o.drums ? '' : ' dim'}">${cy.map(c => tile('so-set', `data-k="cymbal" data-v="${c[0]}"`, CYM_ICON[c[0]], c[1], o.cymbal === c[0])).join('')}</div>`;
     const MIX = [['vDrums', 'Drums'], ['vBass', 'Bass'], ['vComp', o.comp === 'guitar' ? 'Guitar' : 'Keys']];
     h += `<div class="so-lab">Mix</div><div class="so-mix">${MIX.map(([k, lab]) => `<label class="so-vol"><span>${lab}</span><input type="range" data-act="so-vol" data-k="${k}" min="0" max="1.5" step="0.05" value="${o[k]}" aria-label="${lab} volume"><b>${Math.round(o[k] * 100)}%</b></label>`).join('')}</div>`;
+    // time signature for playback, all styles; Auto keeps each song's own and plays drills in 4/4
+    const ms = CT.meterSetting();
+    h += `<div class="so-lab so-labrow"><span>Time signature</span><button class="so-reset${ms === 'auto' ? ' hide' : ''}" data-act="so-meter" data-v="auto" aria-label="Back to Auto">${IC.reset}<span>Auto</span></button></div>
+      <div class="so-meters">${['auto'].concat(CT.METER_IDS).map(m => `<button class="so-st${ms === m ? ' on' : ''}" data-act="so-meter" data-v="${m}">${m === 'auto' ? 'Auto' : m}</button>`).join('')}</div>`;
     const ci = !window.A || !A.settings || A.settings.countIn !== false;
     h += `<div class="switch so-countin" data-act="so-countin"><div><div>Count-in</div><div class="small">A bar of clicks before the band starts</div></div><div class="tg${ci ? ' on' : ''}"></div></div>`;
     h += `<button class="btn block ghost so-restore" data-act="so-restore" ${CT.styleOptsChanged(id) ? '' : 'disabled'}>${IC.reset}Restore ${S.name} defaults</button></div>`;
@@ -4827,6 +5308,16 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     else if (act === 'so-bpm-reset') { CT.resetStyleTempo(id); api.tempoChanged(); }
     else if (act === 'so-bpm-step') return setBpm((CT.styleOpts(id).bpm || api.defaultBpm(id)) + Number(d.v), api, true);
     else if (act === 'so-play') api.demo(!api.demoOn());
+    else if (act === 'so-shuf') CT.setStyleOpt(id, 'shuffle', !CT.styleOpts(id).shuffle);
+    else if (act === 'so-noop') return true;
+    else if (act === 'so-arp') {
+      CT.setStyleOpt(id, 'arp', CT.styleOpts(id).arp === 'on' ? 'off' : 'on');
+    }
+    else if (act === 'so-meter') {
+      if (sh.meter0 == null) sh.meter0 = CT.meterSetting();
+      A.settings.meter = d.v; CT.saveSettings(A.settings);
+      if (api.meterChanged) api.meterChanged();
+    }
     else if (act === 'so-countin') { A.settings.countIn = A.settings.countIn === false; CT.saveSettings(A.settings); }
     else return false;
     api.redraw(); return true;
@@ -4848,6 +5339,22 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   function input(el, api) {
     if (el.dataset.act === 'so-bpm') return setBpm(parseFloat(el.value), api, false);
+    if (el.dataset.act === 'so-shuf-amt') {
+      const sh = api.sheet(); if (!sh) return true;
+      const v = Math.round(parseFloat(el.value) * 20) / 20, o = CT.styleOpts(sh.style);
+      CT.setStyleOpt(sh.style, 'shufAmt', v);
+      // moving the slider switches shuffle on
+      if (!o.shuffle) { CT.setStyleOpt(sh.style, 'shuffle', true); const tg = document.querySelector('.so-shuf .tg'); if (tg) tg.classList.add('on'); }
+      const sm = document.querySelector('.so-shuf .small'); if (sm) sm.textContent = Math.round(v * 100) + '%';
+      const rs = document.querySelector('[data-act="so-restore"]'); if (rs) rs.disabled = !CT.styleOptsChanged(sh.style);
+      return true;
+    }
+    if (el.dataset.act === 'so-arp-amt') {
+      const sh = api.sheet(); if (!sh) return true;
+      CT.setStyleOpt(sh.style, 'arpAmt', Math.round(parseFloat(el.value) * 20) / 20);
+      const rs = document.querySelector('[data-act="so-restore"]'); if (rs) rs.disabled = !CT.styleOptsChanged(sh.style);
+      return true;
+    }
     if (el.dataset.act === 'so-vol') {
       const sh = api.sheet(); if (!sh) return true;
       const v = Math.round(parseFloat(el.value) * 20) / 20;
@@ -4861,6 +5368,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   function change(el, api) {
     if (el.dataset.act === 'so-bpm-box') return setBpm(parseFloat(el.value), api, true);
+
     return false;
   }
   // compact summary for the Free page: icons for the current setup, tap to open the pop-up
@@ -4868,7 +5376,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const o = CT.styleOpts(id);
     const parts = [IC[o.feel]];
     if (o.drums) parts.push(IC.drums); if (o.bass) parts.push(IC.bass); if (o.comp !== 'none') parts.push(IC[o.comp]);
-    return `<button class="so-sum" data-act="style-opts">${bpm ? `<b>${bpm}</b><span class="small">bpm</span>` : ''}<span class="so-ics">${parts.join('')}</span><span class="so-gear">${IC.gear}</span></button>`;
+    const ms = CT.meterSetting ? CT.meterSetting() : 'auto';
+    return `<button class="so-sum" data-act="style-opts">${bpm ? `<b>${bpm}</b><span class="small">bpm</span>` : ''}${ms !== 'auto' ? `<b class="so-sum-m">${ms}</b>` : ''}<span class="so-ics">${parts.join('')}</span><span class="so-gear">${IC.gear}</span></button>`;
   }
 
   CT.styleUI = { html, click, input, change, summary, IC };
@@ -4981,6 +5490,32 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   const GUITAR = '<svg class="hico" viewBox="6 6 188 188" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M49.1 183.8C48.5 183.8 47.5 183.5 46.9 183.3C46.3 183.2 45.6 183 45.4 183C45.2 183 44.7 182.8 44.3 182.6C43.9 182.4 43.3 182.1 42.9 182C42.5 181.9 42.1 181.7 42 181.6C41.9 181.5 41.4 181.2 41 181C40.6 180.8 40 180.5 39.7 180.3C39.3 180 38.8 179.7 38.5 179.5C36.2 177.8 31.6 173.6 27.8 169.5C26.3 167.9 25.9 167.7 25.3 168.4C24.8 169.1 23.7 168.3 23.6 167.1C23.6 166.7 23.7 166.6 24 166.5C24.7 166.4 24.4 165.7 23.1 164.3C21.9 163.1 18.5 158.9 17.7 157.8C16.9 156.7 16.3 156 15.6 155C15.3 154.6 15 154.2 15 154.1C15 154 14.8 153.7 14.6 153.4C14.2 152.9 13 150.6 13 150.3C13 150.1 12.8 149.7 12.6 149.2C12.3 148.8 12.1 148.1 12 147.7C11.9 147.3 11.7 146.6 11.5 146.1C11.3 145.7 11 144.7 10.9 143.9C10.8 143.2 10.6 142.1 10.4 141.4C10 139.6 10.1 137 10.6 135.1C10.8 134.2 11 133.4 11 133.2C11 132.9 12.4 130.1 13 129.2C14.3 127.2 14.7 126.7 16.2 125.2C17.4 123.9 19.3 122.3 20.2 121.8C21.2 121.1 21.8 120.8 22.2 120.4C22.5 120.2 22.8 120 22.9 120C23 120 23.4 119.8 23.7 119.5C24.1 119.2 24.5 119 24.7 119C24.8 119 25.2 118.8 25.5 118.6C25.8 118.4 26.3 118.1 26.6 118C27 117.9 27.5 117.6 27.8 117.4C28.1 117.2 28.5 117 28.6 117C28.8 117 29.4 116.8 29.9 116.5C30.5 116.2 31 116 31.2 116C31.3 116 31.8 115.8 32.2 115.6C32.6 115.4 33.3 115.1 33.8 115C34.2 114.9 35 114.6 35.4 114.4C35.9 114.2 36.4 114 36.6 114C36.7 114 37.4 113.8 38 113.5C38.6 113.2 39.3 113 39.5 113C39.6 113 40.1 112.8 40.6 112.6C41 112.4 41.6 112.1 42 112C42.4 111.9 42.9 111.7 43.2 111.5C43.4 111.3 43.9 111.1 44.2 111C44.6 110.9 45 110.7 45.2 110.6C45.3 110.5 45.8 110.2 46.2 110C50.5 108 55.9 102.8 58 98.6C58.3 98 58.6 97.5 58.7 97.3C58.7 97.2 59.2 96.3 59.7 95.3C60.1 94.4 60.8 93.1 61.1 92.6C61.4 92 61.8 91.3 61.9 91C62.1 90.7 62.3 90.3 62.4 90.2C62.6 90 63 89.3 63.5 88.5C64 87.7 64.4 87 64.5 87C64.6 87 64.8 86.6 65.1 86.2C65.9 85 66.1 84.7 67.1 83.6C69.4 80.9 71.8 78.9 73.8 77.9C74.2 77.7 74.7 77.5 74.7 77.4C74.8 77.3 75.1 77.1 75.4 77.1C75.7 77 76.4 76.8 76.9 76.5C77.8 76.1 78.1 76.1 80 76.1C82.2 76.1 82.8 76.3 83.9 77.5C84.3 77.9 84.5 77.9 84.9 77.5C85.4 77 85.9 77.1 86 77.8C86.1 78.8 85.9 79.1 85.1 79.4C84.6 79.5 84.4 79.7 84.1 80.3C83.8 81.1 82.8 82.5 81.5 83.8C80.3 85.1 79.5 86.2 78.7 87.8C76.8 91.6 77.4 96.4 80.2 99.1C81.9 100.7 84.3 101.2 85.7 100.2C86.4 99.7 86.4 99.7 87.1 99.9C87.4 100 87.8 100.3 87.9 100.6C88.1 100.8 88.3 101 88.5 101.1C88.6 101.1 88.9 101.4 89 101.6C89.1 101.8 89.3 102 89.4 102C89.4 102 90 102.5 90.6 103.1C91.2 103.7 91.7 104.2 91.8 104.2C91.9 104.2 92 104.4 92.1 104.6C92.3 105 92.8 105.2 92.8 104.8C92.8 104.7 92.4 104.2 92.2 104.2C92.1 104.2 92 104 91.9 103.8C91.8 103.6 91.4 103 90.9 102.6C90.4 102.1 90 101.6 90 101.6C90 101.5 89.5 101 89 100.5C87.6 99.2 87.5 98.6 88.5 97.8C88.9 97.5 89.4 97.2 89.6 97.2C89.7 97.1 89.9 96.9 90 96.6C90.4 95.3 92.4 94.5 92.9 95.5C93.1 95.8 93.2 96 93.3 96C93.4 96 94.2 96.7 95.1 97.6C95.9 98.5 96.7 99.2 96.8 99.2C96.9 99.2 97 99.4 97.1 99.6C97.2 99.8 97.4 100 97.6 100C97.9 100 97.9 99.7 97.6 99.5C97.3 99.2 97.1 99.1 96.4 98.2C96.1 97.9 95.7 97.4 95.4 97.1C95.1 96.8 94.6 96.2 94.2 95.8C93.9 95.3 93.5 95 93.3 94.9C93.1 94.8 93 94.6 93 94.2C93 93.5 94.2 92.2 94.9 92.2C95.2 92.2 95.4 92 95.5 91.7C95.6 91.5 96.1 90.9 96.5 90.4C97.4 89.5 97.4 89.5 98.1 89.6L98.8 89.7L98.7 89.1C98.6 88.2 100.2 86.7 101.2 86.7C101.6 86.7 101.7 86.6 101.8 86C101.9 85.3 102.6 84.6 104.1 83.6C104.6 83.3 105 82.9 105 82.7C105 82.6 105.4 82.2 105.8 81.8C106.2 81.4 106.8 80.9 107 80.6C107.3 80.3 107.6 80.2 107.9 80.2C108.2 80.2 108.4 80 108.6 79.6C108.9 78.9 111 76.9 111.6 76.7C112.2 76.6 112.5 76.4 112.5 76C112.5 75.8 112.9 75.3 113.4 74.8C114 74.3 114.6 73.7 114.8 73.5C115 73.2 115.3 73 115.5 73C115.7 73 116.1 72.6 116.4 72.2C117.5 70.9 119.4 69.2 119.8 69.1C120.1 69.1 120.3 68.9 120.5 68.5C120.9 67.7 123.9 65 124.3 65C124.5 65 124.8 64.8 124.9 64.5C125.1 64.2 125.7 63.5 126.3 62.9C126.9 62.4 127.7 61.7 128 61.4C128.3 61.1 128.7 60.8 128.9 60.8C129.4 60.8 129.8 60.4 129.8 60C129.8 59.8 130 59.5 130.2 59.3C130.4 59.1 131.2 58.3 132 57.6C132.9 56.7 133.6 56.2 134 56.1C134.3 56 134.5 55.8 134.6 55.6C134.7 55.1 135 54.9 137 53C137.9 52.2 139 51.3 139.3 51.2C139.6 51.1 139.8 50.8 139.8 50.7C139.8 50.6 140.4 49.9 141.2 49.2C141.9 48.5 143 47.5 143.5 47C143.9 46.5 144.6 46.1 144.8 46C145.1 45.9 145.4 45.6 145.7 45.2C146.3 44.3 150.2 40.7 150.6 40.7C151.1 40.7 151.5 41 152.8 42.4C153.5 43.1 154.5 44.2 155.1 44.7C155.6 45.3 156 45.8 156 45.8C156 45.9 156.2 46 156.4 46.1C156.7 46.3 156.8 46.5 156.8 46.9C156.8 47.4 156.6 47.7 154.7 49.5C153.5 50.7 152.2 51.8 151.9 52C151.5 52.2 151.2 52.5 151.1 52.7C150.9 53.3 147 57.2 146.3 57.3C145.9 57.4 145.7 57.6 145.5 58.1C145.3 58.5 144.6 59.4 143.4 60.5C141.7 62.2 141.5 62.3 140.9 62.3C140.4 62.3 140.3 62.4 140.3 62.9C140.3 63.5 140.2 63.7 138.6 65.2C137.7 66.1 136.7 67 136.5 67.1C136.2 67.2 135.9 67.6 135.7 67.9C135.2 68.7 132.5 71.2 131.9 71.5C131.5 71.6 131.3 71.9 131.2 72.2C131 72.7 127.7 76 127.4 76C127.3 76 127.1 76.1 127 76.3C126.8 76.8 123.7 80 123.3 80C123.2 80 123 80.2 122.9 80.4C122.8 80.8 120.1 83.4 119.5 83.8C119.2 83.9 119 84.1 119 84.3C119 84.7 116.5 87 115.9 87.1C115.6 87.2 115.4 87.4 115.2 87.9C114.8 88.7 113 90.6 112.4 90.7C112.2 90.8 112 91 111.9 91.2C111.8 91.4 111.3 92.1 110.7 92.7C109.6 93.9 109 94.1 108.5 93.6C108.3 93.4 108.3 93.5 108.5 93.7C108.8 94.2 108.6 94.7 107.5 95.8C106.8 96.5 106.4 96.8 106.1 96.8C105.8 96.8 105.7 97 105.5 97.3C105.3 97.9 103.7 99.7 103.4 99.7C103.3 99.7 103 99.5 102.7 99.4C102.2 99 102 99.2 102.4 99.7C102.5 100 102.7 100.3 102.7 100.4C102.7 100.7 101.5 101.8 100.7 102.2C100.2 102.5 99.9 102.7 99.8 103.1C99.6 103.7 98.6 104.6 97.9 104.9C97.4 105.1 97.2 105.2 97.1 105.6C97 106.2 96.4 106.8 95.6 107.2C95.3 107.4 94.9 107.8 94.7 108.1C94.2 109.2 93.6 109.5 92.9 109.4L92.3 109.3L92.3 110.1C92.3 110.9 91.8 111.5 91.2 111.5C90.6 111.5 90.3 111.7 90.3 112.1C90.3 112.6 89.7 113.3 89 113.6C88.7 113.7 88.4 114 88.3 114.3C88 115 87.6 115.3 87.2 115.3C86.4 115.3 86.4 115.5 86.5 117.2C86.8 120.1 87 120.6 88.7 122.6C90 124.1 91.2 125 92.8 125.8C93.7 126.2 97.2 126.1 97.9 125.6C98.1 125.4 98.7 125.2 99 125.1C99.4 124.9 99.9 124.7 100.1 124.5C100.9 123.9 101.7 123.4 102.6 122.9C103 122.6 103.5 122.3 103.7 122.2C103.9 122.1 104.7 122 105.5 122C106.7 122 106.9 122 107.4 122.5C108.9 123.8 109.2 125.7 108.3 127.9C108.1 128.6 107.8 129.2 107.8 129.3C107.8 129.4 107.7 129.6 107.6 129.7C107.4 129.8 107.2 130.2 107 130.5C106.1 132.2 101.5 136.2 99.5 137.2C99.2 137.3 99 137.4 99 137.5C99 137.6 98.6 137.8 98.2 137.9C97.8 138.1 97.2 138.4 96.9 138.6C96.5 138.8 96.2 139 96 139C95.9 139 95.4 139.2 95.1 139.4C94.7 139.5 94 139.8 93.4 140C87.7 141.7 83.8 145.1 81.2 150.7C81 151.1 80.6 151.8 80.4 152.2C80.2 152.6 80 153.1 80 153.2C80 153.3 79.8 153.9 79.5 154.4C79.2 155 79 155.6 79 155.8C79 155.9 78.8 156.5 78.5 157.1C78.2 157.6 78 158.2 78 158.4C78 158.6 77.8 159.1 77.6 159.5C77.4 159.9 77.1 160.6 77 161C76.9 161.4 76.6 162.1 76.4 162.5C76.2 162.9 76 163.4 76 163.6C76 163.8 75.8 164.2 75.6 164.5C75.4 164.8 75.1 165.4 75 165.7C74.9 166 74.7 166.5 74.5 166.8C74.4 167 74 167.6 73.9 168C73.1 169.5 71.8 171.6 70.6 173.2C70.3 173.5 69.7 174.2 69.3 174.8C68.5 175.8 65.7 178.5 64.8 179.1C64.5 179.3 63.9 179.7 63.6 180C63.2 180.3 62.6 180.7 62.1 180.9C61.7 181.1 61.2 181.4 61 181.5C60.9 181.7 60.5 181.9 60.1 182C59.7 182.1 59.1 182.4 58.7 182.6C58.3 182.8 57.8 183 57.6 183C57.4 183 56.6 183.2 55.7 183.4C54.1 183.9 50.8 184.1 49.1 183.8ZM54.3 176.4C55.5 175.2 55.4 174.6 54 175C53 175.3 52.3 175 51.9 174.2C51.4 173.2 51 173.1 51 174.1C51 174.5 51.2 174.9 51.8 175.7C52.9 177.2 53.3 177.3 54.3 176.4ZM55.6 174.5C55.9 174.2 55.9 172.5 55.7 172.5C55.4 172.5 55.2 173 55.2 173.8C55.2 174.7 55.3 174.8 55.6 174.5ZM65.9 173.3C67.1 172.6 70.2 169.2 70.2 168.4C70.2 168.4 70.3 168.1 70.5 167.9C70.6 167.6 70.9 167.2 71 166.9C71.1 166.6 71.3 166.1 71.5 165.9C71.6 165.6 71.9 165.1 72 164.8C72.1 164.4 72.4 163.8 72.6 163.4C72.8 163 73 162.6 73 162.5C73 162.4 73.2 161.8 73.5 161.3C73.8 160.8 74 160.3 74 160.2C74 160 74.2 159.5 74.5 158.9C75.1 157.6 75.7 156.3 75.9 155.2C76.1 154.8 76.3 154.2 76.5 153.8C76.7 153.5 76.9 152.9 77 152.5C77.1 152.1 77.3 151.6 77.5 151.3C77.7 151.1 77.9 150.7 77.9 150.4C78 150.1 78.3 149.5 78.5 149C78.8 148.5 79.1 147.9 79.2 147.7C79.3 147.2 80.1 146 80.9 144.9C81.4 144.1 84.2 141.4 85 141C85.3 140.8 85.8 140.5 86.1 140.3C87.2 139.5 88.1 139 88.4 139C88.5 139 89 138.8 89.6 138.5C90.1 138.2 90.7 138 90.9 138C91.1 138 91.7 137.8 92.2 137.5C92.7 137.2 93.3 137 93.5 137C93.6 137 94.1 136.8 94.4 136.6C94.7 136.4 95.2 136.1 95.5 136C95.8 136 96.4 135.7 96.7 135.4C97.1 135.2 97.5 135 97.6 135C97.7 135 98.1 134.8 98.4 134.5C98.8 134.2 99.1 134 99.2 134C99.3 134 99.6 133.8 99.9 133.6C100.2 133.3 100.9 132.8 101.5 132.3C102.7 131.4 104.6 129.3 104.9 128.5C105.1 128.2 105.4 127.5 105.6 127.1C106.4 125.4 105.8 124.4 104.6 125.5C104.4 125.8 104.1 126 104 126C104 126 103.7 126.2 103.3 126.5C103 126.8 102.7 127 102.6 127C102.5 127 102.1 127.2 101.8 127.5C101.4 127.8 101 128 100.9 128C100.7 128 100.2 128.2 99.8 128.4C98 129.4 93.8 129.4 91.9 128.5C91.3 128.2 90.7 128 90.6 128C90.5 128 90.1 127.8 89.8 127.5C89.4 127.2 89 127 88.9 127C88.8 127 88.2 126.5 87.6 125.9C86.3 124.7 85.1 122.6 84.9 121.3C84.7 120.3 84.1 119.3 83.6 119.1C83.1 118.9 82.7 118.5 81.4 117.1C79.7 115.2 76 111.4 75.2 110.7C74.9 110.4 75.2 109.9 76 109.6C76.4 109.5 76.7 109.2 76.9 108.7C77.2 108.1 77.3 108 77.9 107.8C79.2 107.5 79.3 106.1 78.2 103.9C77.6 102.4 77.1 102 76 102C75.3 102 75.2 102.1 74.3 103C73.8 103.6 73.2 104.3 73.1 104.6C72.9 104.8 72.6 105.3 72.4 105.6C72.2 105.8 72 106.1 72 106.2C72 106.3 71.8 106.7 71.5 107.1C71.2 107.5 70.6 108.3 70.2 108.8C68.9 110.6 66.3 113.1 64.5 114.2C64.2 114.4 63.6 114.8 63.3 115C62.9 115.3 62.2 115.7 61.7 115.9C61.3 116.1 60.8 116.4 60.8 116.5C60.7 116.6 60.3 116.8 59.9 116.9C59.4 117.1 58.9 117.4 58.7 117.5C58.5 117.7 58 117.9 57.6 118C57.2 118.1 56.7 118.3 56.5 118.5C56.3 118.7 55.7 118.9 55.2 119C54.8 119.1 54.2 119.3 53.9 119.5C53.6 119.7 53 119.9 52.6 120C52.1 120.1 51.6 120.3 51.4 120.5C51.1 120.7 50.7 120.8 50.5 120.9C50.1 121 49.1 121.6 47.5 122.7C43.2 125.4 40.9 128.7 40.3 132.6C40.1 133.4 40.9 136 41.5 136.6C41.9 137.1 42.2 137.6 42.2 138.1C42.2 138.7 42.4 138.6 43.4 137.7C44.4 136.8 45.2 136.6 45.7 137.1C45.8 137.2 48 139.4 50.5 142C53 144.6 55.3 146.9 55.5 147.1C56.4 147.9 56.2 148.7 54.9 149.7C54.5 150.1 54.2 150.5 54.2 150.6C54.2 150.7 53.9 150.9 53.7 150.9C53 151.1 52.7 151.4 53 151.8C53.4 152.1 53.8 152 54 151.4C54.1 151.1 54.3 151 54.9 151C55.4 150.9 55.8 150.7 56.2 150.5C56.4 150.2 56.9 150 57.2 149.9C57.5 149.8 58 149.6 58.3 149.4C58.6 149.2 59 149 59.1 149C59.2 149 59.6 148.8 60 148.5C60.3 148.2 60.9 147.7 61.3 147.5C62.1 146.9 62.3 146.1 61.7 145.9C61.5 145.9 61.3 145.7 61.3 145.6C61.3 145.3 63.6 145.3 64.1 145.6C64.8 146 66.1 145.9 66.5 145.4C66.7 145.2 67.2 145 67.5 144.9C67.9 144.9 68.3 144.7 68.4 144.5C68.6 144.3 69.1 144.1 69.5 143.9C69.9 143.8 70.5 143.5 70.7 143.3C70.9 143.2 71.4 142.7 71.8 142.3C72.2 142 72.6 141.7 72.7 141.7C72.7 141.7 72.9 141.5 73 141.2C73.4 140.4 76.5 137 78.4 135.4C79.6 134.5 80.9 134.8 80.3 135.9C79.7 137.1 74.4 142 73.8 142C73.8 142 73.2 142.5 72.6 143.1C72 143.7 71.4 144.2 71.3 144.2C71.2 144.2 70.9 144.3 70.7 144.5C70.6 144.7 70.1 144.9 69.8 145C69.4 145.1 68.9 145.4 68.7 145.5C68.5 145.7 68 146 67.6 146.1C67.1 146.2 66.6 146.5 66.3 146.7C66.1 147 65.5 147.3 65.1 147.6C64.3 148 62.8 149.4 62.8 149.7C62.8 149.8 63.1 149.9 63.3 150C64.1 150.3 63.7 150.6 62.5 150.6C61.6 150.6 61.5 150.6 61.7 150.4C62.4 150 62.6 149.9 62.4 149.6C62.4 149.5 62.1 149.2 61.9 149.1C61.5 149 61.4 149 61 149.4C60.6 149.8 60.3 150 59.7 150.1C59.1 150.1 58.6 150.3 58.3 150.6C58.1 150.8 57.6 151 57.3 151.1C56.1 151.3 55.9 151.9 56.6 152.6C57.5 153.7 58.8 155.3 59.2 155.9C59.4 156.3 59.6 156.8 59.8 157C60.4 158.1 60.8 159.5 60.9 160.4C61 161 61.1 163 61.3 164.9C61.8 171.8 61.8 172.2 63 173.2C64.1 174 64.7 174 65.9 173.3ZM51 169C51 163.9 50.9 164.1 53.3 164.2C54.8 164.3 55.6 164.5 55.9 164.9C55.9 165 56 166.5 56 168.1C56 170.6 56 171.2 56.2 171.2C56.6 171.2 56.8 170.2 56.9 167.9C57 165.8 57 165.6 56.5 163.6C55.9 161.1 55.7 160.8 55.1 160.1C53.1 158.3 51.1 159.5 50.1 163.1C49.8 164.2 49.9 171.6 50.2 172.4C50.4 172.7 50.6 173 50.7 173C51 173 51 172.5 51 169ZM64.7 170.2C63.4 169.6 63 168.9 63 167.5C63 166.5 63 166.5 63.7 165.7L64.5 164.9L65.7 164.9C67.2 164.9 67.6 165.1 68.2 166.1C69.2 167.7 68.7 169.4 67 170.3C66 170.8 65.8 170.8 64.7 170.2ZM54.1 165.9C54.5 165.3 54.2 164.8 53.3 164.9C52.7 164.9 52.6 165 52.5 165.4C52.4 166.3 53.6 166.7 54.1 165.9ZM64.3 160.2C62.4 159.5 61.8 157.6 63 155.8C64.4 153.9 67.8 154.6 68.1 157C68.3 158.6 67.6 159.8 66.1 160.2C65.7 160.4 65.3 160.5 65.3 160.5C65.3 160.5 64.8 160.3 64.3 160.2ZM52 155.6C52 155.4 51.7 155.3 51.3 155.2C50.8 155 50.3 154.6 48.7 153C46.1 150.3 46 150.1 44.3 148.3C43.6 147.5 42.2 146.1 41.4 145.2C40.6 144.4 39.8 143.5 39.7 143.4C39.5 143.1 39 143.1 39 143.3C39 143.5 40.3 144.9 42 146.5C45.7 150.3 46.6 151.2 48.2 153C50.7 155.9 50.7 155.8 51.3 155.8C51.6 155.8 51.9 155.7 52 155.6ZM53.9 153.9C54.5 153.3 54.3 153.1 53.3 153.3C52.4 153.4 52.4 153.3 52.3 153C52 152.1 51 151.8 51 152.7C51 153.3 51.4 153.8 51.9 153.8C52.1 153.8 52.4 153.9 52.5 154.1C52.8 154.5 53.5 154.4 53.9 153.9ZM72.6 151.6C72.2 151.1 72.4 150.4 72.9 150.1C73.5 149.7 73.8 150.1 73.8 151C73.8 152 73.1 152.4 72.6 151.6ZM51.1 151.5C51.1 151.3 51.2 151.2 51.3 151.2C51.6 151.2 53.7 149 53.7 148.7C53.7 148.5 53.4 148.1 52.9 147.8C52.5 147.5 52 147 51.9 146.7C51.8 146.3 51.5 146.1 51 145.9C50.5 145.7 50.3 145.5 50.1 145C49.9 144.5 49.7 144.3 49.3 144.1C49 143.9 48.5 143.5 48.2 143.1C48 142.7 47.6 142.3 47.4 142.2C47.2 142.2 46.9 141.9 46.9 141.7C46.8 141.4 46.4 141.1 46 140.8C45.6 140.6 45.2 140.3 45.1 140C44.6 138.9 43.7 138.6 43 139.5C42.8 139.8 42.5 140 42.4 140C42.3 140 42.1 140.2 42 140.4C41.9 140.6 41.6 140.9 41.4 141.1C40.6 141.6 40.9 142.6 41.9 143.1C42.1 143.2 42.5 143.6 42.7 144C43 144.4 43.4 144.8 43.7 144.9C43.9 145.1 44.2 145.3 44.2 145.4C44.2 145.6 44.5 145.9 44.9 146.2C45.4 146.5 45.8 147 46 147.4C46.2 147.8 46.5 148 46.9 148.2C47.4 148.3 47.6 148.5 47.8 149.1C48 149.5 48.3 149.8 48.6 150C48.9 150.1 49.3 150.6 49.6 151C50.3 151.9 50.9 152.1 51.1 151.5ZM60.3 146.7C60.1 146.6 60.3 146.2 60.6 146.2C60.8 146.2 60.8 146.3 60.8 146.4C60.7 146.7 60.5 146.9 60.3 146.7ZM64 146.5C64.2 146.1 64 145.8 63.5 145.9C62.8 146 62.9 146.8 63.6 146.8C63.7 146.8 63.9 146.7 64 146.5ZM58.2 144.5C57.7 144.2 57.2 143.8 56.8 143.2C55.8 141.8 54.5 139.7 54 138.9C53.8 138.5 53.5 138.1 53.3 137.9C53.2 137.7 52.8 137.1 52.4 136.5C52 135.9 51.6 135.2 51.5 135C49.9 132.8 49.7 132 50.9 131C52.5 129.4 53.5 130 56.1 134.2C56.4 134.6 56.9 135.4 57.2 135.9C57.6 136.5 58 137.2 58.2 137.5C58.4 137.8 58.8 138.4 59 138.7C59.3 139.1 59.6 139.6 59.8 139.9C60 140.2 60.3 140.6 60.5 141C61.3 141.9 61.2 143.3 60.4 144C59.9 144.4 59.2 144.8 58.9 144.8C58.9 144.8 58.6 144.7 58.2 144.5ZM59.3 142.9C59.7 142.6 59.5 142.1 59 142C58.4 142 58 142.4 58.3 142.8C58.6 143 59 143.1 59.3 142.9ZM38.8 142.5C38.8 142.3 38.8 142.1 38.7 142.1C38.5 142 38.1 142.4 38.2 142.7C38.4 143 38.8 142.9 38.8 142.5ZM58.1 140.8C58.3 140.4 58 139.9 57.5 139.9C57 139.9 56.8 140.6 57.3 141C57.6 141.2 57.8 141.2 58.1 140.8ZM57 138.5C57 138.1 56.6 137.8 56.2 137.9C55.8 138 55.6 138.4 55.8 138.7C56 139.3 57 139.1 57 138.5ZM55.5 136.8C55.8 136.4 55.6 136 55.1 136C54.6 136 54.3 136.4 54.4 136.7C54.5 137.1 55.2 137.1 55.5 136.8ZM54.1 134.9C54.5 134.5 54.4 134.2 53.8 133.9C53.2 133.7 52.7 134.5 53.2 135C53.5 135.2 53.8 135.2 54.1 134.9ZM63.7 130.3C60.8 127.4 59 125.4 58.9 125.1C58.2 123.4 60 121.5 61.5 122.3C62.3 122.6 70.8 131.3 71.1 132C71.4 132.7 71.4 133.2 71 134C70.6 134.8 70.2 135 69.2 135L68.3 135L63.7 130.3ZM69.6 132.8C69.7 132.2 69.2 132 68.9 132.4C68.7 132.6 68.7 132.8 68.9 133C69.1 133.5 69.6 133.3 69.6 132.8ZM53 132.7C53 132.2 52.6 131.8 52.1 132C52 132.1 51.8 132.3 51.8 132.5C51.8 133.2 52.9 133.4 53 132.7ZM68 131.4C68 130.7 67.6 130.4 67.2 130.7C67 130.9 66.9 131.5 67.1 131.7C67.4 132.1 68 131.8 68 131.4ZM66.2 129.5C66.2 129.2 66.2 129.1 65.8 129C65.2 129 65 129.3 65.2 129.7C65.5 130.2 66.2 130 66.2 129.5ZM64.8 127.8C64.9 127.3 64.4 127 64 127.2C63.6 127.4 63.6 127.7 63.9 128C64.2 128.3 64.7 128.1 64.8 127.8ZM62.8 126.6C63.3 126.1 62.8 125.1 62.2 125.5C61.8 125.8 62 126.8 62.5 126.8C62.6 126.8 62.7 126.7 62.8 126.6ZM78.2 125.3C77.8 125.1 76.5 123.9 74.3 121.7C72.5 119.9 70.7 118 70.1 117.5C69 116.5 68.2 115.1 68.4 114.5C68.7 113.1 69.9 112.4 71.2 112.8C72 113.1 80.8 122 81 122.8C81.5 124.5 79.8 126 78.2 125.3ZM61.1 124.9C61.5 124.7 61.4 124 61 123.9C60.4 123.7 59.9 124.4 60.4 124.8C60.6 125 60.7 125 61.1 124.9ZM79.4 123.6C79.5 123.3 79.1 122.8 78.8 122.8C78.8 122.8 78.6 122.9 78.4 123.1C78 123.4 78.2 123.8 78.8 123.8C79.2 123.8 79.4 123.7 79.4 123.6ZM77.8 121.9C78.1 121.6 77.8 121.1 77.3 121.1C76.8 121.1 76.5 121.6 76.8 121.9C76.9 122 77.2 122.2 77.3 122.2C77.5 122.2 77.7 122 77.8 121.9ZM76 119.8C76 119.3 75.5 119 75.2 119.4C74.9 119.8 74.9 120.1 75.3 120.4C75.6 120.8 76 120.5 76 119.8ZM81.6 119.8C80.6 119.5 75.4 113.9 74.5 112.3C73.8 111.2 74.1 110.8 75 111.6C75.3 111.9 75.6 112.2 75.7 112.3C75.8 112.4 76.5 113.1 77.2 113.8C77.9 114.5 79.4 116 80.6 117.1C81.9 118.4 82.7 119.3 82.6 119.4C82.6 119.8 82 120 81.6 119.8ZM74.3 118.6C74.6 118.2 74.2 117.8 73.7 117.9C73.3 118 73.2 118.5 73.4 118.7C73.6 118.9 74.1 118.8 74.3 118.6ZM84.7 117.5C84.7 117.4 84.5 117.3 84.3 117.2C84.1 117.1 83.9 116.8 83.8 116.6C83.7 116.3 83.6 116.2 83.4 116.2C83 116.2 83.1 116.4 83.7 116.9C83.9 117.1 84.2 117.4 84.2 117.5C84.2 117.6 84.3 117.7 84.4 117.7C84.6 117.7 84.7 117.6 84.7 117.5ZM72.8 116.9C73.1 116.7 72.9 116.1 72.6 116C72.3 115.8 71.7 116.1 71.7 116.5C71.7 117.1 72.5 117.4 72.8 116.9ZM82.8 115.6C82.8 115.3 82.4 115.1 82.2 115.2C82.1 115.3 82.5 115.8 82.7 115.8C82.8 115.8 82.8 115.7 82.8 115.6ZM71.1 114.6C71 114.2 70.5 114.1 70.2 114.3C69.9 114.6 69.9 114.9 70.3 115.3C70.5 115.5 70.6 115.5 70.9 115.2C71.1 115 71.2 114.7 71.1 114.6ZM81.8 114.6C81.8 114.3 81.4 114.1 81.2 114.2C81.1 114.3 81.5 114.8 81.7 114.8C81.8 114.8 81.8 114.7 81.8 114.6ZM80.7 113.3C80.6 113.2 80.4 113.2 80.3 113.2C80.2 113.2 80.2 113.4 80.4 113.6C80.6 113.8 80.8 113.8 80.8 113.7C80.8 113.6 80.8 113.4 80.7 113.3ZM84.7 113.5C84.5 113.1 84.2 113.1 84.2 113.4C84.2 113.7 84.3 113.8 84.6 113.8C84.8 113.8 84.8 113.8 84.7 113.5ZM83.8 112.7C83.8 112.5 83.3 112.1 83.2 112.2C83.1 112.4 83.3 112.8 83.6 112.8C83.7 112.8 83.8 112.8 83.8 112.7ZM82.8 111.7C82.8 111.5 82.3 111.1 82.2 111.2C82.1 111.4 82.3 111.8 82.6 111.8C82.7 111.8 82.8 111.8 82.8 111.7ZM81.8 110.6C81.8 110.3 81.4 110.1 81.2 110.2C81.2 110.3 81.2 110.4 81.2 110.6C81.4 110.9 81.8 110.9 81.8 110.6ZM80.8 109.6C80.8 109.3 80.4 109.1 80.2 109.2C80.2 109.3 80.2 109.4 80.2 109.6C80.4 109.9 80.8 109.9 80.8 109.6ZM79.8 108.6C79.8 108.3 79.6 108.1 79.3 108.3C79.2 108.3 79.2 108.4 79.3 108.6C79.6 108.9 79.8 108.9 79.8 108.6ZM91.8 108.6C91.8 108.3 91.4 108.1 91.2 108.2C91.2 108.3 91.2 108.4 91.2 108.6C91.4 108.9 91.8 108.9 91.8 108.6ZM86.8 107.7C86.8 107.5 86.3 107.1 86.2 107.2C86.1 107.4 86.3 107.8 86.6 107.8C86.7 107.8 86.8 107.8 86.8 107.7ZM90.8 107.6C90.8 107.3 90.4 107.1 90.2 107.2C90.2 107.3 90.2 107.4 90.2 107.6C90.4 107.9 90.8 107.9 90.8 107.6ZM81.8 106.7C81.8 106.5 81.3 106.1 81.2 106.2C81.1 106.4 81.3 106.8 81.6 106.8C81.7 106.8 81.8 106.8 81.8 106.7ZM85.8 106.7C85.8 106.5 85.3 106.1 85.2 106.2C85.1 106.4 85.3 106.8 85.6 106.8C85.7 106.8 85.8 106.8 85.8 106.7ZM89.8 106.6C89.8 106.3 89.4 106.1 89.2 106.2C89.1 106.3 89.5 106.8 89.7 106.8C89.8 106.8 89.8 106.7 89.8 106.6ZM84.8 105.7C84.8 105.5 84.3 105.1 84.2 105.2C84.1 105.4 84.3 105.8 84.6 105.8C84.7 105.8 84.8 105.8 84.8 105.7ZM88.8 105.6C88.8 105.3 88.4 105.1 88.2 105.2C88.1 105.3 88.5 105.8 88.7 105.8C88.8 105.8 88.8 105.7 88.8 105.6ZM83.8 104.6C83.8 104.3 83.4 104.1 83.2 104.2C83.2 104.3 83.2 104.4 83.2 104.6C83.4 104.9 83.8 104.9 83.8 104.6ZM92.6 99.7C92.6 99.6 92.4 99.4 92.3 99.4C92 99.3 92 99.4 92.2 99.7C92.4 100.1 92.7 100.1 92.6 99.7ZM91.8 98.8C91.8 98.6 91.7 98.4 91.4 98.3C91.2 98.1 91 97.8 90.9 97.6C90.7 97.2 90 97 90 97.4C90 97.6 91.4 99 91.6 99C91.7 99 91.8 98.9 91.8 98.8ZM101.8 98.6C101.8 98.3 101.4 98.1 101.2 98.2C101.1 98.3 101.5 98.8 101.7 98.8C101.8 98.8 101.8 98.7 101.8 98.6ZM100.8 97.6C100.8 97.3 100.4 97.1 100.2 97.2C100.1 97.3 100.5 97.8 100.7 97.8C100.8 97.8 100.8 97.7 100.8 97.6ZM99.7 96.3C99.6 96.2 99.4 96.2 99.3 96.2C99.2 96.2 99.2 96.4 99.4 96.6C99.6 96.8 99.8 96.8 99.8 96.7C99.8 96.6 99.8 96.4 99.7 96.3ZM101.8 92.7C101.8 92.5 101.3 92.1 101.2 92.2C101.1 92.4 101.3 92.8 101.6 92.8C101.7 92.8 101.8 92.8 101.8 92.7ZM100.8 91.7C100.8 91.5 100.3 91.1 100.2 91.2C100.1 91.4 100.3 91.8 100.6 91.8C100.7 91.8 100.8 91.8 100.8 91.7ZM106.7 91.6C106.6 91.3 106.2 91.1 106.2 91.4C106.2 91.5 106.2 91.7 106.3 91.7C106.5 91.9 106.8 91.8 106.7 91.6ZM99.8 90.6C99.8 90.3 99.4 90.1 99.2 90.2C99.2 90.3 99.2 90.4 99.2 90.6C99.4 90.9 99.8 90.9 99.8 90.6ZM105.8 90.7C105.8 90.5 105.3 90.1 105.2 90.2C105.1 90.4 105.3 90.8 105.6 90.8C105.7 90.8 105.8 90.8 105.8 90.7ZM104.8 89.7C104.8 89.5 104.3 89.1 104.2 89.2C104.1 89.4 104.3 89.8 104.6 89.8C104.7 89.8 104.8 89.8 104.8 89.7ZM103.8 88.6C103.8 88.3 103.4 88.1 103.2 88.2C103.2 88.3 103.2 88.4 103.2 88.6C103.4 88.9 103.8 88.9 103.8 88.6ZM102.8 87.5C102.7 87.2 102.2 87 102.2 87.4C102.2 87.6 102.4 87.8 102.7 87.8C102.8 87.8 102.8 87.7 102.8 87.5ZM114.8 86.3C114.6 86.1 114.2 86.1 114.2 86.3C114.2 86.4 114.3 86.5 114.4 86.6C114.6 86.9 114.9 86.6 114.8 86.3ZM113.8 85.6C113.8 85.3 113.4 85.1 113.2 85.2C113.1 85.3 113.5 85.8 113.7 85.8C113.8 85.8 113.8 85.7 113.8 85.6ZM122.6 79.5C122.6 79.4 122.4 79.2 122.3 79.2C122 79.1 122 79.2 122.2 79.5C122.4 79.9 122.7 79.9 122.6 79.5ZM121.8 78.6C121.8 78.4 121.4 78.1 121.2 78.2C121.2 78.3 121.2 78.4 121.2 78.6C121.3 78.9 121.8 78.9 121.8 78.6ZM120.8 77.6C120.8 77.3 120.4 77.1 120.2 77.2C120.2 77.3 120.2 77.4 120.2 77.6C120.4 77.9 120.8 77.9 120.8 77.6ZM119.8 76.6C119.8 76.3 119.4 76.1 119.2 76.2C119.1 76.3 119.5 76.8 119.7 76.8C119.8 76.8 119.8 76.7 119.8 76.6ZM118.8 75.6C118.8 75.3 118.4 75.1 118.2 75.2C118.1 75.3 118.5 75.8 118.7 75.8C118.8 75.8 118.8 75.7 118.8 75.6ZM126.7 75.7C126.8 75.5 126.4 75 126.2 75C125.9 75 126 75.3 126.3 75.6C126.6 75.9 126.6 75.9 126.7 75.7ZM117.8 74.6C117.8 74.3 117.4 74.1 117.2 74.2C117.1 74.3 117.5 74.8 117.7 74.8C117.8 74.8 117.8 74.7 117.8 74.6ZM125.8 74.6C125.8 74.3 125.4 74.1 125.2 74.2C125.1 74.3 125.5 74.8 125.7 74.8C125.8 74.8 125.8 74.7 125.8 74.6ZM116.8 73.5C116.7 73.2 116.6 73.2 116.5 73.3C116.3 73.5 116.4 73.8 116.8 73.8C117 73.8 117 73.8 116.8 73.5ZM124.8 73.6C124.8 73.3 124.4 73.1 124.2 73.2C124.1 73.3 124.5 73.8 124.7 73.8C124.8 73.8 124.8 73.7 124.8 73.6ZM123.7 72.3C123.6 72.2 123.4 72.2 123.3 72.2C123.2 72.2 123.2 72.4 123.4 72.6C123.6 72.8 123.8 72.8 123.8 72.7C123.8 72.6 123.8 72.4 123.7 72.3ZM126.7 66.6C126.7 66.5 126.6 66.3 126.4 66.3C126.2 66.2 126.1 66.5 126.3 66.7C126.5 66.9 126.7 66.8 126.7 66.6ZM125.8 65.7C125.8 65.5 125.4 65.2 125.2 65.4C125.1 65.5 125.5 66 125.7 66C125.8 66 125.8 65.9 125.8 65.7ZM131.8 62.7C131.8 62.5 131.3 62.1 131.2 62.2C131.1 62.4 131.3 62.8 131.6 62.8C131.7 62.8 131.8 62.8 131.8 62.7ZM130.8 61.7C130.8 61.5 130.3 61.1 130.2 61.2C130.1 61.4 130.3 61.8 130.6 61.8C130.7 61.8 130.8 61.8 130.8 61.7ZM157.4 45.7C157.2 45.5 156.4 44.6 155.7 43.8C151.4 39.4 151.6 39.8 152.1 38.8C152.4 38.3 152.4 38 152.2 37.3C151.7 35 152 34.4 154.2 33.3C155 32.9 155.7 32.5 155.8 32.3C155.9 31.7 155.7 31.3 155 31.2C153.8 30.8 153.8 29.7 155.1 28.8C156.1 28.1 156.6 28 157.3 28.6C157.9 29.1 158 29.5 157.6 30.2C156.8 31.5 157.9 31.5 160.1 30.3C161.1 29.7 161 28.8 159.8 28.8C159.3 28.8 159 28.4 159 27.7C159 26.4 161 25.4 162 26.1C162.7 26.6 162.8 27.2 162.4 27.8C161.9 28.3 161.9 28.6 162.4 28.9C162.7 29 162.9 29 163.3 28.7C163.8 28.4 163.8 28.3 164.8 27.9C165.6 27.5 165.6 27 164.9 26.7C163.9 26.2 163.5 25.1 164.1 24.4C164.7 23.8 166 23.2 166.4 23.4C167 23.7 167.3 24.2 167.3 24.7C167.2 24.9 167.1 25.3 167.1 25.6C167 25.9 167 26.2 167.2 26.3C167.7 26.7 170.3 25.2 170.3 24.6C170.3 24.4 170 24.2 169.6 24C168.4 23.5 168.3 22.5 169.4 21.5C170.8 20.3 172.5 21.2 172 22.9C171.7 23.9 172.5 24.5 173.3 23.7C173.4 23.5 173.8 23.2 174.2 23.1C175.4 22.8 175.4 22.3 173.8 21.2C172.9 20.5 173.4 19.3 174.9 18.7C176.4 18.2 177.2 19 176.8 20.5C176.5 21.7 176.9 21.8 178.5 20.9C179.3 20.6 179.6 20.3 179.7 20C179.9 19.4 179.6 19 179.1 19C178.6 19 178.2 18.5 178.2 17.9C178.2 17.5 178.3 17.2 179 16.7C180 15.9 180.6 15.8 181.2 16.3C182 16.9 182.1 17.3 181.7 17.8C180.9 18.9 181.3 19.1 183.4 18.9C185.8 18.7 186.6 18.9 187.9 20.2C189.8 22.1 190.3 24.2 189.3 26.4C188.7 27.8 187.9 28.6 186.5 29.3C185.5 29.9 185.4 29.9 183.7 29.8C182.4 29.7 181.7 29.6 181.3 29.4C180.7 29.1 180.6 29.1 180.1 29.4C178.8 30.1 176.6 32.9 175 35.7C174.4 36.8 173.7 37.8 172.1 40C171.4 41 169.7 43.1 169.2 43.6C168.7 44.1 168.1 44.1 166.6 43.7C165.9 43.5 165 43.3 164.4 43.3C163.8 43.3 163 43.5 162.4 43.7C161.9 43.9 161.3 44 161.2 44C160.9 44 159.4 44.9 158.6 45.6C158 46.1 157.7 46.1 157.4 45.7ZM158.6 35.4C158.9 35.1 159 34.8 159 34.3C159 33.2 158.4 32.8 157.3 32.9C155.9 33 155.5 34.4 156.6 35.5C157.3 36.1 158 36.1 158.6 35.4ZM163.4 32.9C164.2 32.3 164.2 31.5 163.5 30.8C162 29.4 159.9 31.4 161.3 32.8C161.9 33.5 162.7 33.5 163.4 32.9ZM168.2 30.5C169.4 29.5 168.7 28 167.1 28C166 28 165.4 29 165.9 30.1C166.3 31.1 167.3 31.3 168.2 30.5ZM173.1 28C173.9 27.3 173.9 26.7 173.1 25.9C172.3 25.1 171.8 25.1 171.1 25.9C170.3 26.7 170.3 27.2 171.1 27.9C171.8 28.6 172.3 28.7 173.1 28ZM178 25.6C178.9 24.4 178.3 23 176.9 23C175.6 23 174.9 24.5 175.8 25.5C176.5 26.2 177.5 26.2 178 25.6ZM182.6 23.2C183.5 22.4 183.4 21.2 182.5 20.7C181.8 20.4 181.5 20.4 180.8 20.9C179.9 21.5 179.9 22.4 180.8 23.1C181.6 23.8 182 23.8 182.6 23.2Z"/></svg>';
   const PHONE = '<svg class="hico" viewBox="0 0 100 100" aria-hidden="true"><rect x="27" y="6" width="46" height="88" rx="9" fill="currentColor"/><rect x="31" y="10" width="38" height="80" rx="5.5" fill="none" stroke="var(--accd)" stroke-width="1.2"/><rect x="44" y="13.5" width="12" height="3.4" rx="1.7" fill="var(--accd)"/><g stroke="var(--accd)" stroke-width="1" opacity=".8"><path d="M36 22V84M41.6 22V84M47.2 22V84M52.8 22V84M58.4 22V84M64 22V84"/></g><g stroke="var(--accd)" stroke-width="1.8"><path d="M34.5 30H65.5M34.5 45H65.5M34.5 60H65.5M34.5 75H65.5"/></g><circle cx="41.6" cy="37.5" r="3.4" fill="var(--R)" stroke="var(--accd)" stroke-width=".8"/><circle cx="52.8" cy="52.5" r="3.4" fill="var(--T)" stroke="var(--accd)" stroke-width=".8"/><circle cx="58.4" cy="37.5" r="3.4" fill="var(--F)" stroke="var(--accd)" stroke-width=".8"/><circle cx="64" cy="67.5" r="3.4" fill="var(--R)" stroke="var(--accd)" stroke-width=".8"/></svg>';
   CT.homeIcon = k => k === 'guitar' ? GUITAR : PHONE;
+})();
+
+'use strict';
+var CT = (typeof CT !== 'undefined') ? CT : {};
+// Times through a song (Yash, 2026-12-14, after his chart app's Repeats sheet): a big number, minus,
+// reset and plus round buttons, 1 to 10, default 3, and a Loop switch that plays until stopped.
+// p = data-act prefix: p-reps-step (data-v ±1), p-reps-reset, p-loop
+(function () {
+  const DEF = 3, MIN = 1, MAX = 10;
+  const sv = b => `<svg viewBox="0 0 48 48" aria-hidden="true">${b}</svg>`;
+  const IC = {
+    minus: sv('<circle cx="24" cy="24" r="21"/><path d="M14 24h20"/>'),
+    plus: sv('<circle cx="24" cy="24" r="21"/><path d="M14 24h20M24 14v20"/>'),
+    reset: sv('<path d="M7 24a17 17 0 1 0 5-12l-5 5"/><path d="M7 8v9h9"/>')
+  };
+  const clamp = n => Math.max(MIN, Math.min(MAX, Math.round(n) || DEF));
+  function html(p, reps, loop, compact) {
+    reps = clamp(reps);
+    return `<div class="reps${compact ? ' compact' : ''}${loop ? ' looping' : ''}">
+      <div class="reps-n" aria-live="polite">${loop ? '∞' : reps}</div>
+      <div class="reps-btns"><button class="reps-b" data-act="${p}-reps-step" data-v="-1" aria-label="Fewer"${loop || reps <= MIN ? ' disabled' : ''}>${IC.minus}</button>
+      <button class="reps-b reset" data-act="${p}-reps-reset" aria-label="Back to ${DEF}"${!loop && reps === DEF ? ' disabled' : ''}>${IC.reset}</button>
+      <button class="reps-b" data-act="${p}-reps-step" data-v="1" aria-label="More"${loop || reps >= MAX ? ' disabled' : ''}>${IC.plus}</button></div>
+      <div class="switch reps-loop" data-act="${p}-loop"><div>Loop<div class="small">Plays until you stop it</div></div><div class="tg${loop ? ' on' : ''}"></div></div></div>`;
+  }
+  CT.reps = { html, clamp, DEF, MIN, MAX, label: (reps, loop) => loop ? '∞' : clamp(reps) + '×' };
 })();
 
 'use strict';
@@ -5200,7 +5735,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       h += `<h2>Backing track</h2><div class="field"><label>Loop</label><div class="chips">${[1, 2, 3, 4].map(r => chip('free-set', `data-k="rung" data-v="${r}"`, CT.RUNG_NAME[r], f.rung === r)).join('')}${chip('free-set', 'data-k="rung" data-v="song"', 'Song', f.rung === 'song')}</div></div>`;
       if (f.rung === 'song') {
         if (!songs.some(x => x.id === f.song)) f.song = songs.length ? songs[0].id : null;
-        h += songs.length ? `<div class="field"><label>Song</label>${CT.songPick.field(f.song)}</div><div class="field"><label>Times through</label>${seg('free-set', 'songReps', [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×']], f.songReps || 1)}</div>`
+        h += songs.length ? `<div class="field"><label>Song</label>${CT.songPick.field(f.song)}</div><div class="field"><label>Times through</label>${CT.reps.html('free', f.songReps || CT.reps.DEF, !!f.songLoop, true)}</div>`
           : `<div class="notice">No songs yet. Add charts in Lead sheets on the title screen.</div><button class="btn block" data-act="sg-lib">Open Lead sheets</button>`;
       }
       h += `<div class="field"><label>Targets</label>${seg('free-set', 'plan', [['fixed', 'One degree'], ['announced', 'Shown ahead'], ['live', 'Called live']], f.plan)}</div>`;
@@ -5302,7 +5837,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     screen: ['screenTime'],
     mastery: ['accPct', 'speedMs', 'sessionsNeeded', 'minKeys'],
     landings: ['timing', 'loopBars', 'barsEach'],
-    backing: ['style', 'tempoAdj', 'swing', 'levels', 'brightness', 'reverb', 'richness', 'variety', 'vinyl'],
+    backing: ['style', 'tempoAdj', 'levels', 'brightness', 'reverb', 'richness', 'variety', 'vinyl'],
     display: ['board'],
     advanced: ['unlockAll']
   };
@@ -5343,7 +5878,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       <div class="field"><label>Four-chord bars per chord</label>${seg('set', 'barsEach', [[1, '1 bar'], [2, '2 bars']], st.barsEach)}</div></div>`;
     h += `${head('Backing track', 'backing')}<div class="card"><div class="field" style="margin-top:0"><label>Style</label><div class="chips">${Object.values(CT.STYLES).map(s => chip('set', `data-k="style" data-v="${s.id}"`, s.name, st.style === s.id)).join('')}</div><div class="small" style="margin-top:6px">${CT.STYLES[st.style].desc}</div></div>
       <div class="field"><label>Feel and instruments</label>${CT.styleUI.summary(st.style)}</div>
-      ${range('tempoAdj', 'Guided steps: tempo offset from each level', -40, 40, 1, RANGEFMT.tempoAdj)}${range('swing', 'Swing', -1, 1, 0.05, RANGEFMT.swing)}
+      ${range('tempoAdj', 'Guided steps: tempo offset from each level', -40, 40, 1, RANGEFMT.tempoAdj)}
       ${['drums', 'bass', 'keys'].map(k => `<div class="field"><label>${k === 'keys' ? 'Comping' : k[0].toUpperCase() + k.slice(1)} level</label><input type="range" data-act="range" data-k="levels.${k}" min="0" max="1" step="0.05" value="${st.levels[k]}"></div>`).join('')}
       ${range('brightness', 'Rhodes brightness', 0, 1, 0.05, RANGEFMT.brightness)}${range('reverb', 'Reverb', 0, 1, 0.05, RANGEFMT.reverb)}
       <div class="field"><label>Chord richness</label>${seg('set', 'richness', [[0, 'Sevenths'], [1, 'Extended'], [2, 'Rich']], st.richness)}</div>
@@ -5461,10 +5996,11 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const snap = s.landSnapshot ? s.landSnapshot() : null; if (!snap || !snap.loops) return null;
     const spb = snap.spb, bars = [], marks = [], st = A.settings;
     let t0 = Infinity, end = -Infinity;
-    if (snap.countInT != null && s.land.curLoop && s.land.curLoop.idx === 0 && snap.now < snap.countInT + 8 * spb) { bars.push({ t: snap.countInT, countIn: true }); t0 = snap.countInT; end = snap.countInT + 4 * spb; }
+    const BL = snap.barLen || 4 * spb, sl = snap.meter ? snap.meter.slashes : null;
+    if (snap.countInT != null && s.land.curLoop && s.land.curLoop.idx === 0 && snap.now < snap.countInT + 2 * BL) { bars.push({ t: snap.countInT, countIn: true, slashes: sl }); t0 = snap.countInT; end = snap.countInT + BL; }
     snap.loops.forEach(loop => {
       if (loop.viewBase == null) return;
-      loop.chords.forEach(c => { for (let k = 0; k < c.bars; k++) { const t = loop.viewBase + (c.startBar + k) * 4 * spb; bars.push({ t, sym: k === 0 ? c.name : '' }); t0 = Math.min(t0, t); end = Math.max(end, t + 4 * spb); } });
+      loop.chords.forEach(c => { for (let k = 0; k < c.bars; k++) { const t = snap.barT(loop, c.startBar + k); bars.push({ t, sym: k === 0 ? c.name : '', slashes: sl }); t0 = Math.min(t0, t); end = Math.max(end, t + BL); } });
     });
     if (!bars.length) return null;
     const offFrac = 0.5 + (snap.swing || 0) / 6, early = st.timing === 'anticip' ? spb * (1 - offFrac) : 0;
@@ -5498,8 +6034,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         bars += `<div class="b${isCur ? ' cur' : ''}${snap.countIn ? ' cn' : ''}${res}"><div class="cn">${k === 0 ? esc(c.name) : '…'}</div>${tg}</div>`;
       }
     });
-    const beat = snap.beat == null ? -1 : Math.floor(snap.beat);
-    let beats = ''; for (let i = 0; i < 4; i++) beats += `<i class="${i === beat ? 'on' : ''}${i === 0 ? ' one' : ''}"></i>`;
+    const SL = snap.meter ? snap.meter.slashes : [0, 1, 2, 3];
+    let beat = -1; if (snap.beat != null) SL.forEach((b, i) => { if (snap.beat >= b - 1e-6) beat = i; });
+    let beats = ''; for (let i = 0; i < SL.length; i++) beats += `<i class="${i === beat ? 'on' : ''}${i === 0 ? ' one' : ''}"></i>`;
     const nt = snap.nextTarget; let tgt = '';
     if (snap.jam) tgt = `<div class="target"><div class="big">Jam</div></div>`;
     else if (snap.countIn) tgt = `<div class="target ltgt"><span class="ipill">${CT.kit.I('metro', 14)}${snap.tempo} bpm</span></div>`;
@@ -5730,7 +6267,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     el.textContent = 'Playing… stay quiet.';
     const st = A.settings, band = A.band; band.open({ style: st.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain: st.keysWithMic === 'quiet' ? 0.4 : st.keysWithMic === 'off' ? 0 : 1, variety: 1 });
     const loop = CT.buildLoop({ rung: 1, quality: 'major', key: 2, richness: 1, variety: 1, loopBars: 2, sess: {} }), spb = 60 / CT.tempoFor(st.style, 1, 2, 0);
-    let t = A.ctx.currentTime + 0.2; for (let b = 0; b < 2; b++) { band.scheduleBar({ t0: t, spb, chord: loop.chords[0], next: loop.chords[0], barIn: b, chordBarsLeft: 2 - b, swing: CT.STYLES[st.style].swing, sustain: b === 0, walking: true }); t += 4 * spb; }
+    let t = A.ctx.currentTime + 0.2; for (let b = 0; b < 2; b++) { band.scheduleBar({ t0: t, spb, chord: loop.chords[0], next: loop.chords[0], barIn: b, chordBarsLeft: 2 - b, swing: CT.swingFor(st.style), sustain: b === 0, walking: true }); t += 4 * spb; }
     let mx = 0; const tStart = A.ctx.currentTime + 0.6; const off = A.mic.onLevel(r => { if (A.ctx.currentTime > tStart) mx = Math.max(mx, r); });
     setTimeout(() => { off(); band.close(); A.settings.bleedRms = mx; CT.saveSettings(A.settings); A.cal.bleed = mx > 0.03 ? 'The mic hears the backing clearly (' + (mx * 1000).toFixed(0) + '). Headphones are strongly advised.' : 'Little bleed detected (' + (mx * 1000).toFixed(0) + '). Good to go.'; if ($('#cal3')) $('#cal3').textContent = A.cal.bleed; }, 4200);
   }
@@ -5761,8 +6298,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         if (!loop || bi >= loop.bars) { loop = CT.buildLoop({ rung: 3, quality: 'major', key: Math.floor(Math.random() * 12), richness: st.richness, variety: 2, sess }); bi = 0; loop.chords.forEach((c, i) => { c.startBar = loop.chords.slice(0, i).reduce((a, x) => a + x.bars, 0); }); }
         let ci = 0; loop.chords.forEach((c, i) => { if (bi >= c.startBar) ci = i; });
         const c = loop.chords[ci], nx = loop.chords[Math.min(ci + 1, loop.chords.length - 1)];
-        A.band.loopBar({ t0: t, spb, chord: c, next: bi + 1 >= loop.bars ? loop.chords[0] : (loop.chords[ci + 1] && bi + 1 >= loop.chords[ci + 1].startBar ? loop.chords[ci + 1] : c), swing: st.swing >= 0 ? st.swing : CT.STYLES[st.style].swing, walking: Math.random() < 0.6 });
-        t += 4 * spb; bi++;
+        const M = CT.meterFor(null);   // read every bar, so a new time signature is heard from the next bar
+        A.band.loopBar({ t0: t, spb, meter: M, chord: c, next: bi + 1 >= loop.bars ? loop.chords[0] : (loop.chords[ci + 1] && bi + 1 >= loop.chords[ci + 1].startBar ? loop.chords[ci + 1] : c), swing: CT.swingFor(st.style), walking: Math.random() < 0.6 });
+        t += M.beats * spb; bi++;
       }
     };
     const demo = A.demo = { timer: setInterval(tick, 50) }; tick();
@@ -5839,13 +6377,16 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       case 'resume-active': { const sv = CT.activeStore.get(); if (sv) { if (!A.pathway) { const sp = sv.cfg.segments[0].spec || CT.stepDef(sv.cfg.segments[0].stepKey) || {}; A.pathway = sp.mode === 'screen' ? 'screen' : 'guitar'; } startSession(null, sv); } break; }
       case 'drop-active': CT.activeStore.set(null); render(); break;
       case 'free-set': A.free[d.k] = parseV(d.v); render(); break;
+      case 'free-reps-step': A.free.songReps = CT.reps.clamp((A.free.songReps || CT.reps.DEF) + +d.v); render(); break;
+      case 'free-reps-reset': A.free.songReps = CT.reps.DEF; A.free.songLoop = false; render(); break;
+      case 'free-loop': A.free.songLoop = !A.free.songLoop; render(); break;
       case 'free-count': A.free.count = +d.v; render(); break;
       case 'free-deg': { const i = A.free.degs.indexOf(d.v); if (i >= 0) { if (A.free.degs.length > 1) A.free.degs.splice(i, 1); } else A.free.degs.push(d.v); render(); break; }
       case 'free-start': {
         const f = A.free;
         if (f.drill === 'land' && f.rung === 'song') {
           if (!f.song) break;
-          CT.songUI.startFromOpen(f.song, { path: 'guitar', degs: f.plan === 'fixed' ? [f.deg] : ['R', '3', '5'], plan: f.plan === 'live' ? 'live' : 'announced', unit: f.unit, follow: !!f.songFollow, landOn: f.songLand === 'bar2' ? 'bar2' : 'bar', repeats: f.songReps || 1, style: A.settings.style, tempo: CT.styleOpts(A.settings.style).bpm || CT.songUI.songView(CT.songs.get(f.song)).tempo });
+          CT.songUI.startFromOpen(f.song, { path: 'guitar', degs: f.plan === 'fixed' ? [f.deg] : ['R', '3', '5'], plan: f.plan === 'live' ? 'live' : 'announced', unit: f.unit, follow: !!f.songFollow, landOn: f.songLand === 'bar2' ? 'bar2' : 'bar', repeats: f.songReps || CT.reps.DEF, loop: !!f.songLoop, style: A.settings.style, tempo: CT.styleOpts(A.settings.style).bpm || CT.songUI.songView(CT.songs.get(f.song)).tempo });
           break;
         }
         startSession(freeCfg()); break;
@@ -5900,7 +6441,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     redraw: () => { renderSheet(); if (!A.session) render(); },
     setStyle: id => setS('style', id),
     defaultBpm: id => freeDefaultBpm(id),
-    tempoChanged: () => { },
+    tempoChanged: () => { const s = A.session; if (s && s.land && s.cfg.kind === 'free') s.landSetTempo(freeBpm()); },
+    meterChanged: () => { if (CT.songUI && CT.songUI.liveUpdate) CT.songUI.liveUpdate(); },
     mixChanged: () => { if (A.band && A.band.master) A.band.applyMix(); },
     demoOn: () => !!A.demo,
     demo: on => { if (!!A.demo !== on) demoBand(); },
@@ -5909,9 +6451,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function openStyleOpts() {
     const s = A.session;
     if (s) {
-      // the band picks up the changes when the session resumes; the paused screen stays underneath
-      if (s.status === 'running') s.pause();
-      showSheet({ type: 'style', where: 'session', style: s.cfg.style });
+      // the band keeps playing and picks up each change from the next bar
+      showSheet({ type: 'style', where: 'session', style: s.cfg.style, liveTempo: s.cfg.kind === 'free' && !!s.land });
     } else showSheet({ type: 'style', where: A.tab === 'free' && A.free.drill === 'land' ? 'free' : 'settings', style: A.settings.style });
   }
   function closeSheet() {
@@ -6145,8 +6686,17 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     get st() { return this.env.getSettings(); }
     build() {
-      const o = this.o, tl = S.songTimeline(this.song, { transpose: o.transpose, flats: o.flats, repeats: o.repeats });
+      // Loop: the song keeps going chorus after chorus until stopped (tick() adds the next chorus in time)
+      const o = this.o, tl = S.songTimeline(this.song, { transpose: o.transpose, flats: o.flats, repeats: o.loop ? Math.max(1, o.loopReps || 1) : o.repeats });
       this.tl = tl; this.items = tl.list; this.spb = 60 / o.tempo;
+      // playback time signature (band pop-up): every bar becomes one bar of that meter, chord changes kept in
+      // place; on 'auto' bars keep their own meter, played with that meter's groove where we have one
+      const auto = CT.meterSetting() === 'auto';
+      this.items.forEach(it => {
+        const M = CT.meterFor(it.ts);
+        if (auto && (M.id === '4/4' || Math.abs(M.beats - it.beats) > 1e-6)) return;
+        it.segs = CT.remapSegs(it.segs, it.beats, M); it.beats = M.beats; it.meter = M;
+      });
       this.cum = [0]; this.items.forEach((it, k) => { this.cum.push(this.cum[k] + it.beats); });
       this.items.forEach(it => it.segs.forEach(s => { s.band = CT.bandChord(s.chord); }));
       this.planEnding();
@@ -6181,7 +6731,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     planEnding() {
       const last = this.items.length - 1, it = this.items[last];
       this.ending = null; this.ringSec = 0;
-      if (!it) return;
+      if (!it || this.o.loop) return;
       const first = this.items.map(x => x.segs.find(s => s.chord && s.chord.root != null)).find(Boolean);
       const tonic = CT.tonicChord(this.song, this.o.transpose, first && first.chord);
       if (!tonic) return;
@@ -6202,18 +6752,44 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         try { await env.mic.start(); this.micOff = env.mic.onNote(n => this.onNote(n)); env.mic.onFail = () => this.micDown('Microphone stopped'); env.mic.setMinGate(CT.bleedGate(st)); }
         catch (e) { this.micDown('Microphone not working'); }
       }
-      let keysGain = 1;
-      if (this.inputMode === 'mic' && st.keysWithMic === 'quiet') keysGain = 0.4; if (this.inputMode === 'mic' && st.keysWithMic === 'off') keysGain = 0;
-      env.band.open({ style: o.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain, variety: 1 });
+      this.openBand(env.band);
       this.k0 = Math.max(0, Math.min(this.items.length - 1, fromK || 0)); this.next = this.k0;
       const cb = this.items[this.k0] ? this.items[this.k0].beats : 4;
       this.hasCountIn = st.countIn !== false;
       this.countInT = ctx.currentTime + 0.3; this.base = this.countInT + (this.hasCountIn ? cb * this.spb : 0);
-      if (this.hasCountIn) env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb });
+      if (this.hasCountIn) env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb, meter: this.items[this.k0] && this.items[this.k0].meter });
       this.lands.forEach(l => { if (l.k >= this.k0 && l.state !== 'done') { l.state = 'pending'; l.result = null; } });
-      this.status = 'running'; this.swing = st.swing >= 0 ? st.swing : CT.STYLES[o.style].swing;
+      this.status = 'running'; this.swing = CT.swingFor(o.style);
       this.clockOff = performance.now() - ctx.currentTime * 1000;
       clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 25);
+      this.emit();
+    }
+    openBand(band) {
+      const st = this.st; let keysGain = 1;
+      if (this.inputMode === 'mic' && st.keysWithMic === 'quiet') keysGain = 0.4; if (this.inputMode === 'mic' && st.keysWithMic === 'off') keysGain = 0;
+      band.open({ style: this.o.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain, variety: 1 });
+    }
+    // A change made while the song plays (tempo, times through, loop, key, band style, time signature) is
+    // heard from the next bar not yet scheduled, with no count-in: the bars after it are rebuilt and the clock
+    // is re-anchored so that bar starts exactly where it was going to.
+    update(ch) {
+      const styleCh = ch && ch.style && ch.style !== this.o.style;
+      Object.assign(this.o, ch || {});
+      if (this.status !== 'running') {
+        this.build();
+        if (this.resumeAt != null) this.resumeAt = Math.min(this.resumeAt, this.items.length - 1);
+        return this.emit();
+      }
+      const k = this.next, tK = k < this.items.length ? this.timeOf(k) : null, keep = this.lands.filter(l => l.k < k);
+      this.build();
+      this.lands = keep.concat(this.lands.filter(l => l.k >= k));
+      if (tK != null && k < this.items.length) this.base = tK - (this.cum[k] - this.cum[this.k0]) * this.spb;
+      if (styleCh) {
+        // a fresh band for the new style; the old one finishes what it already scheduled, then closes
+        const env = this.env, old = env.band, nb = new CT.Band(env.ctx);
+        this.openBand(nb); env.band = nb; if (env.setBand) env.setBand(nb);
+        setTimeout(() => { try { old.close(); } catch (e) { } }, 1200);
+      }
       this.emit();
     }
     micDown(msg) { if (this.inputMode !== 'mic') return; this.inputMode = 'off'; this.view.notice = msg + '. The band keeps playing, unscored.'; this.emit(); }
@@ -6221,6 +6797,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (this.status !== 'running') return;
       const now = this.env.ctx.currentTime;
       let guard = 0;
+      if (this.o.loop && this.next >= this.items.length - 1) { this.o.loopReps = (this.o.loopReps || 1) + 1; this.update(); }
       while (this.next < this.items.length && this.timeOf(this.next) - now < 0.45 && guard++ < 4) this.scheduleItem(this.next++);
       for (const l of this.lands) if (l.state === 'pending' && l.k >= this.k0 && now >= this.tOfBeat(l.beat) + this.spb * 0.75) this.evaluate(l);
       const end = this.ending ? this.tOfBeat(this.endBeat) + this.ringSec : this.timeOf(this.items.length);
@@ -6229,13 +6806,18 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     scheduleItem(k) {
       const it = this.items[k], nx = this.items[k + 1];
       let next = null; if (nx) { const s = nx.segs.find(x => x.band); next = s ? s.band : null; }
+      // the chart's section letter for this bar, and whether the next bar opens a new section (or the end),
+      // so the band can play its section figures and fills
+      const B = this.tl.bars, secAt = bi => { for (let b = bi; b >= 0; b--) if (B[b] && B[b].section) return B[b].section; return ''; };
+      const section = secAt(it.bar), sectionEnd = !nx || !!(B[nx.bar] && B[nx.bar].section);
       const E = this.ending && k === this.ending.k ? this.ending : null;
       let beats = it.beats, segs = it.segs;
       if (E) {
         if (!E.inPlace) next = E.band;
         else { beats = E.b; segs = segs.filter(s => s.b < E.b); }
       }
-      if (beats > 0) this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, beats, segs: segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
+      this.swing = CT.swingFor(this.o.style);   // shuffle changes are heard from the next bar
+      if (beats > 0) this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, meter: it.meter, section, sectionEnd, beats, segs: segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
       if (E) this.env.band.songEnd({ t0: this.tOfBeat(this.endBeat), spb: this.spb, chord: E.band, ring: this.ringSec, swing: this.swing });
     }
     // where the music is now: item index, beat in it, whether the count-in is playing
@@ -6349,7 +6931,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function songView(song) {
     const ki = S.keyInfo(song.key), tr = song.tr || 0, pc = mod(ki.pc + tr, 12);
     return { tr, minor: ki.minor, keyPC: pc, flats: S.flatsFor(pc, ki.minor), keyText: S.spellPC(pc, S.flatsFor(pc, ki.minor)).replace('b', '♭').replace('#', '♯') + (ki.minor ? ' minor' : ' major'),
-      style: song.band || S.styleFor(song), tempo: song.tempo || S.defaultBpm(song), reps: song.reps || 1 };
+      style: song.band || S.styleFor(song), tempo: song.tempo || S.defaultBpm(song), reps: CT.reps.clamp(song.reps || CT.reps.DEF), loop: !!song.loop };
   }
   function saveSong(song, keepUndo) {
     const old = S.get(song.id);
@@ -6440,7 +7022,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   function playBar(song, v, playing, run) {
     const paused = run && run.status === 'paused';
-    return `<div class="sgbar"><div class="sgbrow"><button data-act="sg-tempo">${v.tempo} bpm</button><button data-act="sg-reps">${v.reps}×</button><button data-act="sg-key">${esc(v.keyText)}</button></div>
+    return `<div class="sgbar"><div class="sgbrow"><button data-act="sg-tempo">${v.tempo} bpm</button><button data-act="sg-reps">${CT.reps.label(v.reps, v.loop)}</button><button data-act="sg-key">${esc(v.keyText)}</button></div>
       <div class="sgbrow"><button data-act="sg-style">${esc(STYLE_NAME(v.style))}</button></div>
       <div class="sgbrow tr"><button data-act="sg-practice" aria-label="Practice over this song">${I('target', 26)}</button><button data-act="sg-stop" aria-label="Stop" ${run ? '' : 'class="dim"'}>${Ic('stop', 26)}</button><button class="play" data-act="sg-play" aria-label="${playing ? 'Pause' : 'Play'}">${I(playing ? 'pause' : 'play', 30)}</button><button data-act="sg-band" aria-label="Band options">${Ic('mixer', 26)}</button><button data-act="sg-edit" aria-label="Edit chart">${Ic('edit', 24)}</button></div></div>`;
   }
@@ -6610,7 +7192,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     } else if (sh.type === 'tempo') {
       h = `<h3>Tempo</h3><div class="so-tempo" style="justify-content:center"><button class="iconbtn" data-act="sg-bpm" data-v="-5">−5</button><button class="iconbtn" data-act="sg-bpm" data-v="-1">−</button><input class="so-bpm" id="sgbpm" type="number" inputmode="numeric" min="30" max="320" value="${v.tempo}"><span class="small">bpm</span><button class="iconbtn" data-act="sg-bpm" data-v="1">+</button><button class="iconbtn" data-act="sg-bpm" data-v="5">+5</button></div><input type="range" id="sgbpmr" min="30" max="320" value="${v.tempo}" style="width:100%;margin-top:12px">${song.bpm && song.bpm !== v.tempo ? `<button class="btn sm ghost" data-act="sg-bpmreset">Chart tempo ${song.bpm}</button>` : ''}<div class="row" style="margin-top:10px"><button class="btn primary grow" data-act="sg-sheetx">Done</button></div>`;
     } else if (sh.type === 'reps') {
-      h = `<h3>Times through</h3><div class="chips">${[1, 2, 3, 4, 5, 6, 8].map(n => `<button class="chip${v.reps === n ? ' on' : ''}" data-act="sg-setreps" data-v="${n}">${n}×</button>`).join('')}</div><div class="row" style="margin-top:14px"><button class="btn primary grow" data-act="sg-sheetx">Done</button></div>`;
+      h = `<h3 style="text-align:center">Repeats</h3>${CT.reps.html('sg', v.reps, v.loop)}<div class="row" style="margin-top:14px"><button class="btn primary grow" data-act="sg-sheetx">Done</button></div>`;
     } else if (sh.type === 'key') {
       const ki = S.keyInfo(song.key);
       h = `<h3>Key</h3><div class="small">Written in ${esc(S.spellPC(ki.pc, S.flatsFor(ki.pc, ki.minor)) + (ki.minor ? ' minor' : ' major'))}. Pick a key to transpose the chart and the band.</div><div class="sgkeygrid">${KEYS.map((k, i) => { const tr = mod(i - ki.pc, 12), lab = S.spellPC(i, S.flatsFor(i, ki.minor)).replace('b', '♭').replace('#', '♯') + (ki.minor ? 'm' : ''); return `<button class="chip${mod(v.tr, 12) === tr ? ' on' : ''}" data-act="sg-settr" data-v="${tr > 6 ? tr - 12 : tr}">${lab}</button>`; }).join('')}</div><div class="row" style="margin-top:14px"><button class="btn primary grow" data-act="sg-sheetx">Done</button></div>`;
@@ -6712,7 +7294,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const p = pset(), st = A.settings;
     const chip = (act, attrs, label, on, extra) => `<button class="chip${on ? ' on' : ''}${extra || ''}" data-act="${act}" ${attrs}>${label}</button>`;
     const seg = (act, opts, curV) => `<div class="seg">${opts.map(o => `<button class="${String(o[0]) === String(curV) ? 'on' : ''}" data-act="${act}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`;
-    let h = `<h3>Practice over ${esc(song.title)}</h3><div class="small">Play the target on beat 1 as the song plays. The mic listens. ${v.tempo} bpm, ${v.reps}× through, ${esc(STYLE_NAME(v.style))}.</div>`;
+    let h = `<h3>Practice over ${esc(song.title)}</h3><div class="small">Play the target on beat 1 as the song plays. The mic listens. ${v.tempo} bpm, ${CT.reps.label(v.reps, v.loop)} through, ${esc(STYLE_NAME(v.style))}.</div>`;
     h += `<div class="field"><label>Targets</label><div class="chips">${['R', '3', '5', '7'].map(d => chip('sg-pdeg', `data-v="${d}"`, `<span class="dg-${d}">${d}</span>`, p.degs.indexOf(d) >= 0, d === '7' ? ' extra' : '')).join('')}</div></div>`;
     h += `<div class="field"><label>Targets show</label>${seg('sg-pplan', [['announced', 'Ahead'], ['live', 'Called live']], p.plan)}</div>`;
     h += `<div class="field"><label>Land on</label>${seg('sg-pland', [['bar', 'Every bar'], ['bar2', 'Every other bar']], p.landOn)}</div>`;
@@ -6725,12 +7307,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
 
   // ------------------------------------------------------------------ playback (listen)
-  function env() { return { ctx: A.ctx, band: A.band, mic: A.mic, getSettings: () => A.settings, onChange: runChange }; }
+  function env() { return { ctx: A.ctx, band: A.band, mic: A.mic, getSettings: () => A.settings, onChange: runChange, setBand: b => { A.band = b; } }; }
   function stopRun() { if (G.run) { G.run.stop(); G.run = null; } if (G.raf) { cancelAnimationFrame(G.raf); G.raf = null; } wake(false); }
   async function wake(on) { try { if (on && A.settings.wakeLock && navigator.wakeLock) G.wake = await navigator.wakeLock.request('screen'); else if (!on && G.wake) { await G.wake.release(); G.wake = null; } } catch (e) { } }
   function listen(song, fromBar) {
     stopRun(); A.ensureAudio(true); const v = songView(song);
-    const run = G.run = new CT.SongRun(song, { mode: 'listen', tempo: v.tempo, style: v.style, repeats: v.reps, transpose: v.tr, flats: v.flats }, env());
+    const run = G.run = new CT.SongRun(song, { mode: 'listen', tempo: v.tempo, style: v.style, repeats: v.reps, loop: v.loop, transpose: v.tr, flats: v.flats }, env());
     let k = 0; if (fromBar != null) { const f = run.items.findIndex(it => it.bar === fromBar); if (f >= 0) k = f; }
     run.start(k); wake(true); loop();
   }
@@ -6767,7 +7349,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function startPractice(song, opts) {
     stopRun(); A.ensureAudio(true);
     const v = songView(song), p = pset();
-    const o = Object.assign({ mode: 'practice', path: 'guitar', degs: p.degs.slice(), plan: p.plan, landOn: p.landOn, unit: p.unit, follow: !!p.follow, tempo: v.tempo, style: v.style, repeats: v.reps, transpose: v.tr, flats: v.flats }, opts || {}, { path: 'guitar' });
+    const o = Object.assign({ mode: 'practice', path: 'guitar', degs: p.degs.slice(), plan: p.plan, landOn: p.landOn, unit: p.unit, follow: !!p.follow, tempo: v.tempo, style: v.style, repeats: v.reps, loop: v.loop, transpose: v.tr, flats: v.flats }, opts || {}, { path: 'guitar' });
     if (o.landOn !== 'bar2') o.landOn = 'bar';
     if (!o.degs.length) o.degs = ['R'];
     const run = G.run = new CT.SongRun(song, o, env());
@@ -6788,14 +7370,14 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function staffData(run, now) {
     const spb = run.spb, w = run.where(now), bars = [], marks = [];
     const from = Math.max(run.k0, w.k - 2), to = Math.min(run.items.length - 1, w.k + 8);
-    if (run.hasCountIn && (w.countIn || now < run.base + 8 * spb)) { if (from === run.k0) bars.push({ t: run.countInT, countIn: true, beats: run.items[run.k0].beats }); }
+    if (run.hasCountIn && (w.countIn || now < run.base + 8 * spb)) { if (from === run.k0) bars.push({ t: run.countInT, countIn: true, beats: run.items[run.k0].beats, slashes: run.items[run.k0].meter && run.items[run.k0].meter.slashes }); }
     for (let k = from; k <= to; k++) {
       const it = run.items[k], t = run.timeOf(k);
       const chords = []; let sym = '';
       it.segs.forEach((s, j) => { const name = s.chord ? S.chordText(s.chord) : (j === 0 ? 'N.C.' : ''); const prevName = j ? (it.segs[j - 1].chord ? S.chordText(it.segs[j - 1].chord) : 'N.C.') : null; if (j === 0) sym = name; else if (name && name !== prevName) chords.push({ beat: s.b, sym: name }); });
       // repeat the symbol only where it changes
       if (k > from) { const pv = run.items[k - 1].segs[run.items[k - 1].segs.length - 1]; const pn = pv.chord ? S.chordText(pv.chord) : 'N.C.'; if (pn === sym) sym = ''; }
-      bars.push({ t, sym, chords, beats: it.beats });
+      bars.push({ t, sym, chords, beats: it.beats, slashes: it.meter && it.meter.slashes });
     }
     // shrink a symbol that would run into the next one
     const B = G.staffB0 || 36, syms = [];
@@ -6827,7 +7409,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const now = run.env.ctx.currentTime, w = run.where(now), nt = run.nextLanding(now), st = A.settings;
     const fb = run.view.feedback && performance.now() - run.view.feedback.t < 2200 ? run.view.feedback : null;
     const hidden = nt && run.o.plan === 'live' && now < run.tOfBeat(nt.beat) - 2 * run.spb;
-    const beatN = w.countIn ? -1 : Math.floor(w.beat);
+    const itw = run.items[w.k], SL = itw && itw.meter ? itw.meter.slashes : Array.from({ length: Math.ceil(itw ? itw.beats : 4) }, (_, i) => i);
+    let beatN = -1; if (!w.countIn) SL.forEach((b, i) => { if (w.beat >= b - 1e-6) beatN = i; });
     const it = run.items[w.k], bar = it ? run.tl.bars[it.bar] : null;
     const sec = (() => { if (!it) return ''; for (let b = it.bar; b >= 0; b--) if (run.tl.bars[b].section) return run.tl.bars[b].section; return ''; })();
     const sig = [w.k, w.countIn, beatN, nt && nt.beat, hidden, fb && fb.t, run.status, run.view.heard && run.view.heard.t, run.view.notice].join('|');
@@ -6839,7 +7422,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (w.countIn) tgt = `<div class="target ltgt"><span class="ipill">${I('metro', 14)}${run.o.tempo} bpm</span></div>`;
       else if (nt) tgt = hidden ? `<div class="target ltgt"><span class="gl gl-q" style="--s:52px">?</span><span class="lchord">${esc(nt.name)}</span></div>` : `<div class="target ltgt">${K.glyph(nt.deg, nt.pl.q, 52)}<span class="lchord">${esc(nt.name)}</span><span class="ipill">${I('metro', 14)}${st.timing === 'anticip' ? '&amp; before' : st.timing === 'either' ? 'Beat or before' : 'On the beat'}</span></div>`;
       else tgt = `<div class="target"><div class="big">${esc(bar && it ? '' : '')}</div></div>`;
-      const nb = it ? it.beats : 4; let beats = ''; for (let i = 0; i < nb; i++) beats += `<i class="${i === beatN ? 'on' : ''}${i === 0 ? ' one' : ''}"></i>`;
+      let beats = ''; for (let i = 0; i < SL.length; i++) beats += `<i class="${i === beatN ? 'on' : ''}${i === 0 ? ' one' : ''}"></i>`;
       let heard = '';
       if (run.inputMode === 'mic' && run.view.heard && performance.now() - run.view.heard.t < 1500) heard = `<span class="sgheard">${I('mic', 14)}${CT.noteName(run.view.heard.midi)}</span>`;
       panel.innerHTML = `<div class="chart">${tgt}<div class="beats">${beats}</div><div class="fb ${fb ? (fb.ok ? 'ok' : 'bad') : ''}">${fb ? (fb.ok ? '✓ ' : '✗ ') + esc(fb.text) : ''}${heard}</div></div>`;
@@ -7052,12 +7635,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       case 'sg-style': G.sheet = { type: 'style' }; draw(); return true;
       case 'sg-bpm': setTempo(songView(song).tempo + +d.v); return true;
       case 'sg-bpmreset': setTempo(song.bpm); return true;
-      case 'sg-setreps': song.reps = +d.v; S.save(song); restartIfPlaying(); draw(); return true;
-      case 'sg-settr': song.tr = +d.v; S.save(song); restartIfPlaying(); draw(); return true;
-      case 'sg-setstyle': song.band = d.v; S.save(song); restartIfPlaying(); draw(); return true;
+      case 'sg-reps-step': song.reps = CT.reps.clamp(songView(song).reps + +d.v); S.save(song); liveUpdate(); draw(); return true;
+      case 'sg-reps-reset': song.reps = CT.reps.DEF; song.loop = false; S.save(song); liveUpdate(); draw(); return true;
+      case 'sg-loop': song.loop = !song.loop; S.save(song); liveUpdate(); draw(); return true;
+      case 'sg-settr': song.tr = +d.v; S.save(song); liveUpdate(); draw(); return true;
+      case 'sg-setstyle': song.band = d.v; S.save(song); liveUpdate(); draw(); return true;
       case 'sg-band': {
         const st = G.run ? G.run.o.style : songView(song).style;
-        if (G.run && G.run.o.mode === 'practice' && G.run.status === 'running') { G.run.pause(); draw(); }
         G.sheet = null; draw(); A.showSheet({ type: 'style', where: 'session', style: st }); return true;
       }
       case 'sg-share': G.sheet = { type: 'share' }; draw(); return true;
@@ -7150,11 +7734,21 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     return false;
   }
   function focusSoon(sel, selectAll) { setTimeout(() => { const i = $(sel); if (i) { i.focus(); if (selectAll) try { i.select(); } catch (e) { } } }, 30); }
-  function setTempo(v) { const song = cur(); song.tempo = Math.max(30, Math.min(320, Math.round(v))); S.save(song); restartIfPlaying(); draw(); }
-  function restartIfPlaying() {
-    const run = G.run, song = cur(); if (!run || run.o.mode !== 'listen' || !song) return;
-    const w = run.where(), bar = w.countIn ? null : run.items[w.k].bar, was = run.status === 'running';
-    stopRun(); if (was) listen(song, bar);
+  function setTempo(v) { const song = cur(); song.tempo = Math.max(30, Math.min(320, Math.round(v))); S.save(song); liveUpdate(); draw(); }
+  // a playback change while the song plays is heard from the next bar, with no restart and no count-in
+  function liveUpdate() {
+    const run = G.run; if (!run) return;
+    const song = run.song && S.get(run.song.id) || cur();
+    if (run.o.mode !== 'listen' || !song) return run.update({});
+    const v = songView(song), ch = { tempo: v.tempo, style: v.style, transpose: v.tr, flats: v.flats, repeats: v.reps, loop: v.loop };
+    if (run.o.loop && !v.loop && run.status === 'running') {
+      // Loop off: finish the chorus playing now, or play on to the set number if that is further
+      const w = run.where(), it = run.items[w.k];
+      ch.repeats = Math.max(v.reps, (it ? it.chorus : 0) + 1);
+    }
+    if (!v.loop) ch.loopReps = 0;
+    else if (!run.o.loop) { const last = run.items[Math.max(0, Math.min(run.items.length, run.next) - 1)]; ch.loopReps = (last ? last.chorus : 0) + 1; }
+    run.update(ch);
   }
   function onInput(e) {
     const t = e.target;
@@ -7215,7 +7809,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const v = songView(song);
     startPractice(song, Object.assign({ path: 'guitar', tempo: v.tempo, style: A.settings.style }, o));
   }
-  CT.songUI = { open, close, draw, click, startFromOpen, state: G, songView, importLink };
+  CT.songUI = { open, close, draw, click, startFromOpen, state: G, songView, importLink, liveUpdate };
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init(); }
 })();
 

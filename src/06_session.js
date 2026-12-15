@@ -218,6 +218,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
           if (j < 0 && pl.key === ss.lastKey) j = ss.keyBag.findIndex(x => x.key !== ss.lastKey);
           // the bag is down to repeats: refill it from the whole pool
           if (j < 0 && pool.some(fresh)) { ss.keyBag.push(pl); const extra = pool.filter(fresh).sort(() => Math.random() - 0.5); ss.keyBag.unshift(...extra); j = 0; }
+          if (j < 0 && !keyOK(pl) && pool.some(keyOK)) { ss.keyBag.push(pl); const extra = pool.filter(keyOK).sort(() => Math.random() - 0.5); ss.keyBag.unshift(...extra); j = 0; }
           if (j >= 0) { const alt = ss.keyBag.splice(j, 1)[0]; ss.keyBag.push(pl); pl = alt; }
         }
       } else {
