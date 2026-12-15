@@ -39,6 +39,7 @@ Design rules and history: HANDOFF.md (read only when the task touches pathway or
 | 08f_reps.js | times-through picker (1 to 10, default 3, Loop) | songs, live |
 | 09e_song_run.js | SongRun: song playback, `update()` live changes, Loop | songs, live |
 | 09h_song_pick.js | Open mode song search picker (title/composer, playlist chips, recent, capped rows) | song_pick |
+| 09j_media.js | iOS now-playing card: mediaSession title, logo, play/pause | media_session |
 | style.css | all CSS; colours only through theme variables | |
 | template.html | page shell; build.py fills BRAND, SPLASH, CSS, JS | |
 
