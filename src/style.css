@@ -320,11 +320,12 @@ h2 .ic{display:inline-block;vertical-align:-2px;margin-right:2px}
    (WebKit hit-tests 4px down at the top centre and fills the status bar with that element's colour).
    Needs status-bar-style "default": with black-translucent the blur stays whatever the page does. */
 #topedge{position:fixed;top:0;left:0;right:0;height:calc(var(--safe-t) + 12px);background-color:var(--bg);z-index:1;pointer-events:none}
-#brand{flex:none;display:flex;align-items:center;padding:calc(var(--safe-t) + 12px) 16px 4px;color:var(--text)}
+#brand,.sgbrand{flex:none;display:flex;align-items:center;padding:calc(var(--safe-t) + 12px) 16px 4px;color:var(--text)}
 /* Fixed whole-pixel box (lockup is 1179x248, so 22px tall is 104.6 wide): iOS WebKit can draw an auto-width inline SVG
    from a cached bitmap that looks soft. No opacity on press either, since that pushes the logo into its own layer. */
-#brand svg{height:22px;width:105px;display:block;shape-rendering:geometricPrecision}
-#brandbtn{display:flex;align-items:center;padding:6px 8px 6px 0;margin:-6px 0;border-radius:10px;color:inherit}#brandbtn:active{color:var(--dim)}
+#brand svg,.sgbrand svg{height:22px;width:105px;display:block;shape-rendering:geometricPrecision}
+#brandbtn,.sgbrand button{display:flex;align-items:center;padding:6px 8px 6px 0;margin:-6px 0;border-radius:10px;color:inherit}#brandbtn:active,.sgbrand button:active{color:var(--dim)}
+.sgbrand+.sgtop{padding-top:10px}
 #app:has(#tabs[hidden]) #brand{display:none}
 #app:not(:has(#tabs[hidden])) #view{padding-top:10px}
 .title h1.tlogo{margin:6px 0 10px;line-height:0;color:var(--text)}.title h1.tlogo svg{height:44px;width:auto;max-width:100%}
