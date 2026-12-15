@@ -26,8 +26,17 @@
     }
     get st() { return this.env.getSettings(); }
     build() {
-      const o = this.o, tl = S.songTimeline(this.song, { transpose: o.transpose, flats: o.flats, repeats: o.repeats });
+      // Loop: the song keeps going chorus after chorus until stopped (tick() adds the next chorus in time)
+      const o = this.o, tl = S.songTimeline(this.song, { transpose: o.transpose, flats: o.flats, repeats: o.loop ? Math.max(1, o.loopReps || 1) : o.repeats });
       this.tl = tl; this.items = tl.list; this.spb = 60 / o.tempo;
+      // playback time signature (band pop-up): every bar becomes one bar of that meter, chord changes kept in
+      // place; on 'auto' bars keep their own meter, played with that meter's groove where we have one
+      const auto = CT.meterSetting() === 'auto';
+      this.items.forEach(it => {
+        const M = CT.meterFor(it.ts);
+        if (auto && (M.id === '4/4' || Math.abs(M.beats - it.beats) > 1e-6)) return;
+        it.segs = CT.remapSegs(it.segs, it.beats, M); it.beats = M.beats; it.meter = M;
+      });
       this.cum = [0]; this.items.forEach((it, k) => { this.cum.push(this.cum[k] + it.beats); });
       this.items.forEach(it => it.segs.forEach(s => { s.band = CT.bandChord(s.chord); }));
       this.planEnding();
@@ -62,7 +71,7 @@
     planEnding() {
       const last = this.items.length - 1, it = this.items[last];
       this.ending = null; this.ringSec = 0;
-      if (!it) return;
+      if (!it || this.o.loop) return;
       const first = this.items.map(x => x.segs.find(s => s.chord && s.chord.root != null)).find(Boolean);
       const tonic = CT.tonicChord(this.song, this.o.transpose, first && first.chord);
       if (!tonic) return;
@@ -83,18 +92,44 @@
         try { await env.mic.start(); this.micOff = env.mic.onNote(n => this.onNote(n)); env.mic.onFail = () => this.micDown('Microphone stopped'); env.mic.setMinGate(CT.bleedGate(st)); }
         catch (e) { this.micDown('Microphone not working'); }
       }
-      let keysGain = 1;
-      if (this.inputMode === 'mic' && st.keysWithMic === 'quiet') keysGain = 0.4; if (this.inputMode === 'mic' && st.keysWithMic === 'off') keysGain = 0;
-      env.band.open({ style: o.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain, variety: 1 });
+      this.openBand(env.band);
       this.k0 = Math.max(0, Math.min(this.items.length - 1, fromK || 0)); this.next = this.k0;
       const cb = this.items[this.k0] ? this.items[this.k0].beats : 4;
       this.hasCountIn = st.countIn !== false;
       this.countInT = ctx.currentTime + 0.3; this.base = this.countInT + (this.hasCountIn ? cb * this.spb : 0);
-      if (this.hasCountIn) env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb });
+      if (this.hasCountIn) env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb, meter: this.items[this.k0] && this.items[this.k0].meter });
       this.lands.forEach(l => { if (l.k >= this.k0 && l.state !== 'done') { l.state = 'pending'; l.result = null; } });
-      this.status = 'running'; this.swing = st.swing >= 0 ? st.swing : CT.STYLES[o.style].swing;
+      this.status = 'running'; this.swing = CT.swingFor(o.style);
       this.clockOff = performance.now() - ctx.currentTime * 1000;
       clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 25);
+      this.emit();
+    }
+    openBand(band) {
+      const st = this.st; let keysGain = 1;
+      if (this.inputMode === 'mic' && st.keysWithMic === 'quiet') keysGain = 0.4; if (this.inputMode === 'mic' && st.keysWithMic === 'off') keysGain = 0;
+      band.open({ style: this.o.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain, variety: 1 });
+    }
+    // A change made while the song plays (tempo, times through, loop, key, band style, time signature) is
+    // heard from the next bar not yet scheduled, with no count-in: the bars after it are rebuilt and the clock
+    // is re-anchored so that bar starts exactly where it was going to.
+    update(ch) {
+      const styleCh = ch && ch.style && ch.style !== this.o.style;
+      Object.assign(this.o, ch || {});
+      if (this.status !== 'running') {
+        this.build();
+        if (this.resumeAt != null) this.resumeAt = Math.min(this.resumeAt, this.items.length - 1);
+        return this.emit();
+      }
+      const k = this.next, tK = k < this.items.length ? this.timeOf(k) : null, keep = this.lands.filter(l => l.k < k);
+      this.build();
+      this.lands = keep.concat(this.lands.filter(l => l.k >= k));
+      if (tK != null && k < this.items.length) this.base = tK - (this.cum[k] - this.cum[this.k0]) * this.spb;
+      if (styleCh) {
+        // a fresh band for the new style; the old one finishes what it already scheduled, then closes
+        const env = this.env, old = env.band, nb = new CT.Band(env.ctx);
+        this.openBand(nb); env.band = nb; if (env.setBand) env.setBand(nb);
+        setTimeout(() => { try { old.close(); } catch (e) { } }, 1200);
+      }
       this.emit();
     }
     micDown(msg) { if (this.inputMode !== 'mic') return; this.inputMode = 'off'; this.view.notice = msg + '. The band keeps playing, unscored.'; this.emit(); }
@@ -102,6 +137,7 @@
       if (this.status !== 'running') return;
       const now = this.env.ctx.currentTime;
       let guard = 0;
+      if (this.o.loop && this.next >= this.items.length - 1) { this.o.loopReps = (this.o.loopReps || 1) + 1; this.update(); }
       while (this.next < this.items.length && this.timeOf(this.next) - now < 0.45 && guard++ < 4) this.scheduleItem(this.next++);
       for (const l of this.lands) if (l.state === 'pending' && l.k >= this.k0 && now >= this.tOfBeat(l.beat) + this.spb * 0.75) this.evaluate(l);
       const end = this.ending ? this.tOfBeat(this.endBeat) + this.ringSec : this.timeOf(this.items.length);
@@ -110,13 +146,18 @@
     scheduleItem(k) {
       const it = this.items[k], nx = this.items[k + 1];
       let next = null; if (nx) { const s = nx.segs.find(x => x.band); next = s ? s.band : null; }
+      // the chart's section letter for this bar, and whether the next bar opens a new section (or the end),
+      // so the band can play its section figures and fills
+      const B = this.tl.bars, secAt = bi => { for (let b = bi; b >= 0; b--) if (B[b] && B[b].section) return B[b].section; return ''; };
+      const section = secAt(it.bar), sectionEnd = !nx || !!(B[nx.bar] && B[nx.bar].section);
       const E = this.ending && k === this.ending.k ? this.ending : null;
       let beats = it.beats, segs = it.segs;
       if (E) {
         if (!E.inPlace) next = E.band;
         else { beats = E.b; segs = segs.filter(s => s.b < E.b); }
       }
-      if (beats > 0) this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, beats, segs: segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
+      this.swing = CT.swingFor(this.o.style);   // shuffle changes are heard from the next bar
+      if (beats > 0) this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, meter: it.meter, section, sectionEnd, beats, segs: segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
       if (E) this.env.band.songEnd({ t0: this.tOfBeat(this.endBeat), spb: this.spb, chord: E.band, ring: this.ringSec, swing: this.swing });
     }
     // where the music is now: item index, beat in it, whether the count-in is playing

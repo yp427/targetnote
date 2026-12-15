@@ -83,6 +83,38 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     if (A.session) { A.session.cancel(false); A.endSession(); } A.result = null; A.free.count = 20;
     return { banners, dirs, keys, recs };
   });
+  // 5b. a wrong note fails the prompt at once: a later right note doesn't rescue it (call and sweep)
+  R.wrongNote = await page.evaluate(async () => {
+    await startFree({ drill: 'call', unit: 'A', quality: 'major', degs: ['3'] }, 20);
+    await wait(250); let p = A.session.prompt;
+    inject(pcMidi((p.targetPCs[0] + 1) % 12, 55)); await wait(100); inject(pcMidi(p.targetPCs[0], 52)); await wait(100);
+    const call = { resolved: p.resolved, fb: A.session.view.feedback && A.session.view.feedback.text, rec: (r => [r.d, r.c, r.e])(lastLog(1)[0]) };
+    A.session.cancel(false); A.endSession();
+    await startFree({ drill: 'sweep', unit: 'E', quality: 'major', degs: ['R'] }, 20);
+    await wait(1300); p = A.session.prompt; const seq = A.session.sweepSeq(p);
+    inject(seq[0]); await wait(150); inject(seq[1] + 1); await wait(150); inject(seq[1]); await wait(100);
+    const sweep = { resolved: p.resolved, seqIdx: p.seqIdx, fb: A.session.view.feedback && A.session.view.feedback.text, rec: (r => [r.d, r.c, r.e])(lastLog(1)[0]) };
+    A.session.cancel(false); A.endSession();
+    const ok = call.resolved && call.rec[1] === 0 && call.fb === 'Wrong note' && sweep.resolved && sweep.seqIdx === 1 && sweep.rec[1] === 0 && sweep.rec[2] === 1 && sweep.fb === 'Wrong note';
+    if (!ok) console.error('wrong note did not fail the prompt ' + JSON.stringify({ call, sweep }));
+    return { call, sweep };
+  });
+  // 5c. random key order: never three keys in a row a semitone apart (A, Bb, B)
+  R.semitones = await page.evaluate(async () => {
+    const semi = (a, b) => { const d = ((a - b) % 12 + 12) % 12; return d === 1 || d === 11; };
+    const out = {};
+    for (const [drill, unit, q] of [['call', 'E', 'major'], ['call', 'ALL', 'mix'], ['sweep', 'ALL', 'minor']]) {
+      await startFree({ drill, unit, quality: q, degs: ['R'] }, 20);
+      const s = A.session, ks = [];
+      for (let i = 0; i < 400; i++) ks.push(s.pickPlacement(s.seg, drill === 'sweep' ? 'sweep' : 'degree').key);
+      let runs = 0, repeats = 0;
+      for (let i = 1; i < ks.length; i++) { if (ks[i] === ks[i - 1]) repeats++; if (i > 1 && semi(ks[i], ks[i - 1]) && semi(ks[i - 1], ks[i - 2])) runs++; }
+      s.cancel(false); A.endSession();
+      out[drill + '-' + unit + '-' + q] = { runs, repeats };
+      if (runs || repeats) console.error('semitone run or repeat ' + drill + ' ' + unit + ' ' + JSON.stringify({ runs, repeats }));
+    }
+    return out;
+  });
   // 6. sweep timeout: a stalled sweep ends as a miss after 14 s
   R.sweepTimeout = await page.evaluate(async () => {
     await startFree({ drill: 'sweep', unit: 'E', quality: 'major', degs: ['5'] }, 20);

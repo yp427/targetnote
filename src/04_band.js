@@ -18,10 +18,15 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const full = clamp(0.72 - (bpm - 100) * 0.0007, 0.6, 0.72);
     return 0.5 + clamp(sw, 0, 1) * (full - 0.5);
   }
+  // a beat position with its straight upbeat eighth (x.5) moved to the swung spot; anything else as is.
+  // Lets the styles written in straight eighths take the shuffle option.
+  const sw8 = (b, off) => (Math.abs(b - Math.floor(b) - 0.5) < 1e-6 ? Math.floor(b) + off : b);
   // seventh (or sixth) above the root for a quality
   // (triads from lead sheets: major-type take the 6th, diminished the double-flat 7th)
   const sevOf = q => (q === 'maj' || q === '6' || q === 'add9' || q === 'aug' || q === 'sus4' || q === 'dim7') ? 9 : (q.startsWith('maj') || q === 'mmaj7') ? 11 : ((q === '69' || q === 'm6') ? 9 : 10);
 
+  // a 16th-note position in beats; with shuffle the second 16th of each eighth leans late, the funk way
+  const s16b = (n, sw, spb) => Math.floor(n / 2) * 0.5 + ((n % 2) ? 0.5 * swingFrac(sw, spb) : 0);
   // ---------------------------------------------------------------- chords
   const D = { R: 0, b9: 13, '9': 14, '#9': 15, b3: 3, '3': 4, '4': 5, '11': 17, '#11': 18, b5: 6, '5': 7, '#5': 8, b13: 20, '13': 21, '6': 9, b7: 10, '7': 11 };
   function parseDeg(s) { let plus = 0; if (s.endsWith('+')) { plus = 12; s = s.slice(0, -1); } return D[s] + plus; }
@@ -122,7 +127,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     lofi: { id: 'lofi', name: 'Lo-fi', base: 62, step: 5, swing: 0.45, lp: 1600, trem: 0.1, tremRate: 3.1, wobble: 9, wet: 0.42, room: 0.24, vinyl: true, desc: 'Dusty, laid back, tape wobble' },
     rnb: { id: 'rnb', name: 'Dreamy R&B', base: 56, step: 4, swing: 0.2, lp: 2100, trem: 0.28, tremRate: 2.4, wobble: 5, wet: 0.52, room: 0.26, vinyl: false, desc: 'Slow, spacious, long Rhodes' },
     funk: { id: 'funk', name: 'Funk', base: 84, step: 5, swing: 0.1, lp: 3000, trem: 0.05, tremRate: 5, wobble: 0, wet: 0.24, room: 0.2, vinyl: false, desc: 'Tight 16ths, syncopated kick, stabs' },
-    bossa: { id: 'bossa', name: 'Midnight Bossa', base: 88, step: 6, swing: 0, lp: 1800, trem: 0.16, tremRate: 2.8, wobble: 3, wet: 0.6, room: 0.22, vinyl: false, desc: 'Soft bossa nova groove with quiet, drifting arpeggios' }
+    bossa: { id: 'bossa', name: 'Midnight Bossa', base: 88, step: 6, swing: 0, lp: 1800, trem: 0.16, tremRate: 2.8, wobble: 3, wet: 0.6, room: 0.22, vinyl: false, desc: 'Soft bossa nova groove with quiet, drifting arpeggios' },
+    rock: { id: 'rock', name: 'Rock Dreams', base: 92, step: 6, swing: 0, lp: 2200, trem: 0.12, tremRate: 3.2, wobble: 2, wet: 0.58, room: 0.24, vinyl: false, desc: 'Straight eighths: kick on 1 and 3, snare on 2 and 4, washy chords' }
   };
   const RUNG_TEMPO_OFFSET = { 1: 0, 2: -4, 3: -4, 4: -6 };
   function tempoFor(styleId, rung, tier, adj) {
@@ -288,7 +294,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       // comping guitar: recorded archtop pickup samples (Shinyguitar), darkened toward Yash's reference
       // (energy at 80 to 320 Hz, about -27 dB by 1 kHz with a small lift near 1.7 kHz). Funk stays brighter.
       // Same level control (and mic ducking) as the keys, no tremolo, generous reverb to sit back in the mix.
-      const funkG = cfg.style === 'funk', GT = { jazz: 1000, lofi: 900, rnb: 1150, funk: 3200, bossa: 950 }[cfg.style] || 1100;
+      const funkG = cfg.style === 'funk', GT = { jazz: 1000, lofi: 900, rnb: 1150, funk: 3200, bossa: 950, rock: 1400 }[cfg.style] || 1100;
       const gf = (type, f, q, gain) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; if (gain != null) n.gain.value = gain; return n; };
       const gchain = [gf('highpass', 60, 0.5), gf('lowshelf', 180, 0.7, funkG ? 0 : 5), gf('peaking', 550, 0.8, funkG ? 0 : -7),
         gf('lowpass', GT * (0.75 + 0.4 * cfg.brightness), 0.5), gf('peaking', 1700, 1.2, funkG ? 0 : 6)];
@@ -472,7 +478,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     bassNote(t, midi, dur, v, style) {
       // round bass for every style; ring = how long the note takes to fade, bright = pluck amount
       if (this.isPhraseTop(t, 0.03)) v = Math.min(1, v * 1.12);   // the 1 of each 4-bar phrase is firm
-      const P = { jazz: { ring: 0.5, bright: 1 }, lofi: { ring: 0.9, bright: 0.6 }, rnb: { ring: 1.2, bright: 0.4 }, funk: { ring: 0.3, bright: 1.3 }, bossa: { ring: 0.75, bright: 0.45 } }[style] || { ring: 0.6, bright: 1 };
+      const P = { jazz: { ring: 0.5, bright: 1 }, lofi: { ring: 0.9, bright: 0.6 }, rnb: { ring: 1.2, bright: 0.4 }, funk: { ring: 0.3, bright: 1.3 }, bossa: { ring: 0.75, bright: 0.45 }, rock: { ring: 0.45, bright: 0.8 } }[style] || { ring: 0.6, bright: 1 };
       this.roundBass(t, midi, dur, v, P.ring, P.bright);
     }
     roundBass(t, midi, dur, v, ring, bright) {
@@ -630,6 +636,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       else if (id === 'lofi') this.lofiDrums(d, cy);
       else if (id === 'rnb') this.rnbDrums(d, cy);
       else if (id === 'bossa') this.bossaDrums(d, cy);
+      else if (id === 'rock') this.rockDrums(d, cy);
       else this.funkDrums(d, cy);
       this.drumBar++;
     }
@@ -646,7 +653,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       }
     }
     rnbDrums(d, cy) {
-      const spb = d.spb, T = b => d.t0 + b * spb, human = () => (Math.random() - 0.5) * 0.012;
+      const spb = d.spb, off = swingFrac(d.swing, spb), T = b => d.t0 + sw8(b, off) * spb, human = () => (Math.random() - 0.5) * 0.012;
       this.kick(T(0), 0.78); if (chance(0.5)) this.kick(T(2.75), 0.5);
       this.snap(T(2) + 0.012, 0.5); if (chance(0.3)) this.snap(T(1) + 0.012, 0.22);
       if (cy === 'shaker') { for (let i = 0; i < 8; i++) if (chance(0.7)) this.shaker(T(i / 2) + human(), i % 2 ? 0.3 : 0.5); }
@@ -657,7 +664,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     funkDrums(d, cy) {
       // tight: the kick, ghost notes and open hat hold for a 4-bar phrase (funkSetup), timing spread ±2 ms
       const spb = d.spb, T = b => d.t0 + b * spb, sw = d.swing, human = () => (Math.random() - 0.5) * 0.004, F = this.fk || this.funkSetup();
-      const s16 = n => T(n / 4 + ((n % 2) ? sw * 0.04 : 0));
+      const s16 = n => T(s16b(n, sw, spb));
       if (cy === 'hat') for (let n = 0; n < 16; n++) { const accent = n % 4 === 0 ? 0.55 : (n % 2 === 0 ? 0.4 : 0.22); this.hat(s16(n) + human(), accent * (0.95 + Math.random() * 0.1), F.last && n === F.openHat); }
       else if (cy === 'ride') for (let n = 0; n < 16; n += 2) this.ride(s16(n) + human(), n % 4 === 0 ? 0.5 : 0.36);
       F.kicks.forEach(n => this.kick(s16(n), 0.85));
@@ -696,6 +703,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         [{ b: off, d: 1.5 }, { b: 2 + off, d: 1.3 }, { b: 3 + off, d: 0.5, next: true }]
       ], 0.018, 0.34, { roll: 0.022 });
       if (id === 'bossa') return this.bossaComp(info);
+      if (id === 'rock') return this.rockComp(info, off);
       if (id === 'rnb') return this.comp(info, [
         [{ b: 0, d: 3.9, att: 0.07 }],
         [{ b: 0, d: 2.2, att: 0.05 }, { b: 2.5, d: 1.5 }],
@@ -728,11 +736,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         this.bassNote(T(0) + lag, rootM, spb * 1.9, 0.85, 'lofi');
         if (chance(0.55)) this.bassNote(T(2 + off) + lag, chance(0.5) ? rootM + ch.fifth : rootM + 12, spb * 1.2, 0.7, 'lofi');
       } else if (id === 'bossa') {
-        this.bossaBass(d, T);
+        this.bossaBass(d, b => T(sw8(b, off)));
+      } else if (id === 'rock') {
+        this.rockBass(d, off);
       } else if (id === 'rnb') {
         this.bassNote(T(0), rootM, spb * 2.9, 0.95, 'rnb'); if (chance(0.45)) this.bassNote(T(3), rootM + (chance(0.5) ? 12 : ch.fifth), spb * 0.9, 0.7, 'rnb');
       } else {
-        const s16 = n => T(n / 4 + ((n % 2) ? d.swing * 0.04 : 0));
+        const s16 = n => T(s16b(n, d.swing, spb));
         // locked to the kick, with the same note choices for the whole phrase
         const F = this.fk || this.funkSetup(), iv = { R: 0, '8': 12, '5': ch.fifth };
         F.kicks.forEach((n, i) => this.bassNote(s16(n), rootM + iv[F.bassNotes[i] || 'R'], spb * 0.2, 0.9, 'funk'));
@@ -743,7 +753,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       // one long root per bar with a pickup now and then, under the stretched groove
       const id = this.style.id, spb = info.spb, T = b => info.t0 + b * spb, ch = info.chord, rootM = 36 + mod(ch.root, 12), lag = id === 'lofi' ? 0.018 : 0;
       this.bassNote(T(0) + lag, rootM, spb * (id === 'funk' ? 1.2 : 2.8), 0.9, id);
-      if (chance(0.5)) this.bassNote(T(3.5) + lag, chance(0.5) ? rootM + ch.fifth : rootM + 12, spb * 0.45, 0.6, id);
+      if (chance(0.5)) this.bassNote(T(3 + swingFrac(info.swing, spb)) + lag, chance(0.5) ? rootM + ch.fifth : rootM + 12, spb * 0.45, 0.6, id);
     }
     comp(info, cells, lag, vel, o) {
       // landing / sustained bars get a held chord
@@ -761,7 +771,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       }
       const jit = o.jit != null ? o.jit : 0.02;
       const gtr = this.opts && this.opts.comp === 'guitar';
-      let hits = cell.map(h => Object.assign({}, h));
+      // shuffle: straight upbeat eighths in a cell move to the swung spot (cells already written swung are left alone)
+      const offC = swingFrac(info.swing, spb);
+      let hits = cell.map(h => Object.assign({}, h, { b: this.style.id === 'funk' ? h.b : sw8(h.b, offC) }));
       // every style: the 1 of each 4-bar phrase gets a firm chord on the downbeat
       if (!info.sustain && !info.sliceIdx && this.isPhraseTop(info.t0)) {
         const first = hits.length ? Math.min(...hits.map(h => h.b)) : 4;
@@ -840,7 +852,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     // ---- bossa nova. Straight eighths over a two-bar cycle: soft surdo-style kick (1, 2&, 3, 4&),
     // cross-stick on the bossa clave, quiet shaker or hats, hat foot on 2 and 4.
     bossaDrums(d, cy) {
-      const spb = d.spb, T = b => d.t0 + b * spb, human = () => (Math.random() - 0.5) * 0.008, second = this.drumBar % 2 === 1;
+      const spb = d.spb, off = swingFrac(d.swing, spb), T = b => d.t0 + sw8(b, off) * spb, human = () => (Math.random() - 0.5) * 0.008, second = this.drumBar % 2 === 1;
       this.jazzKick(T(0) + human(), 0.34); this.jazzKick(T(1.5) + human(), 0.16);
       this.jazzKick(T(2) + human(), 0.3); this.jazzKick(T(3.5) + human(), 0.16);
       (second ? [1, 2.5] : [0, 1.5, 3]).forEach((b, i) => this.xstick(T(b) + 0.004 + human(), i === 0 ? 0.5 : 0.42));
@@ -887,7 +899,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     // arp: a broken chord that rings over itself. rest: nothing. Plenty of rests leave room for the player.
     bossaComp(info) {
       if (info.sustain) return this.comp(info, [], 0.006, 0.34, { roll: 0.02, sustainAtt: 0.04 });
-      const W = this.cfg.variety === 0 ? { stab: 3, hold: 3, arp: 3, rest: 3 } : { stab: 3, hold: 2.5, arp: 2.5, rest: 3 };
+      // arpeggio bars now come from the Arpeggios option (04i_arp.js); bossa defaults to Mix
+      const W = this.cfg.variety === 0 ? { stab: 3, hold: 3, arp: 0, rest: 3 } : { stab: 3, hold: 2.5, arp: 0, rest: 3 };
       const last = this.bLast;
       if (last.length >= 1 && last[last.length - 1] !== 'rest') W[last[last.length - 1]] *= 0.35;
       if (last.length >= 2 && last[last.length - 1] === last[last.length - 2]) W[last[last.length - 1]] = 0;
@@ -1038,6 +1051,6 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
   }
 
-  Object.assign(CT, { swingFrac, QUAL, STYLES, RUNG_NAME, buildLoop, tempoFor, Band, safeOut, voicing, chordName, RUNG_TEMPO_OFFSET });
+  Object.assign(CT, { swingFrac, sw8, QUAL, STYLES, RUNG_NAME, buildLoop, tempoFor, Band, safeOut, voicing, chordName, RUNG_TEMPO_OFFSET });
   if (typeof module !== 'undefined') module.exports = CT;
 })();

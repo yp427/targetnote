@@ -7,7 +7,7 @@ const html = fs.readFileSync(__dirname + '/fixtures/abc.html', 'utf8');
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const page = await ctx.newPage(); const errs = [];
   page.on('pageerror', e => errs.push(e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join('|'))); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ct1.stock', '1'); sessionStorage.setItem('tn.splash', '1'); }); await page.reload(); await page.waitForTimeout(400);
+  await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ct1.stock', '99'); sessionStorage.setItem('tn.splash', '1'); }); await page.reload(); await page.waitForTimeout(400);
   const shot = async (n, full) => page.screenshot({ path: '/tmp/sg-' + n + '.png', fullPage: !!full });
   await shot('landing');
   await page.click('[data-act=sg-lib]'); await page.waitForTimeout(150); await shot('lib-empty');
@@ -58,6 +58,8 @@ const html = fs.readFileSync(__dirname + '/fixtures/abc.html', 'utf8');
   await page.click('[data-act=sg-edit]'); await page.waitForTimeout(100); await shot('blues');
   // practice: notes fed straight to the run on each landing (as if heard by the mic)
   await page.click('[data-act=sg-back]'); await page.click('.sgrow:has-text("ABC")'); await page.click('[data-act=sg-tempo]'); await page.fill('#sgbpm', '240'); await page.dispatchEvent('#sgbpm', 'change'); await page.click('[data-act=sg-sheetx]');
+  // once through (the default is now 3): the minus button twice on the Repeats sheet
+  await page.click('[data-act=sg-reps]'); await page.click('[data-act=sg-reps-step][data-v="-1"]'); await page.click('[data-act=sg-reps-step][data-v="-1"]'); await shot('repeats'); await page.click('[data-act=sg-sheetx]');
   await page.click('[data-act=sg-practice]'); await page.waitForTimeout(100); await shot('practice-sheet');
   if (await page.$('[data-act=sg-pp]')) throw new Error('screen option still there');
   await page.click('[data-act=sg-pland][data-v=bar2]'); await page.click('[data-act=sg-pstart]');

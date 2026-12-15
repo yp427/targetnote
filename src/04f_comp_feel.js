@@ -84,7 +84,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (info.sustain) return this.comp(info, [], 0, 0.36, { roll: 0.01 });
     const pat = F.last && F.answer ? F.answer : F.stab;
     // the 16ths sit where the hats and kick sit: comp() adds t0 + b * spb, no lag, no jitter, no drift
-    const cell = pat.map(([n, v]) => ({ b: n / 4 + ((n % 2) ? sw * 0.04 : 0), d: 0.13, v: v * (0.97 + Math.random() * 0.06), att: 0.004, roll: 0.002, next: n >= 14 }));
+    const cell = pat.map(([n, v]) => ({ b: Math.floor(n / 2) * 0.5 + ((n % 2) ? 0.5 * CT.swingFrac(sw, spb) : 0), d: 0.13, v: v * (0.97 + Math.random() * 0.06), att: 0.004, roll: 0.002, next: n >= 14 }));
     return this.comp(info, [], 0, 0.44, { jit: 0.002, cell });
   };
 })();

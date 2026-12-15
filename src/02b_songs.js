@@ -297,7 +297,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const reps = Math.max(1, o.repeats || 1), out = [];
     for (let r = 0; r < reps; r++) order.forEach(bi => {
       const rb = res[bi];
-      out.push({ bar: bi, chorus: r, beats: rb.beats, segs: rb.segs.map(s => ({ b: s.b, d: s.d, chord: xp(s.chord) })) });
+      out.push({ bar: bi, chorus: r, beats: rb.beats, ts: rb.ts, segs: rb.segs.map(s => ({ b: s.b, d: s.d, chord: xp(s.chord) })) });
     });
     return { bars, res, order, list: out };
   }
@@ -394,7 +394,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const e = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const name = playlist || (songs.length === 1 ? songs[0].title : songs.length + ' songs');
     const link = encodeLink(songs, songs.length > 1 ? (playlist || 'targetnote') : playlist);
-    const keep = songs.map(x => ({ title: x.title, composer: x.composer, style: x.style, key: x.key, music: x.music, comp: x.comp, bpm: x.bpm, repeats: x.repeats, band: x.band, tempo: x.tempo, reps: x.reps, tr: x.tr }));
+    const keep = songs.map(x => ({ title: x.title, composer: x.composer, style: x.style, key: x.key, music: x.music, comp: x.comp, bpm: x.bpm, repeats: x.repeats, band: x.band, tempo: x.tempo, reps: x.reps, loop: x.loop, tr: x.tr }));
     const data = JSON.stringify({ app: 'targetnote', format: 1, exported: new Date().toISOString(), playlist: playlist || null, songs: keep }).replace(/<\//g, '<\\/');
     const rows = songs.map(x => `<li><b>${e(x.title)}</b>${x.composer ? ' · ' + e(composerDisplay(x.composer)) : ''}</li>`).join('');
     return `<!DOCTYPE html>
@@ -424,7 +424,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const n = {
       id: s.id || uid(), title: s.title || 'Untitled', composer: s.composer || '', style: s.style || '', key: s.key || 'C',
       music: s.music || '', comp: s.comp || '', bpm: s.bpm || 0, repeats: s.repeats || 0,
-      band: s.band || null, tempo: s.tempo || 0, reps: s.reps || 0, tr: s.tr || 0, created: s.created || Date.now(), updated: s.updated || Date.now()
+      band: s.band || null, tempo: s.tempo || 0, reps: s.reps || 0, loop: !!s.loop, tr: s.tr || 0, created: s.created || Date.now(), updated: s.updated || Date.now()
     };
     n.orig = s.orig && typeof s.orig === 'object' ? snapOrig(s.orig) : snapOrig(n);
     return n;
@@ -485,8 +485,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function styleFor(song) {
     const s = ((song.comp || '') + ' ' + (song.style || '')).toLowerCase();
     if (/r&b|rnb|soul|neo|gospel|pop|ballad(?!.*swing)|slow rock/.test(s) && !/swing|jazz/.test(s)) return 'rnb';
-    if (/funk|disco|rock|reggae|shuffle(?!.*swing)/.test(s)) return 'funk';
-    if (/bossa|latin|samba|lo-?fi|hip|afro|cuban|salsa|bolero|calypso/.test(s)) return 'lofi';
+    if (/rock|shuffle(?!.*swing)/.test(s)) return 'rock';
+    if (/funk|disco|reggae/.test(s)) return 'funk';
+    if (/bossa|samba|brazil/.test(s)) return 'bossa';
+    if (/latin|lo-?fi|hip|afro|cuban|salsa|bolero|calypso/.test(s)) return 'lofi';
     return 'jazz';
   }
   function defaultBpm(song) {

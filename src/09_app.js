@@ -63,11 +63,26 @@
   }
   function audioIdle() { if (silentEl) try { silentEl.pause(); } catch (e) { } }
   CT.audioSession = audioSession;
-  function ensureAudio() {
+  // fresh: called as a drill, song or demo starts. Safari keeps the sample rate the output had when the
+  // context was made; after the output changes (CarPlay, Bluetooth) to another rate its conversion puts small
+  // breaks in the waveform, heard as crackle on bass and held chords until the app restarts (WebKit bugs
+  // 258864, 259899). A new context takes the output's current rate, so if that differs, rebuild the engine.
+  function ensureAudio(fresh) {
     if (!(A.mic && A.mic.running)) audioSession('playback');
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (A.ctx && fresh && !(A.mic && A.mic.running) && !(A.session && A.session.status === 'running')) {
+      try {
+        const probe = new AC({ latencyHint: 'interactive' });
+        if (probe.sampleRate !== A.ctx.sampleRate || A.ctx.state === 'closed') {
+          if (A.demo) { clearInterval(A.demo.timer); A.demo = null; }
+          try { A.band.close(); } catch (e) { }
+          const old = A.ctx; setTimeout(() => { try { old.close(); } catch (e) { } }, 500);
+          A.ctx = null; A.ctxFresh = probe;
+        } else probe.close();
+      } catch (e) { }
+    }
     if (!A.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      A.ctx = new AC({ latencyHint: 'interactive' });
+      A.ctx = A.ctxFresh || new AC({ latencyHint: 'interactive' }); A.ctxFresh = null;
       A.mic = new CT.MicInput(A.ctx, () => A.settings);
       A.band = new CT.Band(A.ctx);
       A.fret = new CT.FretSound(A.ctx);
@@ -200,7 +215,7 @@
       h += `<h2>Backing track</h2><div class="field"><label>Loop</label><div class="chips">${[1, 2, 3, 4].map(r => chip('free-set', `data-k="rung" data-v="${r}"`, CT.RUNG_NAME[r], f.rung === r)).join('')}${chip('free-set', 'data-k="rung" data-v="song"', 'Song', f.rung === 'song')}</div></div>`;
       if (f.rung === 'song') {
         if (!songs.some(x => x.id === f.song)) f.song = songs.length ? songs[0].id : null;
-        h += songs.length ? `<div class="field"><label>Song</label>${CT.songPick.field(f.song)}</div><div class="field"><label>Times through</label>${seg('free-set', 'songReps', [[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×']], f.songReps || 1)}</div>`
+        h += songs.length ? `<div class="field"><label>Song</label>${CT.songPick.field(f.song)}</div><div class="field"><label>Times through</label>${CT.reps.html('free', f.songReps || CT.reps.DEF, !!f.songLoop, true)}</div>`
           : `<div class="notice">No songs yet. Add charts in Lead sheets on the title screen.</div><button class="btn block" data-act="sg-lib">Open Lead sheets</button>`;
       }
       h += `<div class="field"><label>Targets</label>${seg('free-set', 'plan', [['fixed', 'One degree'], ['announced', 'Shown ahead'], ['live', 'Called live']], f.plan)}</div>`;
@@ -302,7 +317,7 @@
     screen: ['screenTime'],
     mastery: ['accPct', 'speedMs', 'sessionsNeeded', 'minKeys'],
     landings: ['timing', 'loopBars', 'barsEach'],
-    backing: ['style', 'tempoAdj', 'swing', 'levels', 'brightness', 'reverb', 'richness', 'variety', 'vinyl'],
+    backing: ['style', 'tempoAdj', 'levels', 'brightness', 'reverb', 'richness', 'variety', 'vinyl'],
     display: ['board'],
     advanced: ['unlockAll']
   };
@@ -343,7 +358,7 @@
       <div class="field"><label>Four-chord bars per chord</label>${seg('set', 'barsEach', [[1, '1 bar'], [2, '2 bars']], st.barsEach)}</div></div>`;
     h += `${head('Backing track', 'backing')}<div class="card"><div class="field" style="margin-top:0"><label>Style</label><div class="chips">${Object.values(CT.STYLES).map(s => chip('set', `data-k="style" data-v="${s.id}"`, s.name, st.style === s.id)).join('')}</div><div class="small" style="margin-top:6px">${CT.STYLES[st.style].desc}</div></div>
       <div class="field"><label>Feel and instruments</label>${CT.styleUI.summary(st.style)}</div>
-      ${range('tempoAdj', 'Guided steps: tempo offset from each level', -40, 40, 1, RANGEFMT.tempoAdj)}${range('swing', 'Swing', -1, 1, 0.05, RANGEFMT.swing)}
+      ${range('tempoAdj', 'Guided steps: tempo offset from each level', -40, 40, 1, RANGEFMT.tempoAdj)}
       ${['drums', 'bass', 'keys'].map(k => `<div class="field"><label>${k === 'keys' ? 'Comping' : k[0].toUpperCase() + k.slice(1)} level</label><input type="range" data-act="range" data-k="levels.${k}" min="0" max="1" step="0.05" value="${st.levels[k]}"></div>`).join('')}
       ${range('brightness', 'Rhodes brightness', 0, 1, 0.05, RANGEFMT.brightness)}${range('reverb', 'Reverb', 0, 1, 0.05, RANGEFMT.reverb)}
       <div class="field"><label>Chord richness</label>${seg('set', 'richness', [[0, 'Sevenths'], [1, 'Extended'], [2, 'Rich']], st.richness)}</div>
@@ -409,7 +424,7 @@
 
   // ------------------------------------------------------------------ SESSION UI
   function startSession(cfg, resumeSaved) {
-    ensureAudio(); A.result = null;
+    ensureAudio(true); A.result = null;
     const kind = resumeSaved ? resumeSaved.cfg.kind : cfg.kind; A.returnTab = kind === 'free' ? 'free' : 'practice';
     const env = { ctx: A.ctx, mic: A.mic, band: A.band, getSettings: () => A.settings, onChange: sessChange, onDone: sessDone };
     const s = resumeSaved ? CT.Session.restore(resumeSaved, env) : new CT.Session(cfg, env);
@@ -461,10 +476,11 @@
     const snap = s.landSnapshot ? s.landSnapshot() : null; if (!snap || !snap.loops) return null;
     const spb = snap.spb, bars = [], marks = [], st = A.settings;
     let t0 = Infinity, end = -Infinity;
-    if (snap.countInT != null && s.land.curLoop && s.land.curLoop.idx === 0 && snap.now < snap.countInT + 8 * spb) { bars.push({ t: snap.countInT, countIn: true }); t0 = snap.countInT; end = snap.countInT + 4 * spb; }
+    const BL = snap.barLen || 4 * spb, sl = snap.meter ? snap.meter.slashes : null;
+    if (snap.countInT != null && s.land.curLoop && s.land.curLoop.idx === 0 && snap.now < snap.countInT + 2 * BL) { bars.push({ t: snap.countInT, countIn: true, slashes: sl }); t0 = snap.countInT; end = snap.countInT + BL; }
     snap.loops.forEach(loop => {
       if (loop.viewBase == null) return;
-      loop.chords.forEach(c => { for (let k = 0; k < c.bars; k++) { const t = loop.viewBase + (c.startBar + k) * 4 * spb; bars.push({ t, sym: k === 0 ? c.name : '' }); t0 = Math.min(t0, t); end = Math.max(end, t + 4 * spb); } });
+      loop.chords.forEach(c => { for (let k = 0; k < c.bars; k++) { const t = snap.barT(loop, c.startBar + k); bars.push({ t, sym: k === 0 ? c.name : '', slashes: sl }); t0 = Math.min(t0, t); end = Math.max(end, t + BL); } });
     });
     if (!bars.length) return null;
     const offFrac = 0.5 + (snap.swing || 0) / 6, early = st.timing === 'anticip' ? spb * (1 - offFrac) : 0;
@@ -498,8 +514,9 @@
         bars += `<div class="b${isCur ? ' cur' : ''}${snap.countIn ? ' cn' : ''}${res}"><div class="cn">${k === 0 ? esc(c.name) : '…'}</div>${tg}</div>`;
       }
     });
-    const beat = snap.beat == null ? -1 : Math.floor(snap.beat);
-    let beats = ''; for (let i = 0; i < 4; i++) beats += `<i class="${i === beat ? 'on' : ''}${i === 0 ? ' one' : ''}"></i>`;
+    const SL = snap.meter ? snap.meter.slashes : [0, 1, 2, 3];
+    let beat = -1; if (snap.beat != null) SL.forEach((b, i) => { if (snap.beat >= b - 1e-6) beat = i; });
+    let beats = ''; for (let i = 0; i < SL.length; i++) beats += `<i class="${i === beat ? 'on' : ''}${i === 0 ? ' one' : ''}"></i>`;
     const nt = snap.nextTarget; let tgt = '';
     if (snap.jam) tgt = `<div class="target"><div class="big">Jam</div></div>`;
     else if (snap.countIn) tgt = `<div class="target ltgt"><span class="ipill">${CT.kit.I('metro', 14)}${snap.tempo} bpm</span></div>`;
@@ -730,7 +747,7 @@
     el.textContent = 'Playing… stay quiet.';
     const st = A.settings, band = A.band; band.open({ style: st.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain: st.keysWithMic === 'quiet' ? 0.4 : st.keysWithMic === 'off' ? 0 : 1, variety: 1 });
     const loop = CT.buildLoop({ rung: 1, quality: 'major', key: 2, richness: 1, variety: 1, loopBars: 2, sess: {} }), spb = 60 / CT.tempoFor(st.style, 1, 2, 0);
-    let t = A.ctx.currentTime + 0.2; for (let b = 0; b < 2; b++) { band.scheduleBar({ t0: t, spb, chord: loop.chords[0], next: loop.chords[0], barIn: b, chordBarsLeft: 2 - b, swing: CT.STYLES[st.style].swing, sustain: b === 0, walking: true }); t += 4 * spb; }
+    let t = A.ctx.currentTime + 0.2; for (let b = 0; b < 2; b++) { band.scheduleBar({ t0: t, spb, chord: loop.chords[0], next: loop.chords[0], barIn: b, chordBarsLeft: 2 - b, swing: CT.swingFor(st.style), sustain: b === 0, walking: true }); t += 4 * spb; }
     let mx = 0; const tStart = A.ctx.currentTime + 0.6; const off = A.mic.onLevel(r => { if (A.ctx.currentTime > tStart) mx = Math.max(mx, r); });
     setTimeout(() => { off(); band.close(); A.settings.bleedRms = mx; CT.saveSettings(A.settings); A.cal.bleed = mx > 0.03 ? 'The mic hears the backing clearly (' + (mx * 1000).toFixed(0) + '). Headphones are strongly advised.' : 'Little bleed detected (' + (mx * 1000).toFixed(0) + '). Good to go.'; if ($('#cal3')) $('#cal3').textContent = A.cal.bleed; }, 4200);
   }
@@ -752,7 +769,8 @@
     }, (1.2 + 12 * spb + 0.8) * 1000);
   }
   function demoBand() {
-    ensureAudio(); if (A.demo) { clearInterval(A.demo.timer); A.band.close(); A.demo = null; return; }
+    if (A.demo) { ensureAudio(); clearInterval(A.demo.timer); A.band.close(); A.demo = null; return; }
+    ensureAudio(true);
     const st = A.settings; A.band.open({ style: st.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain: 1, variety: 2 });
     const sess = {}, tempo = (A.sheet && A.sheet.type === 'style' && A.sheet.where === 'free') ? freeBpm() : CT.tempoFor(st.style, 3, 2, st.tempoAdj), spb = 60 / tempo; let t = A.ctx.currentTime + 0.2, bar = 0, loop = null, bi = 0;
     const tick = () => {
@@ -760,8 +778,9 @@
         if (!loop || bi >= loop.bars) { loop = CT.buildLoop({ rung: 3, quality: 'major', key: Math.floor(Math.random() * 12), richness: st.richness, variety: 2, sess }); bi = 0; loop.chords.forEach((c, i) => { c.startBar = loop.chords.slice(0, i).reduce((a, x) => a + x.bars, 0); }); }
         let ci = 0; loop.chords.forEach((c, i) => { if (bi >= c.startBar) ci = i; });
         const c = loop.chords[ci], nx = loop.chords[Math.min(ci + 1, loop.chords.length - 1)];
-        A.band.loopBar({ t0: t, spb, chord: c, next: bi + 1 >= loop.bars ? loop.chords[0] : (loop.chords[ci + 1] && bi + 1 >= loop.chords[ci + 1].startBar ? loop.chords[ci + 1] : c), swing: st.swing >= 0 ? st.swing : CT.STYLES[st.style].swing, walking: Math.random() < 0.6 });
-        t += 4 * spb; bi++;
+        const M = CT.meterFor(null);   // read every bar, so a new time signature is heard from the next bar
+        A.band.loopBar({ t0: t, spb, meter: M, chord: c, next: bi + 1 >= loop.bars ? loop.chords[0] : (loop.chords[ci + 1] && bi + 1 >= loop.chords[ci + 1].startBar ? loop.chords[ci + 1] : c), swing: CT.swingFor(st.style), walking: Math.random() < 0.6 });
+        t += M.beats * spb; bi++;
       }
     };
     const demo = A.demo = { timer: setInterval(tick, 50) }; tick();
@@ -838,13 +857,16 @@
       case 'resume-active': { const sv = CT.activeStore.get(); if (sv) { if (!A.pathway) { const sp = sv.cfg.segments[0].spec || CT.stepDef(sv.cfg.segments[0].stepKey) || {}; A.pathway = sp.mode === 'screen' ? 'screen' : 'guitar'; } startSession(null, sv); } break; }
       case 'drop-active': CT.activeStore.set(null); render(); break;
       case 'free-set': A.free[d.k] = parseV(d.v); render(); break;
+      case 'free-reps-step': A.free.songReps = CT.reps.clamp((A.free.songReps || CT.reps.DEF) + +d.v); render(); break;
+      case 'free-reps-reset': A.free.songReps = CT.reps.DEF; A.free.songLoop = false; render(); break;
+      case 'free-loop': A.free.songLoop = !A.free.songLoop; render(); break;
       case 'free-count': A.free.count = +d.v; render(); break;
       case 'free-deg': { const i = A.free.degs.indexOf(d.v); if (i >= 0) { if (A.free.degs.length > 1) A.free.degs.splice(i, 1); } else A.free.degs.push(d.v); render(); break; }
       case 'free-start': {
         const f = A.free;
         if (f.drill === 'land' && f.rung === 'song') {
           if (!f.song) break;
-          CT.songUI.startFromOpen(f.song, { path: 'guitar', degs: f.plan === 'fixed' ? [f.deg] : ['R', '3', '5'], plan: f.plan === 'live' ? 'live' : 'announced', unit: f.unit, follow: !!f.songFollow, landOn: f.songLand === 'bar2' ? 'bar2' : 'bar', repeats: f.songReps || 1, style: A.settings.style, tempo: CT.styleOpts(A.settings.style).bpm || CT.songUI.songView(CT.songs.get(f.song)).tempo });
+          CT.songUI.startFromOpen(f.song, { path: 'guitar', degs: f.plan === 'fixed' ? [f.deg] : ['R', '3', '5'], plan: f.plan === 'live' ? 'live' : 'announced', unit: f.unit, follow: !!f.songFollow, landOn: f.songLand === 'bar2' ? 'bar2' : 'bar', repeats: f.songReps || CT.reps.DEF, loop: !!f.songLoop, style: A.settings.style, tempo: CT.styleOpts(A.settings.style).bpm || CT.songUI.songView(CT.songs.get(f.song)).tempo });
           break;
         }
         startSession(freeCfg()); break;
@@ -899,7 +921,8 @@
     redraw: () => { renderSheet(); if (!A.session) render(); },
     setStyle: id => setS('style', id),
     defaultBpm: id => freeDefaultBpm(id),
-    tempoChanged: () => { },
+    tempoChanged: () => { const s = A.session; if (s && s.land && s.cfg.kind === 'free') s.landSetTempo(freeBpm()); },
+    meterChanged: () => { if (CT.songUI && CT.songUI.liveUpdate) CT.songUI.liveUpdate(); },
     mixChanged: () => { if (A.band && A.band.master) A.band.applyMix(); },
     demoOn: () => !!A.demo,
     demo: on => { if (!!A.demo !== on) demoBand(); },
@@ -908,9 +931,8 @@
   function openStyleOpts() {
     const s = A.session;
     if (s) {
-      // the band picks up the changes when the session resumes; the paused screen stays underneath
-      if (s.status === 'running') s.pause();
-      showSheet({ type: 'style', where: 'session', style: s.cfg.style });
+      // the band keeps playing and picks up each change from the next bar
+      showSheet({ type: 'style', where: 'session', style: s.cfg.style, liveTempo: s.cfg.kind === 'free' && !!s.land });
     } else showSheet({ type: 'style', where: A.tab === 'free' && A.free.drill === 'land' ? 'free' : 'settings', style: A.settings.style });
   }
   function closeSheet() {

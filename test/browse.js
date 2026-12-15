@@ -15,7 +15,7 @@ fs.mkdirSync('/tmp/browse', { recursive: true });
     const page = await ctx.newPage();
     page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     if (init) await page.addInitScript(init);
-    await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ct1.stock', '1'); sessionStorage.setItem('tn.splash', '1'); }); await page.reload(); await page.waitForTimeout(400);
+    await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ct1.stock', '99'); sessionStorage.setItem('tn.splash', '1'); }); await page.reload(); await page.waitForTimeout(400);
     return page;
   };
   let page = await mkPage();

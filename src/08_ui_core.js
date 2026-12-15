@@ -110,7 +110,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (b.countIn) g += `<text x="${x + 4}" y="${ST.sym}" font-size="16" font-weight="600" fill="var(--dim)">count-in</text>`;
       // lead sheets: chords that change inside the bar sit over their beat; bars may be shorter or longer than 4
       (b.chords || []).forEach(c => { g += `<text x="${X(b.t + c.beat * o.spb) + 4}" y="${ST.sym}" font-size="${c.fs || 24}" font-weight="700" fill="var(--text)">${esc(prettyChord(c.sym))}</text>`; });
-      for (let i = 0; i < (b.beats || 4); i++) { const tb = b.t + i * o.spb; if (!o.marks.some(m => Math.abs(m.t - tb) < o.spb * 0.1)) g += slash(X(tb) + B / 2, b.countIn); }
+      // slashes on each beat (b.slashes: quarter-beat positions, e.g. the group starts of 6/8 or 7/8)
+      const sl = b.slashes || Array.from({ length: Math.ceil(b.beats || 4) }, (_, i) => i);
+      for (const i of sl) { const tb = b.t + i * o.spb; if (!o.marks.some(m => Math.abs(m.t - tb) < o.spb * 0.1)) g += slash(X(tb) + B / 2, b.countIn); }
     });
     const r = Math.min(19, B / 2 + 2);
     o.marks.forEach(m => { g += badge(X(m.t) + B / 2, m, r); });
