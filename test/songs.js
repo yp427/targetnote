@@ -83,7 +83,7 @@ const html = fs.readFileSync(__dirname + '/fixtures/abc.html', 'utf8');
   await page.click('[data-act=sg-resdone]'); await page.click('[data-act=sg-practice]'); await page.click('[data-act=sg-pland][data-v=bar]'); await page.click('[data-act=sg-pstart]'); await page.waitForTimeout(4500); await shot('practice-guitar');
   await page.click('[data-act=sg-ppause]'); await page.waitForTimeout(100); await shot('practice-paused'); await page.click('[data-act=sg-pquit]');
   // Open mode with a song
-  await page.click('[data-act=sg-back]'); await page.click('[data-act=sg-close]');
+  await page.click('[data-act=sg-back]'); await page.click('#songroot .ptoggle [data-v=guitar]');
   await page.evaluate(() => { A.pathway = 'guitar'; A.tab = 'free'; A.free.drill = 'land'; A.free.rung = 'song'; A.render(); }); await page.waitForTimeout(100); await shot('open-song', true);
   await page.click('[data-act=free-start]'); await page.waitForTimeout(3000);
   const st = await page.evaluate(() => CT.songState.view + ' ' + (CT.songState.run && CT.songState.run.status)); if (!/practice running/.test(st)) throw new Error('open start ' + st);

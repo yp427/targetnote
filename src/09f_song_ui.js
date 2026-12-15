@@ -80,12 +80,14 @@
     if (pl) G.tab = 'lists';
     const top = (title, back) => `<div class="sgtop"><button class="iconbtn" data-act="${G.picking ? 'sg-pickx' : back}" aria-label="${G.picking ? 'Cancel' : 'Back'}">${G.picking ? I('x', 20) : I('back', 20)}</button><h1 class="grow">${G.picking ? (G.picked.length ? G.picked.length + ' selected' : 'Select songs') : title}</h1>`;
     // same logo banner as the Screen and Guitar pages; tapping it goes to the title screen
-    const brand = document.querySelector('#brand svg'), bar = brand ? `<header class="sgbrand"><button data-act="sg-home" aria-label="targetnote home">${brand.outerHTML}</button></header>` : '';
-    let h = bar;
+    const brand = document.querySelector('#brand svg'), bar = brand ? `<header class="sgbrand"><button data-act="home" aria-label="targetnote home">${brand.outerHTML}</button></header>` : '';
+    // home-style row: actions on the left, Screen | Guitar | Lead sheets toggle on the right
+    const head = acts => `${bar}<div class="hhead sghh">${acts}<div class="grow"></div>${A.pathToggle ? A.pathToggle('sheets') : ''}</div>`;
+    let h;
     // ---- playlists tab
     if (G.tab === 'lists' && !pl) {
       const lists = S.lists();
-      h += top('Lead sheets', 'sg-close') + `<button class="iconbtn" data-act="sg-import" aria-label="Import">${Ic('import', 20)}</button><button class="iconbtn" data-act="sg-plnew" aria-label="New playlist">${I('plus', 20)}</button></div>`;
+      h = head(`<button class="iconbtn" data-act="sg-import" aria-label="Import">${Ic('import', 20)}</button><button class="iconbtn" data-act="sg-plnew" aria-label="New playlist">${I('plus', 20)}</button>`);
       h += `<div class="sgtabs"><div class="seg"><button data-act="sg-tab" data-v="songs">Songs</button><button class="on" data-act="sg-tab" data-v="lists">Playlists</button></div></div><div class="sgscroll">`;
       if (!lists.length) h += `<div class="sgempty sm"><span class="pico big">${Ic('list', 40)}</span><b>No playlists yet</b><div class="small">Import a playlist from a chart app, or make one and add songs to it.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-plnew">${I('plus', 18)}New playlist</button></div></div>`;
       else h += `<div class="sglist">${lists.map(p => { const n = S.listSongs(p.id).length; return swipeRow(`<button class="sgopen" data-act="sg-pl" data-id="${esc(p.id)}"><span class="sgplic">${Ic('list', 20)}</span><div class="grow"><b>${esc(p.name)}</b><div class="small">${plural(n, 'song')}</div></div>${I('chev', 18)}</button>`, 'sg-swpldel', p.id, 'Delete'); }).join('')}</div><div class="small sgcount">${plural(lists.length, 'playlist')} · swipe left to delete</div>`;
@@ -96,10 +98,13 @@
     const list = by === 'order' && pl ? base : S.sortSongs(base, by === 'order' ? 'title' : by);
     const shown = q ? list.filter(s => (s.title + ' ' + s.composer + ' ' + s.style).toLowerCase().indexOf(q) >= 0) : list;
     const picked = new Set(G.picked);
-    h += top(pl ? esc(pl.name) : 'Lead sheets', pl ? 'sg-pl' : 'sg-close');
+    if (!pl && !G.picking) h = head(`${list.length ? `<button class="iconbtn" data-act="sg-pick" aria-label="Select songs">${Ic('check', 20)}</button>` : ''}<button class="iconbtn" data-act="sg-import" aria-label="Import">${Ic('import', 20)}</button><button class="iconbtn" data-act="sg-new" aria-label="New song">${I('plus', 20)}</button>`);
+    else {
+    h = bar + top(pl ? esc(pl.name) : 'Lead sheets', pl ? 'sg-pl' : 'sg-close');
     if (G.picking) h += `<button class="btn sm ghost" data-act="sg-pickall">${shown.length && shown.every(s => picked.has(s.id)) ? 'None' : 'All'}</button>`;
     else h += `${list.length ? `<button class="iconbtn" data-act="sg-pick" aria-label="Select songs">${Ic('check', 20)}</button>` : ''}${pl ? `<button class="iconbtn" data-act="sg-plmenu" aria-label="Playlist options">${Ic('more', 20)}</button>` : `<button class="iconbtn" data-act="sg-import" aria-label="Import">${Ic('import', 20)}</button>`}<button class="iconbtn" data-act="sg-new" aria-label="New song">${I('plus', 20)}</button>`;
     h += `</div>`;
+    }
     if (!pl && !G.picking) h += `<div class="sgtabs"><div class="seg"><button class="on" data-act="sg-tab" data-v="songs">Songs</button><button data-act="sg-tab" data-v="lists">Playlists</button></div></div>`;
     h += `<div class="sgscroll">`;
     if (list.length > 1) h += `<div class="sgsort"><span class="small">Sort</span>${SORTS.filter(x => pl || x[0] !== 'order').map(x => `<button class="chip${by === x[0] ? ' on' : ''}" data-act="sg-sort" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`;
@@ -645,7 +650,6 @@
     switch (act) {
       case 'sg-lib': open('lib'); return true;
       case 'sg-close': endPick(); close(); return true;
-      case 'sg-home': { endPick(); close(); const b = $('#brandbtn'); if (b) b.click(); return true; }
       case 'sg-open': G.edit = false; G.sel = null; G.undo = []; open('chart', d.id); return true;
       case 'sg-back': if (G.edit && !leaveOK(() => click(act, el, e))) return true; if (G.edit) { G.edit = false; G.sel = null; draw(); return true; } stopRun(); open('lib'); return true;
       case 'sg-new': {
@@ -907,7 +911,9 @@
     root();
     document.addEventListener('pointerdown', swDown, true); document.addEventListener('pointermove', swMove, { passive: false }); document.addEventListener('pointerup', swUp); document.addEventListener('pointercancel', () => { if (SW.el) { swSet(SW.el, 0, true); SW.el = null; } });
     window.addEventListener('click', e => { if (SW.swallow) { SW.swallow = false; if (e.target.closest && e.target.closest('#songroot')) { e.stopPropagation(); e.preventDefault(); } } }, true);
-    document.addEventListener('click', e => { const el = e.target.closest('#songroot [data-act]'); if (!el) return; const act = el.dataset.act; if (act.startsWith('sg-') && click(act, el, e)) { e.stopPropagation(); } }, true);
+    document.addEventListener('click', e => { const el = e.target.closest('#songroot [data-act]'); if (!el) return; const act = el.dataset.act; if (act.startsWith('sg-') && click(act, el, e)) { e.stopPropagation(); return; }
+      // logo and pathway toggle: leave Lead sheets, then the app's own handler runs
+      if (act === 'home' || act === 'pick-path') { endPick(); stopRun(); G.view = null; G.sheet = null; G.edit = false; draw(); } }, true);
     document.addEventListener('input', onInput); document.addEventListener('change', onChange); document.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && G.run && G.run.status === 'running') { G.run.pause(); draw(); }

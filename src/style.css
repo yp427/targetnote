@@ -326,6 +326,7 @@ h2 .ic{display:inline-block;vertical-align:-2px;margin-right:2px}
 #brand svg,.sgbrand svg{height:22px;width:105px;display:block;shape-rendering:geometricPrecision}
 #brandbtn,.sgbrand button{display:flex;align-items:center;padding:6px 8px 6px 0;margin:-6px 0;border-radius:10px;color:inherit}#brandbtn:active,.sgbrand button:active{color:var(--dim)}
 .sgbrand+.sgtop{padding-top:10px}
+.sghh{padding:10px 16px 0;margin-bottom:10px}
 #app:has(#tabs[hidden]) #brand{display:none}
 #app:not(:has(#tabs[hidden])) #view{padding-top:10px}
 .title h1.tlogo{margin:6px 0 10px;line-height:0;color:var(--text)}.title h1.tlogo svg{height:44px;width:auto;max-width:100%}
