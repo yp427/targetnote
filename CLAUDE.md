@@ -35,7 +35,7 @@ Design rules and history: HANDOFF.md (read only when the task touches pathway or
 | 08_ui_core.js | `CT.ui` helpers, fretboard SVG, formatting | ui_smoke |
 | 08b_ui_kit.js | icons, glyphs, rings, steppers, coach cards | ui_smoke |
 | 08c_style_ui.js | band options pop-up | style_opts |
-| 09_app.js | app state `A`, all screens, click routing, calibration, splash, init | ui_smoke, lifecycle, nav_bpm, splash, staff |
+| 09_app.js | app state `A`, all screens, click routing, calibration, splash, init | ui_smoke, lifecycle, nav_bpm, splash, staff, audio_reroute |
 | 08f_reps.js | times-through picker (1 to 10, default 3, Loop) | songs, live |
 | 09e_song_run.js | SongRun: song playback, `update()` live changes, Loop | songs, live |
 | 09h_song_pick.js | Open mode song search picker (title/composer, playlist chips, recent, capped rows) | song_pick |
