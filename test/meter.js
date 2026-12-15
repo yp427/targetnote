@@ -14,6 +14,7 @@ const JOBS = [
   { name: 'rock-dreams-keys', style: 'rock', opts: { comp: 'keys' }, bpm: 92, meter: '4/4' },
   { name: 'rock-dreams-guitar', style: 'rock', opts: { comp: 'guitar' }, bpm: 92, meter: '4/4' },
   { name: 'rock-dreams-shuffle', style: 'rock', opts: { comp: 'keys', shuffle: true, shufAmt: 0.8 }, bpm: 104, meter: '4/4' },
+  { name: 'rock-bass-sections', style: 'rock', opts: { comp: 'keys' }, bpm: 116, meter: '4/4', bars: 32 },
   { name: 'rock-arps-always', style: 'rock', opts: { comp: 'keys', arp: 'on', arpAmt: 1 }, bpm: 92, meter: '4/4' },
   { name: 'rock-arps-guitar-half', style: 'rock', opts: { comp: 'guitar', arp: 'on', arpAmt: 0.5 }, bpm: 92, meter: '4/4' },
   { name: 'bossa-arps-default', style: 'bossa', opts: {}, bpm: 88, meter: '4/4' },
@@ -65,7 +66,7 @@ const JOBS = [
       let s = 4242; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
       localStorage.clear(); CT.setAllStyleOpts({}); for (const k in j.opts) CT.setStyleOpt(j.style, k, j.opts[k]);
       const st = CT.settings(); st.meter = j.meter; CT.saveSettings(st);
-      const M = CT.meterFor(null), spb = 60 / j.bpm, bars = 8, secs = Math.ceil((bars + 1) * M.beats * spb + 2.5);
+      const M = CT.meterFor(null), spb = 60 / j.bpm, bars = j.bars || 8, secs = Math.ceil((bars + 1) * M.beats * spb + 2.5);
       const sr = 44100, ctx = new OfflineAudioContext(2, sr * secs, sr), band = new CT.Band(ctx);
       band.open({ style: j.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: true, keysGain: 1, variety: 2 });
       // log the drum and bass calls to check where they land in the bar

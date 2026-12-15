@@ -3323,27 +3323,42 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
   };
 
-  // One bass figure per 4-bar phrase, all on the beat or straight eighths: driving eighths on the root,
-  // quarters with the fifth, or half notes with a step into the next chord.
+  // Rock bass (Yash, 2026-12-14: the first one was too close to a walking bass). Roots only, in fixed
+  // rhythms: one main groove, a few others for bridge sections, and a fill in the last bar of a section.
+  // Songs use the chart's section letters (A and the intro are main, other letters are bridges, a fill
+  // before each new section). Drills: 8-bar sections, every 4th one a bridge.
+  // [beat, length in beats, note] with note R root, O octave, F fifth
+  const MAIN = [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 1.4, 'R'], [3.5, 0.4, 'R']];        // 1 . 2& 3 . 4&
+  const BRIDGE = [
+    [[0, 0.42, 'R'], [0.5, 0.42, 'R'], [1, 0.42, 'R'], [1.5, 0.42, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'R'], [3, 0.42, 'R'], [3.5, 0.42, 'R']],  // driving eighths
+    [[0, 1.85, 'R'], [2, 1.85, 'F']],                                                    // halves, root and fifth
+    [[0, 0.9, 'R'], [1, 0.9, 'O'], [2, 0.9, 'R'], [3, 0.9, 'O']]                         // octave bounce
+  ];
+  // fills: the bar starts like the groove, beats 3 and 4 lead into the next section
+  const FILLS = [
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'M3'], [3, 0.42, 'F'], [3.5, 0.42, '6']],   // walk up R 3 5 6
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'O'], [2.5, 0.42, 'b7'], [3, 0.42, '6'], [3.5, 0.42, 'F']],   // down from the octave
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.9, 'F'], [3, 0.42, 'N-2'], [3.5, 0.42, 'N-1']]                    // step into the next root
+  ];
   P.rockBass = function (d, off) {
     const spb = d.spb, T = b => d.t0 + CT.sw8(b, off) * spb, ch = d.chord, nx = d.next || ch;
-    const R = 33 + mod(ch.root - 33, 12), fifth = R + ch.fifth > 50 ? R + ch.fifth - 12 : R + ch.fifth;
-    if (!this.rkBass || (this.barNo || 0) % 4 === 0) this.rkBass = pick(['eighths', 'eighths', 'quarters', 'halves']);
-    const change = nx.root !== ch.root && (d.chordBarsLeft || 1) <= 1 && !d.half1;
-    const nextR = 33 + mod(nx.root - 33, 12), step = nextR > R ? nextR - 1 : nextR + 1;
-    const f = this.rkBass;
-    if (f === 'eighths') {
-      for (let i = 0; i < 8; i++) {
-        const m = change && i === 7 ? step : R;
-        this.bassNote(T(i / 2), m, spb * 0.42, i % 2 ? 0.58 : (i % 4 === 0 ? 0.82 : 0.7), 'rock');
-      }
-    } else if (f === 'quarters') {
-      [R, R, fifth, change ? step : R].forEach((m, b) => this.bassNote(T(b), m, spb * 0.88, b % 2 ? 0.66 : 0.8, 'rock'));
-    } else {
-      this.bassNote(T(0), R, spb * 1.85, 0.85, 'rock');
-      this.bassNote(T(2), chance(0.5) ? fifth : R, spb * (change ? 1.35 : 1.85), 0.74, 'rock');
-      if (change) this.bassNote(T(3.5), step, spb * 0.45, 0.6, 'rock');
+    const R = 33 + mod(ch.root - 33, 12), nR = 33 + mod(nx.root - 33, 12), bar = this.barNo || 0;
+    const song = d.section != null;
+    const bridge = song ? !/^(A|i|)$/.test(d.section || '') : Math.floor(bar / 8) % 4 === 3;
+    const fill = song ? !!d.sectionEnd : bar % 8 === 7;
+    const key = song ? 's' + d.section : 'd' + Math.floor(bar / 8);
+    if (bridge && this.rkSec !== key) { this.rkSec = key; this.rkBridge = Math.floor(Math.random() * BRIDGE.length); }
+    let pat = bridge ? BRIDGE[this.rkBridge || 0] : MAIN;
+    if (fill && !d.half1) {
+      let i = Math.floor(Math.random() * FILLS.length); if (i === this.rkFill) i = (i + 1) % FILLS.length;
+      this.rkFill = i; pat = FILLS[i];
     }
+    const iv = { R: 0, O: 12, F: ch.fifth, M3: ch.third || 4, '6': 9, b7: 10 };
+    pat.forEach(([b, len, n], k) => {
+      let m = n === 'N-2' ? nR - 2 : n === 'N-1' ? nR - 1 : R + iv[n];
+      while (m > 52) m -= 12; while (m < 28) m += 12;
+      this.bassNote(T(b), m, spb * len, k === 0 ? 0.84 : (b % 1 ? 0.62 : 0.72), 'rock');
+    });
   };
 
   // Comping: tasteful rock rhythms with space. Mostly one or two chords a bar that ring, a single push
@@ -6759,6 +6774,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     scheduleItem(k) {
       const it = this.items[k], nx = this.items[k + 1];
       let next = null; if (nx) { const s = nx.segs.find(x => x.band); next = s ? s.band : null; }
+      // the chart's section letter for this bar, and whether the next bar opens a new section (or the end),
+      // so the band can play its section figures and fills
+      const B = this.tl.bars, secAt = bi => { for (let b = bi; b >= 0; b--) if (B[b] && B[b].section) return B[b].section; return ''; };
+      const section = secAt(it.bar), sectionEnd = !nx || !!(B[nx.bar] && B[nx.bar].section);
       const E = this.ending && k === this.ending.k ? this.ending : null;
       let beats = it.beats, segs = it.segs;
       if (E) {
@@ -6766,7 +6785,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         else { beats = E.b; segs = segs.filter(s => s.b < E.b); }
       }
       this.swing = CT.swingFor(this.o.style);   // shuffle changes are heard from the next bar
-      if (beats > 0) this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, meter: it.meter, beats, segs: segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
+      if (beats > 0) this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, meter: it.meter, section, sectionEnd, beats, segs: segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
       if (E) this.env.band.songEnd({ t0: this.tOfBeat(this.endBeat), spb: this.spb, chord: E.band, ring: this.ringSec, swing: this.swing });
     }
     // where the music is now: item index, beat in it, whether the count-in is playing

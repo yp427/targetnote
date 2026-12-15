@@ -146,6 +146,10 @@
     scheduleItem(k) {
       const it = this.items[k], nx = this.items[k + 1];
       let next = null; if (nx) { const s = nx.segs.find(x => x.band); next = s ? s.band : null; }
+      // the chart's section letter for this bar, and whether the next bar opens a new section (or the end),
+      // so the band can play its section figures and fills
+      const B = this.tl.bars, secAt = bi => { for (let b = bi; b >= 0; b--) if (B[b] && B[b].section) return B[b].section; return ''; };
+      const section = secAt(it.bar), sectionEnd = !nx || !!(B[nx.bar] && B[nx.bar].section);
       const E = this.ending && k === this.ending.k ? this.ending : null;
       let beats = it.beats, segs = it.segs;
       if (E) {
@@ -153,7 +157,7 @@
         else { beats = E.b; segs = segs.filter(s => s.b < E.b); }
       }
       this.swing = CT.swingFor(this.o.style);   // shuffle changes are heard from the next bar
-      if (beats > 0) this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, meter: it.meter, beats, segs: segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
+      if (beats > 0) this.env.band.songBar({ t0: this.timeOf(k), spb: this.spb, meter: it.meter, section, sectionEnd, beats, segs: segs.map(s => ({ b: s.b, d: s.d, chord: s.band })), next, swing: this.swing });
       if (E) this.env.band.songEnd({ t0: this.tOfBeat(this.endBeat), spb: this.spb, chord: E.band, ring: this.ringSec, swing: this.swing });
     }
     // where the music is now: item index, beat in it, whether the count-in is playing
