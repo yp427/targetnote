@@ -3,11 +3,11 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
 (function () {
   // Splash sound: Yash's own phone recording of the arpeggio (Eb Bb D F Bb), denoised, light room reverb, and a
   // 2 s fade baked in (assets/splash.mp3, about 43 KB, 3.5 s). Notes at 0, 0.21, 0.40, 0.625, 0.865 s from the
-  // first one; the chord rings to 1.5 s, then fades over 2 s, so it carries on under the main screen.
-  // The ripple (template.html RUN 1600 ms) only bends the pick from about 7% to 75% of its run (strong motion to
+  // first one; the chord rings to 2.3 s, then fades over 2 s, so it carries on under the main screen.
+  // The ripple (template.html RUN 3200 ms) only bends the pick from about 7% to 75% of its run (strong motion to
   // about 70%), so it starts LEAD s before the first note: the pick starts moving as note 1 sounds and settles
-  // just after the last note.
-  const URL = 'splash.mp3', LEAD = 0.12, AT = [0, 0.21, 0.4, 0.625, 0.865];
+  // about 1 s after the last note.
+  const URL = 'splash.mp3', LEAD = 0.24, AT = [0, 0.21, 0.4, 0.625, 0.865];
   const st = { buf: null, off: 0, p: null };
   function loadSplash(ctx) {
     if (st.p) return st.p;
