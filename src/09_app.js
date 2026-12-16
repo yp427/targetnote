@@ -142,16 +142,16 @@
     if (act) h += pausedCard(act);
     const help = k => `<button class="xbtn" data-act="coach" data-k="${k}" aria-label="How it works">${I('help', 22)}</button>`;
     if (path === 'screen') {
-      const fs = CT.screenFrontier(prog);
+      const su = CT.scrUnit(st.quality), fs = CT.screenFrontier(prog, st.quality);
       if (fs) {
-        const s0 = CT.stepDef(fs.stepKey), done = CT.SCREEN.filter(x => CT.isMastered(prog, 'ALL', x.key)).length;
+        const s0 = CT.stepDef(fs.stepKey), done = CT.SCREEN.filter(x => CT.isMastered(prog, su, x.key)).length;
         h += `<div class="card hero"><div class="herotop">${K.ring(done / CT.SCREEN.length, 84, 7, 'var(--acc)', null, K.seqGlyph(s0.tasks, q, s0.tasks.length > 1 ? 26 : 48))}<div class="grow"><div class="caps small">Level ${done + 1} of ${CT.SCREEN.length}</div><div class="herot">${esc(s0.title)}</div><div class="pills">${K.pill('target', st.accPct + '%')}${K.pill(K.timeIcon(st.screenTime), K.timeLabel(st.screenTime))}</div></div>${help(s0.key)}</div>
           <div class="ctlrow">${K.stepper('count-step', st.promptCount, 'prompts')}${seg('set', 'quality', [['major', 'Maj'], ['minor', 'min'], ['mix', 'Mix']], st.quality)}</div>
           <button class="btn primary block" data-act="start-screen">${I('play', 18)}Start</button></div>`;
       } else h += `<div class="card hero"><div class="herotop"><span class="pico">${I('check', 30)}</span><div class="grow"><div class="herot">All levels passed</div><div class="small">Retake any level below.</div></div></div></div>`;
       h += `<h2>Levels</h2><div class="lvgrid">`;
       CT.SCREEN.forEach(s => {
-        const t = CT.stepStatus(prog, 'ALL', s.key, st), isF = fs && fs.stepKey === s.key;
+        const t = CT.stepStatus(prog, su, s.key, st), isF = fs && fs.stepKey === s.key;
         const badge = t.mastered ? `<span class="lvb ok">${I('check', 14)}${t.best ? pct(t.best.acc) : ''}</span>` : isF ? '<span class="lvb now">Now</span>' : t.unlocked ? `<span class="lvb">${t.last ? pct(t.last.acc) : 'Open'}</span>` : `<span class="lvb">${I('lock', 14)}</span>`;
         h += `<button class="lvtile${isF ? ' cur' : ''}${t.unlocked ? '' : ' lock'}${s.tasks.length > 2 ? ' wide' : ''}" data-act="open-step" data-u="ALL" data-k="${s.key}" aria-label="${esc(s.title)}">${K.seqGlyph(s.tasks, q, 24)}${badge}</button>`;
       });
@@ -173,7 +173,12 @@
       h += `<div class="card hero"><div class="herotop"><span class="heropic">${face.pic}</span><div class="grow"><div class="caps small">${esc(u.name)}</div><div class="herot">${esc(s.title)}</div><div class="pills">${K.pill('target', st.accPct + '%')}${s.kind === 'land' ? K.pill('metro', '170 ms') : K.pill('clock', ((st.speedMs + 500) / 1000).toFixed(1) + ' s')}<span class="bigpips" aria-label="Passing sessions">${pipsH}</span></div></div>${help(s.key)}</div>
         <div class="ctlrow">${K.stepper('count-step', st.promptCount, s.kind === 'land' ? 'landings' : 'prompts')}</div>
         <button class="btn primary block" data-act="start-step-now" data-u="${sel}" data-k="${s.key}">${I('play', 18)}Start</button></div>`;
-    } else h += `<div class="card hero"><div class="herotop"><span class="pico">${I('check', 30)}</span><div class="grow"><div class="herot">${CT.unitById(sel).name} mastered</div><div class="small">Retake any step below.</div></div></div></div>`;
+    } else {
+      // no open step: either the whole shape is mastered, or the shape itself is still locked
+      const ui = CT.UNITS.findIndex(x => x.id === sel), locked = !CT.unitUnlocked(prog, ui, st);
+      h += locked ? `<div class="card hero"><div class="herotop"><span class="pico">${I('lock', 30)}</span><div class="grow"><div class="herot">${CT.unitById(sel).name} locked</div></div></div></div>`
+        : `<div class="card hero"><div class="herotop"><span class="pico">${I('check', 30)}</span><div class="grow"><div class="herot">${CT.unitById(sel).name} mastered</div><div class="small">Retake any step below.</div></div></div></div>`;
+    }
     if (micReady()) h += `<button class="micstrip" data-act="tab" data-v="settings"><i class="${st.calibrated ? 'ok' : 'warn'}"></i><span class="grow">${st.calibrated ? 'Mic calibrated' : 'Calibrate the mic in Settings'}</span>${I('mic', 18)}</button>`;
     let lastCat = '';
     CT.PLAY.filter(s => CT.stepFits(sel, s.key)).forEach(s => {
@@ -380,7 +385,7 @@
     const st = A.settings, prog = CT.progressStore.get();
     if (sh.type === 'step') {
       const K = CT.kit, I = K.I;
-      const s = CT.stepDef(sh.k), t = CT.stepStatus(prog, sh.u, sh.k, st), e = (prog[sh.u] && prog[sh.u][sh.k]) || { sessions: [] };
+      const pu = sh.u === CT.SCR ? CT.scrUnit(st.quality) : sh.u, s = CT.stepDef(sh.k), t = CT.stepStatus(prog, pu, sh.k, st), e = (prog[pu] && prog[pu][sh.k]) || { sessions: [] };
       const cnt = sh.count || st.promptCount, q = st.quality === 'minor' ? 'minor' : 'major', face = K.stepFace(s, q), scr = s.track === 'screen';
       let h = `<div class="sheet"><div class="herotop"><span class="heropic">${face.pic}</span><div class="grow"><div class="caps small">${esc(scr ? 'Screen level' : unitName(sh.u))}</div><div class="herot">${esc(s.title)}</div><div class="pills">${K.pill('target', st.accPct + '%')}${scr ? K.pill(K.timeIcon(st.screenTime), K.timeLabel(st.screenTime)) : s.kind === 'land' ? K.pill('metro', '170 ms') : K.pill('clock', ((st.speedMs + 500) / 1000).toFixed(1) + ' s')}</div></div><button class="xbtn" data-act="coach" data-k="${sh.k}" aria-label="How it works">${I('help', 22)}</button></div>`;
       if (!scr && t.unlocked) h += `<div class="rrow" style="margin-top:12px"><span class="grow small">Passes in a row</span><span class="bigpips">${Array.from({ length: t.need }, (_, i) => `<i class="${t.mastered || i < t.recentPass ? 'p' : ''}"></i>`).join('')}</span></div>`;
@@ -693,13 +698,13 @@
       if (main.recentPass != null && ev.valid && main.spec.kind !== 'task' && !main.mastered) h += `<div class="card rrow"><span class="grow">Passes in a row</span><span class="bigpips">${Array.from({ length: main.need || st.sessionsNeeded }, (_, i) => `<i class="${i < main.recentPass ? 'p' : ''}"></i>`).join('')}</span></div>`;
       if (main.mastered && s.cfg.gated) {
         let nx = '';
-        if (main.spec.kind === 'task') { const fs = CT.screenFrontier(prog); if (fs) nx = K.seqGlyph(CT.stepDef(fs.stepKey).tasks, 'major', 26); }
+        if (main.spec.kind === 'task') { const fs = CT.screenFrontier(prog, s.cfg.quality); if (fs) nx = K.seqGlyph(CT.stepDef(fs.stepKey).tasks, 'major', 26); }
         h += `<div class="card unl">${I('unlock', 22)}<b class="grow">${main.spec.kind === 'task' ? 'Unlocked' : 'Mastered'}</b>${nx}</div>`;
       }
       if (main.tierUp != null) h += `<div class="card rrow">${I('metro', 18)}<span class="grow">Tempo up</span><b>${CT.tempoFor(st.style, main.spec.rung || CT.stepDef(main.stepKey).rung, main.tierUp, st.tempoAdj)} bpm</b></div>`;
       if (ev.valid && !ev.pass && !main.unscored) { const why = ev.note === 'speed' ? K.pill('clock', 'Under ' + ((st.speedMs + 500) / 1000).toFixed(1) + ' s') : ev.note === 'timing' ? K.pill('metro', 'Within 170 ms') : ev.note === 'keys' ? K.pill('list', st.minKeys + '+ keys') : K.pill('target', st.accPct + '%'); h += `<div class="rneed"><span class="small">Next time</span>${why}</div>`; }
     }
-    const hasNext = s.cfg.kind === 'guided' && (s.cfg.segments[0].unitId === 'ALL' ? CT.screenFrontier(prog) : CT.frontier(prog, st));
+    const hasNext = s.cfg.kind === 'guided' && (s.cfg.segments[0].unitId === 'ALL' ? CT.screenFrontier(prog, s.cfg.quality) : CT.frontier(prog, st));
     h += `<div class="rbtns">${hasNext ? `<button class="btn primary block" data-act="res-next">${I('play', 18)}${main && main.mastered ? 'Next level' : 'Go again'}</button>` : `<button class="btn primary block" data-act="res-done">${I('check', 18)}Done</button>`}
       <div class="r3"><button class="btn" data-act="res-redo">${I('retry', 20)}<span>Redo</span></button><button class="btn" data-act="res-replay">${I('list', 20)}<span>Same prompts</span></button><button class="btn" data-act="res-done">${I('home', 20)}<span>Home</span></button></div></div>`;
     return h;
@@ -844,7 +849,7 @@
       case 'close-sheet': closeSheet(); break;
       case 'style-opts': openStyleOpts(); break;
       case 'start-guitar': startGuitar(A.settings.promptCount); break;
-      case 'start-screen': { const fs = CT.screenFrontier(CT.progressStore.get()); withCoach(fs && fs.stepKey, () => startScreen(A.settings.promptCount)); break; }
+      case 'start-screen': { const fs = CT.screenFrontier(CT.progressStore.get(), A.settings.quality); withCoach(fs && fs.stepKey, () => startScreen(A.settings.promptCount)); break; }
       case 'step-count': A.sheet.count = +d.v; renderSheet(); break;
       case 'free-task': A.free.task = d.v; render(); break;
       case 'count-step': { const i = COUNTS.indexOf(A.settings.promptCount), j = Math.max(0, Math.min(COUNTS.length - 1, (i < 0 ? 1 : i) + (+d.dir))); setS('promptCount', COUNTS[j]); render(); break; }
