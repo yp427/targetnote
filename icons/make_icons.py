@@ -1,51 +1,25 @@
-"""Generate Target Notes brand assets: a guitar pick filled with parallel
-slanted bars (white on black), plus the "targetnote" wordmark.
+"""Generate Target Notes brand assets: the pick mark from icons/mark.svg
+(white on black), plus the "targetnote" wordmark.
 Run: python3 icons/make_icons.py  (needs shapely, Pillow, fonttools).
 Writes SVG + PNG files into icons/. Font: Figtree (SIL OFL), icons/Figtree.ttf."""
 import math, os
-from shapely.geometry import Polygon, box
+from shapely.geometry import Polygon
 from shapely.ops import unary_union
 from shapely import affinity
 from PIL import Image, ImageDraw
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 
-def bez(p0, p1, p2, p3, n=48):
-    return [((1-t)**3*p0[0] + 3*(1-t)**2*t*p1[0] + 3*(1-t)*t*t*p2[0] + t**3*p3[0],
-             (1-t)**3*p0[1] + 3*(1-t)**2*t*p1[1] + 3*(1-t)*t*t*p2[1] + t**3*p3[1])
-            for t in (i / n for i in range(n))]
-
-def pick():
-    """Standard-shape pick, y down, tip at the bottom. Broad rounded shoulders,
-    gently bulging sides and a round (not pointed) tip, like a real 351."""
-    segs = [((0, -0.51), (0.38, -0.51), (0.48, -0.40), (0.47, -0.20)),
-            ((0.47, -0.20), (0.46, 0.04), (0.26, 0.30), (0.12, 0.44)),
-            ((0.12, 0.44), (0.05, 0.51), (-0.05, 0.51), (-0.12, 0.44)),
-            ((-0.12, 0.44), (-0.26, 0.30), (-0.46, 0.04), (-0.47, -0.20)),
-            ((-0.47, -0.20), (-0.48, -0.40), (-0.38, -0.51), (0, -0.51))]
-    pts = [p for s in segs for p in bez(*s)]
-    # Positive angle in y-down coords swings the tip down and to the left.
-    return affinity.rotate(Polygon(pts), 18, origin=(0, 0))
-
-def mark(bars, ratio=1.5, slope=-9, round_=0.25):
-    """Cut the pick into `bars` parallel bands, bar:gap = ratio, slanted `slope`
-    degrees (negative rises to the right, as in the reference logo)."""
-    p = pick()
-    x0, y0, x1, y1 = p.bounds
-    period = (y1 - y0) / (bars - 1 + ratio / (ratio + 1))
-    bar = period * ratio / (ratio + 1)
-    cx = (x0 + x1) / 2
+def mark(bars=None):
+    """The pick mark, traced from Yash's hand-adjusted logo (2026-12-16) and
+    stored in icons/mark.svg (height 1, centred on 0). Edit that file to change
+    the logo; `bars` is ignored (kept so old calls still work)."""
+    import re
+    d = re.search(r' d="([^"]+)"', open(os.path.join(OUT, 'mark.svg')).read()).group(1)
     out = []
-    for k in range(bars + 2):
-        y = y0 + k * period
-        band = affinity.rotate(box(x0 - 1, y, x1 + 1, y + bar), slope, origin=(cx, y + bar / 2))
-        s = band.intersection(p)
-        if s.is_empty or s.area < bar * bar * 0.6:
-            continue
-        r = bar * round_
-        s = s.buffer(-r, 64).buffer(r, 64)  # soften the corners
-        if not s.is_empty:
-            out.append(s)
+    for sub in re.findall(r'M([^Z]+)Z', d):
+        v = [float(t) for t in re.findall(r'-?\d*\.?\d+', sub)]
+        out.append(Polygon(list(zip(v[0::2], v[1::2]))))
     return unary_union(out)
 
 def place(g, size, fill):
