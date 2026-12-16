@@ -29,12 +29,12 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   // 1. allowance and credit rules
   const u = await page.evaluate(() => ({
     a2: CT.screenAllowMs(2, 1), a3: CT.screenAllowMs(3, 1), a4: CT.screenAllowMs(4, 1),
-    m1n1: CT.screenAllowMs(1, -1), m1n2: CT.screenAllowMs(2, -1), z1: CT.screenAllowMs(1, 0), p4: CT.screenAllowMs(4, 4), p9: CT.screenAllowMs(3, 9), bad: CT.screenAllowMs(3, 12),
+    m1n1: CT.screenAllowMs(1, -1), z1: CT.screenAllowMs(1, 0), p4: CT.screenAllowMs(4, 4), p10: CT.screenAllowMs(3, 10), bad: CT.screenAllowMs(3, 12),
     c: [3000, 3010, 4000, 4001, 9000].map(ms => CT.timeCredit(ms, 3000))
   }));
   ok(u.a2 === 3000 && u.a3 === 4000 && u.a4 === 5000, 'default allowance is n+1 s (2 notes 3 s, 3 notes 4 s, 4 notes 5 s)');
-  ok(u.m1n1 === 1000 && u.m1n2 === 1000 && u.z1 === 1000, 'floor: allowance never below 1 s (n=1 at -1 gives 1 s)');
-  ok(u.p4 === 8000 && u.p9 === 12000 && u.bad === 4000, '+4 gives n+4 s, +9 gives n+9 s; an unknown offset falls back to +1');
+  ok(u.m1n1 === 2000 && u.z1 === 2000, 'old offsets under +1 read as +1 (n=1 gives 2 s)');
+  ok(u.p4 === 8000 && u.p10 === 13000 && u.bad === 13000, '+4 gives n+4 s, +10 gives n+10 s; above 10 caps at +10');
   ok(JSON.stringify(u.c) === JSON.stringify([1, 0.5, 0.5, 0, 0]), 'credit: on time 1, 0.01 to 1.0 s late 0.5, later 0: ' + JSON.stringify(u.c));
 
   // 2. in-session full, half and zero credit on "Find all roots"
@@ -93,9 +93,9 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   if (SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: SHOTS + '/results.png' }); }
   await page.evaluate(() => { A.result = null; A.render(); });
 
-  // 4. timeout ends the prompt on its own, with the floor at offset -1
+  // 4. timeout ends the prompt on its own at +1
   const to = await page.evaluate(async () => {
-    setOff(-1); A.result = null; A.startScreen(10, 'tR');
+    setOff(1); A.result = null; A.startScreen(10, 'tR');
     const s = await live(), p = s.prompt, n = p.nNotes, al = p.allowMs, t = performance.now();
     while (!p.resolved && performance.now() - t < 9000) await w(25);
     const took = performance.now() - p.t0;
@@ -103,21 +103,21 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
     const fb = s.view.feedback; s.cancel(false); A.session = null;
     return { n, al, took, tier: fb && fb.cr && fb.cr.tier, rec };
   });
-  ok(to.al === Math.max(1, to.n - 1) * 1000, 'offset -1 allowance = max(1, n-1) s: n=' + to.n + ' ' + to.al + ' ms');
+  ok(to.al === (to.n + 1) * 1000, 'offset +1 allowance = n+1 s: n=' + to.n + ' ' + to.al + ' ms');
   ok(to.tier === 'zero' && to.took >= to.al + 1000 && to.took < to.al + 1500, 'untouched prompt ends at allowance + 1 s with zero (' + Math.round(to.took) + ' ms)');
   ok(to.rec && to.rec.to === 1 && to.rec.pts === 0 && to.rec.n === to.n, 'timed-out prompt is logged as 0 of n');
   // name prompt (n = 1) through the session class directly, so the floor case runs without the Open screen UI
   const nm2 = await page.evaluate(async () => {
-    setOff(-1);
+    setOff(1);
     const env = { getSettings: () => A.settings, ctx: null, mic: null, onChange: () => {}, onDone: () => {} };
     const s = new CT.Session({ kind: 'free', title: 'Name', input: 'self', gated: false, segments: [{ unitId: 'C', stepKey: null, spec: { kind: 'name', mode: 'screen', degs: ['R', '3', '5'] }, sec: 36000, count: 8, role: 'main' }] }, env);
     await s.start(); for (let i = 0; i < 200 && !(s.prompt && !s.prompt.resolved); i++) await w(30); const p = s.prompt; const al = p.allowMs;
-    p.t0 = performance.now() - 1500; s.answer(p.tone.deg);
+    p.t0 = performance.now() - 2500; s.answer(p.tone.deg);
     const fb = s.view.feedback.cr; s.cancel(false);
     return { al, n: p.nNotes, tier: fb.tier, pts: fb.pts };
   });
-  ok(nm2.n === 1 && nm2.al === 1000, 'name prompt: n=1 at offset -1 floors to 1 s');
-  ok(nm2.tier === 'half' && nm2.pts === 0.5, 'name prompt answered at 1.5 s earns half (' + nm2.pts + ')');
+  ok(nm2.n === 1 && nm2.al === 2000, 'name prompt: n=1 at +1 gets 2 s');
+  ok(nm2.tier === 'half' && nm2.pts === 0.5, 'name prompt answered at 2.5 s earns half (' + nm2.pts + ')');
 
   // 5. setting: segmented buttons, revert arrow, export/import
   // 4b. timer off (the default): no allowance, no timeout, notes still weighted
@@ -145,25 +145,28 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
 
   await page.evaluate(() => { setOff('off'); A.result = null; A.session = null; A.pathway = 'screen'; A.tab = 'settings'; A.render(); });
   await page.waitForTimeout(200);
-  const opts = await page.$$eval('[data-k="screenTime"]', b => b.map(x => x.textContent));
-  ok(JSON.stringify(opts) === JSON.stringify(['Off', '−1', '0', '+1', '+2', '+3', '+4', '+5', '+6', '+7', '+8', '+9']), 'setting offers Off, −1, 0, +1 … +9: ' + opts.join(' '));
-  ok(await page.$eval('[data-k="screenTime"].on', b => b.dataset.v) === 'off', 'default is Off');
+  ok(!(await page.$('input[data-k="screenTime"]')) && await page.$eval('[data-act="scr-timer"] .tg', e => !e.classList.contains('on')), 'default is Off: toggle off, no slider');
   ok(!(await page.$('.shead[data-g="screen"] .revert')), 'no revert arrow at the default');
+  await page.click('[data-act="scr-timer"]'); await page.waitForTimeout(80);
+  const sl = await page.$eval('input[data-k="screenTime"]', e => [e.min, e.max, e.value].join(','));
+  ok(sl === '1,10,1', 'toggle on shows a 1..10 slider starting at 1 (' + sl + ')');
   const offs = [];
-  for (const o of [-1, 0, 1, 2, 3, 4, 9]) {
-    await page.click(`[data-k="screenTime"][data-v="${o}"]`); await page.waitForTimeout(80);
+  for (const o of [1, 2, 4, 10]) {
+    await page.$eval('input[data-k="screenTime"]', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, o); await page.waitForTimeout(80);
     const got = await page.evaluate(async () => { const s = JSON.parse(localStorage.getItem('ct1.settings')).screenTime; A.tab = 'practice'; A.startScreen(10, 'tR'); const ss = await live(); const r = { s, n: ss.prompt.nNotes, al: ss.prompt.allowMs }; ss.cancel(false); A.session = null; A.tab = 'settings'; A.render(); return r; });
     offs.push(got); await page.waitForTimeout(80);
-    ok(got.s === o && got.al === Math.max(1, got.n + o) * 1000, `offset ${o > 0 ? '+' : ''}${o}: saved and a ${got.n}-root prompt gets ${got.al} ms`);
+    ok(got.s === o && got.al === (got.n + o) * 1000, `+${o} s: saved and a ${got.n}-root prompt gets ${got.al} ms`);
   }
   ok(!!(await page.$('.shead[data-g="screen"] .revert')), 'revert arrow shows when changed');
   if (SHOTS) { const el = await page.$('.shead[data-g="screen"]'); await el.scrollIntoViewIfNeeded(); await page.evaluate(() => document.querySelector('#view').scrollBy(0, -20)); await page.waitForTimeout(100); await page.screenshot({ path: SHOTS + '/settings.png' }); }
   const ex = await page.evaluate(() => JSON.parse(CT.exportAll()).settings.screenTime);
-  ok(ex === 9, 'export carries the offset');
+  ok(ex === 10, 'export carries the offset');
   await page.click('.shead[data-g="screen"] .revert'); await page.waitForTimeout(100);
   ok(await page.evaluate(() => A.settings.screenTime) === 'off', 'revert sets it back to Off');
-  const im = await page.evaluate(() => { const o = JSON.parse(CT.exportAll()); o.settings.screenTime = -1; CT.importAll(JSON.stringify(o)); return CT.settings().screenTime; });
-  ok(im === -1, 'import restores the offset');
+  const im = await page.evaluate(() => { const o = JSON.parse(CT.exportAll()); o.settings.screenTime = 3; CT.importAll(JSON.stringify(o)); return CT.settings().screenTime; });
+  ok(im === 3, 'import restores the offset');
+  const oldOff = await page.evaluate(() => { A.settings.screenTime = -1; CT.saveSettings(A.settings); return CT.settings().screenTime; });
+  ok(oldOff === 1, 'an old offset under 1 reads as +1 (' + oldOff + ')');
 
   // 6. old untimed history stays readable
   const old = await page.evaluate(() => {

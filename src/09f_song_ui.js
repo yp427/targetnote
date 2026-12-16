@@ -80,7 +80,7 @@
     if (pl) G.tab = 'lists';
     const top = (title, back) => `<div class="sgtop"><button class="iconbtn" data-act="${G.picking ? 'sg-pickx' : back}" aria-label="${G.picking ? 'Cancel' : 'Back'}">${G.picking ? I('x', 20) : I('back', 20)}</button><h1 class="grow">${G.picking ? (G.picked.length ? G.picked.length + ' selected' : 'Select songs') : title}</h1>`;
     // same logo banner as the Screen and Guitar pages; tapping it goes to the title screen
-    const brand = document.querySelector('#brand svg'), bar = brand ? `<header class="sgbrand"><button data-act="home" aria-label="targetnote home">${brand.outerHTML}</button></header>` : '';
+    const brand = document.querySelector('#brand svg'), bar = brand ? `<header class="sgbrand"><button data-act="home" aria-label="targetnote home">${brand.outerHTML}</button>${A.gearBtn ? A.gearBtn(false) : ''}</header>` : '';
     // home-style row with the Screen | Guitar | Lead sheets toggle on the right; adding things goes through the floating +
     const head = () => `${bar}<div class="hhead sghh"><div class="grow"></div>${A.pathToggle ? A.pathToggle('sheets') : ''}</div>`;
     const fab = `<button class="sgfab" data-act="sg-addmenu" aria-label="Add">${I('plus', 26)}</button>`;
@@ -922,8 +922,8 @@
     document.addEventListener('pointerdown', swDown, true); document.addEventListener('pointermove', swMove, { passive: false }); document.addEventListener('pointerup', swUp); document.addEventListener('pointercancel', () => { if (SW.el) { swSet(SW.el, 0, true); SW.el = null; } });
     window.addEventListener('click', e => { if (SW.swallow) { SW.swallow = false; if (e.target.closest && e.target.closest('#songroot')) { e.stopPropagation(); e.preventDefault(); } } }, true);
     document.addEventListener('click', e => { const el = e.target.closest('#songroot [data-act]'); if (!el) return; const act = el.dataset.act; if (act.startsWith('sg-') && click(act, el, e)) { e.stopPropagation(); return; }
-      // logo and pathway toggle: leave Lead sheets, then the app's own handler runs
-      if (act === 'home' || act === 'pick-path') { endPick(); stopRun(); G.view = null; G.sheet = null; G.edit = false; draw(); } }, true);
+      // logo, pathway toggle and settings gear: leave Lead sheets, then the app's own handler runs
+      if (act === 'home' || act === 'pick-path' || act === 'tab') { endPick(); stopRun(); G.view = null; G.sheet = null; G.edit = false; draw(); } }, true);
     document.addEventListener('input', onInput); document.addEventListener('change', onChange); document.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && G.run && G.run.status === 'running') { G.run.pause(); draw(); }

@@ -264,6 +264,7 @@ select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
 .streak{display:flex;align-items:center;gap:3px;color:var(--R);font-size:13px;font-weight:700}
 .ptoggle{display:flex;gap:3px;padding:3px;background:var(--panel2);border:1px solid var(--line);border-radius:12px}
 .ptoggle button{width:42px;height:36px;border-radius:9px;color:var(--dim);display:flex;align-items:center;justify-content:center}.ptoggle button.on{background:var(--accd);color:var(--acc)}
+#brand .hgear,.sgbrand .hgear{margin:-6px -8px -6px auto;padding:0;border-radius:10px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--dim);flex:none}.hgear svg{width:18px;height:18px}#brand .hgear.on{color:var(--acc)}#brand .hgear:active,.sgbrand .hgear:active{color:var(--text)}
 .pausedc{display:flex;align-items:center;gap:10px}
 .herotop{display:flex;align-items:center;gap:14px}
 .herot{font-size:21px;font-weight:800;letter-spacing:-.01em;margin:2px 0 6px}
@@ -358,6 +359,7 @@ h2 .ic{display:inline-block;vertical-align:-2px;margin-right:2px}
    from a cached bitmap that looks soft. No opacity on press either, since that pushes the logo into its own layer. */
 #brand svg,.sgbrand svg{height:22px;width:105px;display:block;shape-rendering:geometricPrecision}
 #brandbtn,.sgbrand button{display:flex;align-items:center;padding:6px 8px 6px 0;margin:-6px 0;border-radius:10px;color:inherit}#brandbtn:active,.sgbrand button:active{color:var(--dim)}
+.sgbrand{align-self:stretch;box-sizing:border-box;width:100%}
 .sgbrand+.sgtop{padding-top:10px}
 .sghh{padding:10px 16px 0;margin-bottom:10px}
 #app:has(#tabs[hidden]) #brand{display:none}
@@ -930,7 +932,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     micOffsetMs: 0, gate: 0.006, calibrated: false, micSens: 'normal', playRms: 0,
     unlockAll: false, wakeLock: true, openMode: false, countIn: true,
     metronomeCall: false, fretSound: true,
-    screenTime: 'off',       // 'off' (untimed, default) or seconds added to the note count for full credit: -1..9 (never under 1 s)
+    screenTime: 'off',       // 'off' (untimed, default) or seconds added to the note count for full credit: 1..10
     shapeDiagram: 'always',  // always | after | off: the CAGED shape diagram on prompts
     theme: 'dark'            // dark | light | auto (follows the system)
   };
@@ -950,6 +952,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) && out[k] && typeof out[k] === 'object') Object.assign(out[k], s[k]);
       else out[k] = s[k];
     }
+    // 2026-12-16: prompts per exercise are 10, 20 or 30; the Screen timer adds 1 to 10 s
+    if ([10, 20, 30].indexOf(out.promptCount) < 0) out.promptCount = out.promptCount > 30 ? 30 : 20;
+    if (out.screenTime !== 'off') out.screenTime = Math.max(1, Math.min(10, Math.round(+out.screenTime) || 1));
     return out;
   }
   function saveSettings(s) { return set('settings', s); }
@@ -3838,9 +3843,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
 
   // ---- screen timing ----
   // Full credit within max(1, n + offset) seconds of the prompt appearing, half credit up to 1 s later, then none.
-  const SCREEN_GRACE_MS = 1000, SCREEN_TIME_OFFSETS = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const SCREEN_GRACE_MS = 1000, SCREEN_TIME_OFFSETS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   // null when the timer is off: the prompt is untimed and only note weighting applies
-  function screenAllowMs(n, off) { if (off === 'off' || off == null) return null; const o = SCREEN_TIME_OFFSETS.indexOf(+off) >= 0 ? +off : 1; return Math.max(1, n + o) * 1000; }
+  function screenAllowMs(n, off) { if (off === 'off' || off == null) return null; const o = Math.max(1, Math.min(10, Math.round(+off) || 1)); return (n + o) * 1000; }
   function timeCredit(ms, allowMs) { if (allowMs == null) return 1; return ms <= allowMs ? 1 : ms <= allowMs + SCREEN_GRACE_MS ? 0.5 : 0; }
   // Timed screen score: note points earned over notes asked for. Untimed records (older app versions) count n - e.
   function screenScore(rs) {
@@ -5584,12 +5589,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   };
   window.A = A;
   const ICON = {
-    practice: '<svg viewBox="0 0 24 24"><path d="M4 18V6M9 18V6M14 18V6M19 18V6M3 8h18M3 13h18"/></svg>',
+    practice: '<svg viewBox="0 0 24 24"><path d="M3 6v12" stroke-width="3"/><path d="M9.5 6v12M16 6v12M3 6h19M3 10h19M3 14h19M3 18h19"/><circle cx="12.75" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg>',
     free: '<svg viewBox="0 0 24 24"><path d="M12.00 11.40 L12.14 11.31 L12.32 11.27 L12.52 11.26 L12.73 11.32 L12.94 11.43 L13.13 11.59 L13.29 11.82 L13.40 12.09 L13.45 12.40 L13.43 12.73 L13.33 13.06 L13.15 13.39 L12.89 13.68 L12.56 13.92 L12.16 14.09 L11.72 14.18 L11.25 14.18 L10.78 14.07 L10.32 13.85 L9.90 13.53 L9.54 13.11 L9.27 12.61 L9.10 12.05 L9.05 11.44 L9.14 10.81 L9.35 10.20 L9.70 9.63 L10.18 9.13 L10.76 8.73 L11.44 8.44 L12.17 8.30 L12.95 8.32 L13.72 8.50 L14.45 8.84 L15.12 9.34 L15.68 9.98 L16.11 10.74 L16.38 11.59 L16.47 12.49 L16.37 13.42 L16.08 14.33 L15.60 15.17 L14.94 15.92 L14.13 16.52 L13.19 16.96 L12.16 17.20 L11.09 17.22 L10.01 17.02 L8.98 16.60 L8.04 15.96 L7.24 15.13 L6.61 14.14 L6.19 13.01 L6.00 11.81 L6.07 10.58 L6.39 9.36 L6.96 8.22 L7.77 7.20 L8.78 6.35 L9.96 5.72 L11.26 5.34 L12.64 5.23 L14.03 5.41 L15.37 5.87 L16.61 6.60 L17.69 7.59 L18.56 8.79 L19.17 10.16 L19.49 11.65 L19.51 13.19 L19.20 14.72 L18.59 16.18 L17.67 17.50 L16.50 18.62 L15.10 19.48 L13.54 20.05 L11.87 20.30 L10.17 20.20 L8.50 19.75 L6.95 18.96"/></svg>',
     log: '<svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg>',
     settings: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>'
   };
-  const TABS = [['practice', 'Practice'], ['free', 'Open'], ['log', 'Log'], ['settings', 'Settings']];
+  const TABS = [['practice', 'Practice'], ['free', 'Open'], ['log', 'Log']]; // Settings opens from the gear by the wordmark
   const parseV = v => (/^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v === 'true' ? true : v === 'false' ? false : v);
   function setS(path, val) {
     const p = path.split('.'); let o = A.settings;
@@ -5612,7 +5617,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   const seg = (act, key, opts, cur) => `<div class="seg">${opts.map(o => `<button class="${String(o[0]) === String(cur) ? 'on' : ''}" data-act="${act}" data-k="${key}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`;
   const sw = (key, label, sub) => `<div class="switch" data-act="toggle" data-k="${key}"><div><div>${label}</div>${sub ? `<div class="small">${sub}</div>` : ''}</div><div class="tg${getS(key) ? ' on' : ''}"></div></div>`;
   const range = (key, label, min, max, step, fmt) => `<div class="field"><label>${label} <span class="small" id="rv-${key.replace('.', '-')}">${fmt ? fmt(getS(key)) : getS(key)}</span></label><input type="range" data-act="range" data-k="${key}" data-f="${fmt ? '1' : ''}" min="${min}" max="${max}" step="${step}" value="${getS(key)}"></div>`;
-  const RANGEFMT = { speedMs: v => (v / 1000).toFixed(1) + ' s', tempoAdj: v => (v > 0 ? '+' : '') + v + ' bpm', swing: v => v < 0 ? 'style default' : Math.round(v * 100) + '%', accPct: v => v + '%', micOffsetMs: v => v + ' ms', brightness: v => Math.round(v * 100) + '%', reverb: v => Math.round(v * 100) + '%' };
+  const RANGEFMT = { screenTime: v => '+' + v + ' s', speedMs: v => (v / 1000).toFixed(1) + ' s', tempoAdj: v => (v > 0 ? '+' : '') + v + ' bpm', swing: v => v < 0 ? 'style default' : Math.round(v * 100) + '%', accPct: v => v + '%', micOffsetMs: v => v + ' ms', brightness: v => Math.round(v * 100) + '%', reverb: v => Math.round(v * 100) + '%' };
   const fmtFor = k => RANGEFMT[k.split('.').pop()] || null;
 
   // ------------------------------------------------------------------ audio plumbing
@@ -5678,7 +5683,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   const TASK_LIST = () => CT.SCREEN;
   const screenDrill = d => d === 'find' || d === 'name' || d === 'build';
   const unitName = id => id === 'ALL' ? 'Mixed shapes' : CT.unitById(id).name;
-  const COUNTS = [10, 20, 30, 40, 50];
+  const COUNTS = [10, 20, 30];
   // ------------------------------------------------------------------ HOME
   function qualityLabel(q) { return q === 'major' ? 'Major' : q === 'minor' ? 'Minor' : 'Mix'; }
   const PATHS = {
@@ -5705,6 +5710,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const I = CT.kit.I;
     return `<div class="ptoggle"><button class="${path === 'screen' ? 'on' : ''}" data-act="pick-path" data-v="screen" aria-label="Screen pathway">${I('phone', 18)}</button><button class="${path === 'guitar' ? 'on' : ''}" data-act="pick-path" data-v="guitar" aria-label="Guitar pathway">${I('guitar', 20)}</button><button class="${path === 'sheets' ? 'on' : ''}" data-act="sg-lib" aria-label="Lead sheets">${I('clef', 22)}</button></div>`;
   }
+  // small plain gear at the right end of the wordmark row (Settings has no tab)
+  const gearBtn = on => `<button class="hgear${on ? ' on' : ''}" data-act="tab" data-v="settings" aria-label="Settings">${GEAR}</button>`;
+  const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
   function homeHTML() {
     const K = CT.kit, I = K.I;
     const st = A.settings, prog = CT.progressStore.get(), act = CT.activeStore.get();
@@ -5907,10 +5915,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   function settingsHTML() {
     const K = CT.kit;
-    const st = A.settings; let h = `<h1>Settings</h1><div class="sub">${CT.store.ok() ? 'Saved on this device' : 'Storage is blocked here. Export your data to keep it.'}</div>`;
-    h += `<h2>Pathway</h2><div class="card"><div class="row"><div class="grow"><b>${PATHS[A.pathway || 'screen'].name}</b><div class="small">${PATHS[A.pathway || 'screen'].line}</div></div><button class="btn sm" data-act="change-path">Switch</button></div></div>`;
+    const st = A.settings; let h = `<div class="hhead"><h1>Settings</h1><div class="grow"></div>${pathToggle(A.pathway || 'screen')}</div><div class="sub">${CT.store.ok() ? 'Saved on this device' : 'Storage is blocked here. Export your data to keep it.'}</div>`;
     h += `${head('Appearance', 'appearance')}<div class="card"><div class="field" style="margin:0"><label>Theme</label>${seg('set', 'theme', [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto']], st.theme)}</div></div>`;
-    h += `${head('Instrument', 'instrument')}<div class="card"><div class="field" style="margin-top:0"><label>Guitar</label>${seg('set', 'instrument', [['acoustic', 'Acoustic'], ['electric', 'Electric']], st.instrument)}</div><div class="small">Acoustic keeps every position at or below fret ${st.acousticLimit}. Electric goes up to fret ${st.electricLimit}. Positions that touch open strings are left out.</div>${range('electricLimit', 'Electric highest fret', 12, 22, 1)}</div>`;
+    h += `${head('Your instrument', 'instrument')}<div class="card"><div class="field" style="margin-top:0"><label>Guitar</label>${seg('set', 'instrument', [['acoustic', 'Acoustic'], ['electric', 'Electric']], st.instrument)}</div><div class="small">Acoustic keeps every position at or below fret ${st.acousticLimit}. Electric goes up to fret ${st.electricLimit}. Positions that touch open strings are left out.</div>${range('electricLimit', 'Electric highest fret', 12, 22, 1)}</div>`;
     h += `${head('Listening', 'listening')}<div class="card">${micReady() ? '' : `<div class="notice">${MIC_NOTE}</div>`}
       <button class="btn block" data-act="calibrate">Calibrate microphone</button><div class="small" style="margin-top:8px">${st.calibrated ? 'Calibrated. Use headphones for the backing track so the mic hears only your guitar.' : 'Run the calibration once, with the guitar plugged in or the phone near the guitar.'}</div>
       <div class="field"><label>Mic sensitivity</label>${seg('set', 'micSens', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High'], ['max', 'Max']], st.micSens)}</div><div class="small">Raise it if soft notes are missed. Lower it if the mic picks up notes you did not play.</div>
@@ -5918,12 +5925,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       <div class="field"><label>Backing keys while the mic is on</label>${seg('set', 'keysWithMic', [['on', 'Full'], ['quiet', 'Quiet'], ['off', 'Muted']], st.keysWithMic)}</div>
       ${sw('strictOctave', 'Strict octave', 'Landings must fall within the position pitch range. Sweeps always need exact octaves.')}</div>`;
     h += `${head('Practice', 'practice')}<div class="card"><div class="field" style="margin-top:0"><label>Default chord quality</label>${seg('set', 'quality', [['major', 'Major'], ['minor', 'Minor'], ['mix', 'Mix']], st.quality)}</div>
-      <div class="field"><label>Prompts per session</label>${seg('set', 'promptCount', COUNTS.map(c => [c, String(c)]), st.promptCount)}</div>
+      <div class="field"><label>Prompts per exercise</label>${seg('set', 'promptCount', COUNTS.map(c => [c, String(c)]), st.promptCount)}</div>
       <div class="field"><label>Key order</label>${seg('set', 'keyOrder', [['random', 'Random'], ['fifths', 'Circle of 5ths'], ['chromatic', 'Chromatic']], st.keyOrder)}</div>
       ${sw('showRoots', 'Show roots as anchors', 'Roots appear on the diagram while you hunt for 3rds and 5ths')}
       <div class="field"><label>Shape diagram</label>${seg('set', 'shapeDiagram', [['always', 'Always'], ['after', 'After answer'], ['off', 'Off']], st.shapeDiagram)}</div>
       ${sw('fretSound', 'Fret sounds', 'Tapping a fret on the diagram plays its note')}${sw('countIn', 'Count-in bar before backing tracks')}${sw('metronomeCall', 'Metronome click during guitar prompts')}${sw('wakeLock', 'Keep the screen awake in sessions')}</div>`;
-    h += `${head('Screen practice', 'screen')}<div class="card"><div class="field" style="margin-top:0"><label>Timer</label>${seg('set', 'screenTime', [['off', 'Off']].concat(CT.SCREEN_TIME_OFFSETS.map(o => [o, o > 0 ? '+' + o : o < 0 ? '−' + (-o) : '0'])), st.screenTime).replace('class="seg"', 'class="seg wrap6"')}</div><div class="small">${st.screenTime === 'off' ? 'Untimed. Each prompt still counts by its number of notes.' : K.timeLabel(st.screenTime) + ' per prompt for full points, where n is the notes to find. Never under 1 s. Up to 1 s over earns half.'}</div></div>`;
+    const timed = st.screenTime !== 'off';
+    h += `${head('Screen practice', 'screen')}<div class="card"><div class="switch" data-act="scr-timer" style="margin-top:0"><div><div>Timer</div></div><div class="tg${timed ? ' on' : ''}"></div></div>${timed ? range('screenTime', 'Extra seconds', 1, 10, 1, RANGEFMT.screenTime) : ''}</div>`;
     h += `${head('Mastery', 'mastery')}<div class="card">${range('accPct', 'Accuracy needed', 70, 100, 1, RANGEFMT.accPct)}${range('speedMs', 'Response time per target', 1000, 4000, 100, RANGEFMT.speedMs)}
       <div class="field"><label>Clean sessions in a row</label>${seg('set', 'sessionsNeeded', [[1, '1'], [2, '2'], [3, '3']], st.sessionsNeeded)}</div>
       <div class="field"><label>Keys per session</label>${seg('set', 'minKeys', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], st.minKeys)}</div>
@@ -5995,6 +6003,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     $('#tabs').hidden = !!A.session;
     const body = A.tab === 'practice' ? homeHTML() : A.tab === 'free' ? freeHTML() : A.tab === 'log' ? logHTML() : settingsHTML();
     const sc = $('#view').scrollTop; $('#view').innerHTML = body; $('#view').scrollTop = sc;
+    const br = $('#brand'), g = br && br.querySelector('.hgear'), gh = gearBtn(A.tab === 'settings');
+    if (br) { if (g) g.outerHTML = gh; else br.insertAdjacentHTML('beforeend', gh); }
     $('#tabs').innerHTML = TABS.map(t => `<button class="${A.tab === t[0] ? 'on' : ''}" data-act="tab" data-v="${t[0]}">${ICON[t[0]]}${t[1]}</button>`).join('');
   }
 
@@ -6402,12 +6412,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (act === 'bg') { if (e.target === el) closeSheet(); return; }
     if (act.startsWith('so-') && CT.styleUI.click(act, el, styleAPI)) return;
     switch (act) {
-      case 'tab': A.tab = d.v; render(); break;
+      case 'tab': A.tab = d.v; if (!A.pathway) A.pathway = A.settings.pathway || 'screen'; render(); $('#view').scrollTop = 0; break;
       case 'set': { const v = parseV(d.v); setS(d.k, v); if (d.k === 'theme') applyTheme(); if (d.k === 'micSens' && A.mic) A.mic.refreshGate(); if (d.k === 'quality' || d.k === 'input' || d.k === 'style') { render(); } else render(); break; }
       case 'pick-path': A.pathway = d.v; setS('pathway', d.v); A.tab = 'practice'; A.free.drill = null; render(); $('#view').scrollTop = 0; break;
       case 'home': if (A.session) break; A.result = null; A.pathway = null; A.tab = 'practice'; A.free.drill = null; closeSheet(); render(); $('#view').scrollTop = 0; break;
       case 'change-path': A.pathway = null; A.sheet = null; renderSheet(); render(); break;
       case 'revert': revertGroup(d.g); render(); break;
+      case 'scr-timer': setS('screenTime', A.settings.screenTime === 'off' ? 1 : 'off'); render(); break;
       case 'toggle': setS(d.k, !getS(d.k)); if (A.sheet) renderSheet(); render(); break;
       case 'unit': A.unitSel = d.u; render(); break;
       case 'open-step': showSheet({ type: 'step', u: d.u, k: d.k, count: A.settings.promptCount }); break;
@@ -6588,7 +6599,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
   }
   A.showSheet = showSheet; A.closeSheet = closeSheet;
-  A.render = render; A.pathToggle = pathToggle; A.endSession = endSession; A.startSession = startSession; A.freeCfg = freeCfg; A.packetCfg = packetCfg; A.ensureAudio = ensureAudio; A.startScreen = startScreen; A.startGuitar = startGuitar;
+  A.render = render; A.pathToggle = pathToggle; A.gearBtn = gearBtn; A.endSession = endSession; A.startSession = startSession; A.freeCfg = freeCfg; A.packetCfg = packetCfg; A.ensureAudio = ensureAudio; A.startScreen = startScreen; A.startGuitar = startGuitar;
   CT.app = A;
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init(); }
 })();
@@ -7027,7 +7038,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (pl) G.tab = 'lists';
     const top = (title, back) => `<div class="sgtop"><button class="iconbtn" data-act="${G.picking ? 'sg-pickx' : back}" aria-label="${G.picking ? 'Cancel' : 'Back'}">${G.picking ? I('x', 20) : I('back', 20)}</button><h1 class="grow">${G.picking ? (G.picked.length ? G.picked.length + ' selected' : 'Select songs') : title}</h1>`;
     // same logo banner as the Screen and Guitar pages; tapping it goes to the title screen
-    const brand = document.querySelector('#brand svg'), bar = brand ? `<header class="sgbrand"><button data-act="home" aria-label="targetnote home">${brand.outerHTML}</button></header>` : '';
+    const brand = document.querySelector('#brand svg'), bar = brand ? `<header class="sgbrand"><button data-act="home" aria-label="targetnote home">${brand.outerHTML}</button>${A.gearBtn ? A.gearBtn(false) : ''}</header>` : '';
     // home-style row with the Screen | Guitar | Lead sheets toggle on the right; adding things goes through the floating +
     const head = () => `${bar}<div class="hhead sghh"><div class="grow"></div>${A.pathToggle ? A.pathToggle('sheets') : ''}</div>`;
     const fab = `<button class="sgfab" data-act="sg-addmenu" aria-label="Add">${I('plus', 26)}</button>`;
@@ -7869,8 +7880,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     document.addEventListener('pointerdown', swDown, true); document.addEventListener('pointermove', swMove, { passive: false }); document.addEventListener('pointerup', swUp); document.addEventListener('pointercancel', () => { if (SW.el) { swSet(SW.el, 0, true); SW.el = null; } });
     window.addEventListener('click', e => { if (SW.swallow) { SW.swallow = false; if (e.target.closest && e.target.closest('#songroot')) { e.stopPropagation(); e.preventDefault(); } } }, true);
     document.addEventListener('click', e => { const el = e.target.closest('#songroot [data-act]'); if (!el) return; const act = el.dataset.act; if (act.startsWith('sg-') && click(act, el, e)) { e.stopPropagation(); return; }
-      // logo and pathway toggle: leave Lead sheets, then the app's own handler runs
-      if (act === 'home' || act === 'pick-path') { endPick(); stopRun(); G.view = null; G.sheet = null; G.edit = false; draw(); } }, true);
+      // logo, pathway toggle and settings gear: leave Lead sheets, then the app's own handler runs
+      if (act === 'home' || act === 'pick-path' || act === 'tab') { endPick(); stopRun(); G.view = null; G.sheet = null; G.edit = false; draw(); } }, true);
     document.addEventListener('input', onInput); document.addEventListener('change', onChange); document.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && G.run && G.run.status === 'running') { G.run.pause(); draw(); }
