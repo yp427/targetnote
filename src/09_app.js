@@ -976,9 +976,9 @@
       // give the samples a moment if they are still decoding, otherwise the synth pluck plays
       Promise.race([gtr, new Promise(r => setTimeout(r, 700))]).then(() => {
         // the room-dressed arpeggio (04j_splash_sound.js); plain fret taps if the samples aren't ready.
-        // The ripple starts with the first note and ends as the last one is struck (template.html RUN).
+        // The ripple starts first and the notes follow SPLASH_LEAD later, so the last one lands as it ends.
         A.splashT0 = performance.now();
-        const room = CT.splashArp && CT.splashArp(A.ctx, A.ctx.currentTime + 0.01);
+        const room = CT.splashArp && CT.splashArp(A.ctx, A.ctx.currentTime + 0.01 + CT.SPLASH_LEAD);
         if (room) setTimeout(S.go, 10);
         else SPLASH_ARP.forEach(([st, f], i) => setTimeout(() => { A.fret.play(st, f); if (i === 1) S.go(); }, i * SPLASH_GAP));
         A.splashVia = room ? 'room' : 'fret';
