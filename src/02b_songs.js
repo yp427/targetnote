@@ -434,8 +434,13 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (by === 'composer') l.sort((a, b) => (!ck.get(a) - !ck.get(b)) || ck.get(a).localeCompare(ck.get(b), undefined, { sensitivity: 'base' }) || t(a, b));
     else if (by === 'added') l.sort((a, b) => (b.created || 0) - (a.created || 0) || (idx.get(b.id) || 0) - (idx.get(a.id) || 0));
     else if (by === 'title') l.sort(t);
+    else if (by === 'recent') { const m = new Map(list.map(x => [x.id, x])); return recent().map(id => m.get(id)).filter(Boolean); }
     return l;
   }
+  // Recent songs: opened in Lead sheets or picked in Open mode, newest first, at most RECENT_MAX
+  const RECENT_MAX = 30;
+  const recent = () => (store().get('songRecent', []) || []).filter(x => typeof x === 'string');
+  function remember(id) { if (id) store().set('songRecent', [id].concat(recent().filter(x => x !== id)).slice(0, RECENT_MAX)); }
   // The song as first imported or created, kept so the editor can revert to it.
   const ORIG_KEYS = ['title', 'composer', 'style', 'key', 'music', 'comp', 'bpm', 'repeats'];
   function snapOrig(s) { const o = {}; ORIG_KEYS.forEach(k => { o[k] = s[k] == null ? '' : s[k]; }); return o; }
@@ -610,7 +615,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   CT.songs = {
     parseChord, chordParts, chordText, prettyQual, pcOf, keyInfo, keyName, flatsFor, spellPC, transposeRaw,
     parseChart, serializeChart, resolveBars, playOrder, songTimeline, TS_BEATS, tsLabel,
-    decodeLink, encodeLink, importText, exportHTML, sortSongs, unpackMusic, packMusic, composerDisplay, composerSorted, normSong, styleFor, defaultBpm,
+    decodeLink, encodeLink, importText, exportHTML, sortSongs, unpackMusic, packMusic, composerDisplay, composerSorted, recent, remember, normSong, styleFor, defaultBpm,
     all, get, save, remove, addMany, saveAll, uid, duplicate,
     beatCell, cellsForBar, spreadBar, setBeat, cellAt, snapOrig, changedFromOrig, revertToOrig,
     lists, saveLists, getList, listByName, listSongs, createList, renameList, deleteList, dupList, addToList, removeFromList, moveToList, moveInList, listsOf, importGroups

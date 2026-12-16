@@ -65,7 +65,7 @@
   // ------------------------------------------------------------------ library
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   function curList() { if (G.pl && !S.getList(G.pl)) G.pl = null; return G.pl ? S.getList(G.pl) : null; }
-  const SORTS = [['order', 'Playlist order'], ['title', 'Title'], ['composer', 'Composer'], ['added', 'Date added']];
+  const SORTS = [['order', 'Playlist order'], ['title', 'Title'], ['composer', 'Composer'], ['added', 'Added'], ['recent', 'Recent']];
   // a row that slides left to show its delete button
   const swipeRow = (inner, act, id, label) => `<div class="sgrow sw" data-swipe="1"><div class="sgsw">${inner}</div><button class="sgdel" data-act="${act}" data-id="${esc(id)}">${label}</button></div>`;
   function songRows(shown, picked) {
@@ -110,12 +110,13 @@
     h += `<div class="sgscroll">`;
     // sort chips spread across the row; in the library, Select is the circled check at the end
     const selBtn = !pl && !G.picking && list.length ? `<button class="sgselb" data-act="sg-pick" aria-label="Select songs">${Ic('check', 22)}</button>` : '';
-    if (list.length > 1 || selBtn) h += `<div class="sgsort">${list.length > 1 ? `<span class="small">Sort</span>${SORTS.filter(x => pl || x[0] !== 'order').map(x => `<button class="chip${by === x[0] ? ' on' : ''}" data-act="sg-sort" data-v="${x[0]}">${x[1]}</button>`).join('')}` : '<span class="grow"></span>'}${selBtn}</div>`;
+    if (base.length > 1 || selBtn) h += `<div class="sgsort">${base.length > 1 ? `<span class="small">Sort</span>${SORTS.filter(x => pl || x[0] !== 'order').map(x => `<button class="chip${by === x[0] ? ' on' : ''}" data-act="sg-sort" data-v="${x[0]}">${x[1]}</button>`).join('')}` : '<span class="grow"></span>'}${selBtn}</div>`;
     if (list.length > 6) h += `<label class="sgsearch">${Ic('search', 18)}<input id="sgq" type="search" placeholder="Search" value="${esc(G.q)}" autocomplete="off"></label>`;
     if (!all.length) h += `<div class="sgempty"><span class="pico big">${Ic('sheet', 44)}</span><b>No songs yet</b><div class="small">Import a chart file or link, or write a new chart.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-import">${Ic('import', 18)}Import</button><button class="btn" data-act="sg-new">${I('plus', 18)}New</button></div></div>`;
     else if (pl && !list.length) h += `<div class="sgempty sm"><b>This playlist is empty</b><div class="small">In Songs, tap ⋯ on a song or select several, then Add to playlist.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="sg-tab" data-v="songs">Songs</button><button class="btn" data-act="sg-new">${I('plus', 18)}New song</button></div></div>`;
+    else if (by === 'recent' && !list.length) h += `<div class="sgempty sm"><b>No recent songs</b><div class="small">Songs you open show up here, up to 30.</div></div>`;
     else h += songRows(shown, picked);
-    if (list.length && !G.picking) h += `<div class="small sgcount">${plural(list.length, 'song')} · swipe left to ${pl ? 'remove' : 'delete'}</div>`;
+    if (list.length && !G.picking) h += `<div class="small sgcount">${plural(list.length, by === 'recent' ? 'recent song' : 'song')} · swipe left to ${pl ? 'remove' : 'delete'}</div>`;
     h += '</div>';
     if (G.picking) {
       const n = G.picked.length, dis = n ? '' : ' disabled', b = (v, ic, label, cls) => `<button${cls ? ' class="' + cls + '"' : ''} data-act="sg-bulk" data-v="${v}"${dis}>${ic}<span>${label}</span></button>`;
@@ -658,7 +659,7 @@
     switch (act) {
       case 'sg-lib': open('lib'); return true;
       case 'sg-close': endPick(); close(); return true;
-      case 'sg-open': G.edit = false; G.sel = null; G.undo = []; open('chart', d.id); return true;
+      case 'sg-open': S.remember(d.id); G.edit = false; G.sel = null; G.undo = []; open('chart', d.id); return true;
       case 'sg-back': if (G.edit && !leaveOK(() => click(act, el, e))) return true; if (G.edit) { G.edit = false; G.sel = null; draw(); return true; } stopRun(); open('lib'); return true;
       case 'sg-new': {
         G.beat = 0; G.etab = 'chord';
