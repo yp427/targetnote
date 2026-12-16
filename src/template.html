@@ -49,12 +49,13 @@ html.splash #splash{display:flex;position:fixed;inset:0;z-index:1000;background:
 <body>
 <div id="splash" aria-hidden="true"><div class="spl-in"><div class="spl-mark"><!--SPLASH-MARK--></div><div class="spl-word"><!--SPLASH-WORD--></div><div class="spl-sub">A practice tool for CAGED</div></div><div class="spl-tap">Tap to start</div></div>
 <script>
-/* Splash timing: the app plays a C major 7 arpeggio (src/09_app.js) and calls tnSplash.go() (first note; second note in the plain fret-tap fallback),
+/* Splash timing: the app plays a C major 7 arpeggio (src/09_app.js) and calls tnSplash.go() (just before the first note; second note in the plain fret-tap fallback),
    which starts the ripple; the splash fades once the ripple finishes. With the room arpeggio (04j_splash_sound.js)
-   go() comes on the first note and RUN = CT.SPLASH_AT[3], so the last note is struck as the ripple ends. Phones only allow sound after a tap, so
+   go() comes CT.SPLASH_LEAD before the first note; the pick visibly bends from about 7% to 75% of RUN, which
+   spans note 1 to note 4. Phones only allow sound after a tap, so
    the app may first ask for one (tnSplash.hint). If the app never calls go(), the splash ends on its own. */
 (function(){var h=document.documentElement,el=document.getElementById('splash');if(!h.classList.contains('splash'))return;
-var FADE=450,RUN0=1225,ended=false;var SP=window.tnSplash={shown:true,done:false,started:false,start:1e12};
+var FADE=450,RUN0=1850,ended=false;var SP=window.tnSplash={shown:true,done:false,started:false,start:1e12};
 function end(){if(ended)return;ended=true;el.classList.add('out');setTimeout(function(){h.classList.remove('splash');el.classList.remove('out');
 document.getElementById('themecolor').setAttribute('content',h.dataset.tc);document.getElementById('statusbar').setAttribute('content',h.dataset.sb);SP.done=true;},FADE)}
 SP.go=function(){if(SP.started)return;SP.started=true;SP.start=performance.now();var t=el.querySelector('.spl-tap');if(t)t.classList.remove('on');setTimeout(end,RUN0);};
@@ -75,7 +76,7 @@ cx.setTransform(sc,0,0,sc,pad-vb[0]*sc,pad-vb[1]*sc);cx.fillStyle='#3ddbb0';cx.f
 var src=cx.getImageData(0,0,W,H).data,N=W*H,A0=new Uint8ClampedArray(N);for(var i=0;i<N;i++)A0[i]=src[i*4+3];
 var img=cx.createImageData(W,H),o=img.data;for(i=0;i<N;i++){o[i*4]=61;o[i*4+1]=219;o[i*4+2]=176;}
 var L=W+H,TX=new Float32Array(L),TY=new Float32Array(L),R2=Math.SQRT1_2,S=Math.max(W,H);
-var RUN=1225,LAM=0.17*S,WID=0.11*S,AMP=0.02*S,span=(W+H)*R2,from=-0.5*WID,to=span+0.5*WID;
+var RUN=1850,LAM=0.17*S,WID=0.11*S,AMP=0.02*S,span=(W+H)*R2,from=-0.5*WID,to=span+0.5*WID;
 box.replaceChild(cv,svg);
 function frame(){if(window.tnSplash.done)return;var t=(performance.now()-window.tnSplash.start)/RUN;
 if(t>=0&&t<=1){var c=from+(to-from)*t,any=false;

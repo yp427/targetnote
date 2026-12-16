@@ -5,9 +5,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // Each note rings its full sample and fades slowly from half a second in; uneven timing and volume, a slight
   // left-to-right spread by string, body EQ, open strings swelling in quietly (sympathetic ringing), and a
   // generated room reverb. Nothing is looped. Returns false when the samples aren't decoded yet.
-  // AT: note times (about 400 ms apart). The ripple starts on the first note and runs AT[3] (template.html RUN),
-  // so the last note is struck as it ends; the ring carries on after it.
-  const NOTES = [48, 55, 59, 64], AT = [0, 0.415, 0.805, 1.225], VEL = [1.0, 0.82, 0.78, 0.9], PAN = [-0.22, -0.07, 0.07, 0.22];
+  // AT: note times (about 400 ms apart). The ripple (template.html RUN 1850 ms) only bends the pick from about 7%
+  // to 75% of its run, so it starts LEAD s before the first note: the pick starts moving as note 1 sounds and
+  // settles as note 4 is struck. The ring carries on after it.
+  const NOTES = [48, 55, 59, 64], AT = [0, 0.415, 0.805, 1.225], LEAD = 0.14, VEL = [1.0, 0.82, 0.78, 0.9], PAN = [-0.22, -0.07, 0.07, 0.22];
   // sympathetic strings: [midi, start, peak gain]
   const SYMP = [[55, 0.05, 0.12], [64, 0.10, 0.08], [64, 0.45, 0.07], [50, 0.9, 0.05]];
   // how long the sound lasts from the first note until its tail is inaudible
@@ -49,15 +50,19 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (pan != null && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); last = p; }
     src.connect(g); last.connect(bus); src.start(t, sl.start + skip, len); src.stop(end + 0.05);
   }
+  // build the effect chain ahead of time: setting a convolver's buffer is slow on phones, and doing it at play
+  // time delayed the ripple behind the sound
+  function splashPrep(c) { if (!c.__tnSplashBus) c.__tnSplashBus = chain(c); return c.__tnSplashBus; }
+  // t0: when the first note sounds (audio clock)
   function splashArp(c, t0) {
     const S = CT.gtrSamples && CT.gtrSamples(); if (!S) return false;
-    const bus = chain(c);
+    const bus = splashPrep(c);
     NOTES.forEach((m, i) => voice(c, S, bus, m, t0 + AT[i], 0.8, 1.25 * VEL[i], 0.5, 0.004, 0, PAN[i]));
     // sympathetic strings: soft layer, slow swell, darker
     const dark = c.createBiquadFilter(); dark.type = 'lowpass'; dark.frequency.value = 1800; dark.connect(bus);
     SYMP.forEach(([m, at, gn]) => voice(c, S, dark, m, t0 + at, 0.2, gn, 0.6, 0.35, 0.03, null));
     return true;
   }
-  Object.assign(CT, { splashArp, SPLASH_AT: AT, SPLASH_NOTES: NOTES, SPLASH_LEN: LEN });
+  Object.assign(CT, { splashArp, splashPrep, SPLASH_AT: AT, SPLASH_NOTES: NOTES, SPLASH_LEN: LEN, SPLASH_LEAD: LEAD });
   if (typeof module !== 'undefined') module.exports = CT;
 })();
