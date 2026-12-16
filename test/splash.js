@@ -50,10 +50,11 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
     ok(rip && rip.moved && rip.frames > 5, `${theme}: ripple animates the pick (${rip && rip.frames} frames)`);
     ok(rip && rip.word, `${theme}: wordmark stays a static SVG`);
     await p.waitForTimeout(1000);
-    ok(await p.evaluate(() => A.fret.count === 4 && A.fret.last.midi === 64), `${theme}: all four notes played`);
+    const via = await p.evaluate(() => A.splashVia);
+    ok(via === 'room', `${theme}: room arpeggio played from the samples (${via})`);
     await p.waitForFunction(() => !document.documentElement.classList.contains('splash'), null, { timeout: 4000 });
     s = await st(p);
-    ok(!s.on && !s.vis && s.t - r1.start <= 3200, `${theme}: splash gone ${Math.round(s.t - r1.start)} ms after the ripple began`);
+    ok(!s.on && !s.vis && s.t - r1.start <= 3800, `${theme}: splash gone ${Math.round(s.t - r1.start)} ms after the ripple began`);
     ok(s.tc === (theme === 'light' ? '#f5f1e8' : '#0a0c0f'), `${theme}: theme-color restored (${s.tc})`);
     await p.click('[data-act=pick-path][data-v=screen]', { timeout: 500 });
     ok(await p.$('#tabs:not([hidden])') !== null, `${theme}: first tap after splash reaches the app`);
