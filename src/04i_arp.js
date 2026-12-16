@@ -25,14 +25,14 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const k = chance(p); last.push(k); if (last.length > 4) last.shift();
     return k;
   };
-  // chord tones from the voicing up, with the ninth (octave for rock) on top
+  // chord tones from the voicing up, with the ninth on top when the chord has one (else the octave; always for rock)
   P.arpNotes = function (ch, spb) {
     const gtr = this.opts.comp === 'guitar' && CT.gtrSamples && CT.gtrSamples();
     let notes = gtr ? this.shellVoicing(ch, 4 * spb).slice(0, 3) : CT.voicing(ch, this.prevVoicing, null).slice();
     if (!gtr) this.prevVoicing = notes;
     notes = Array.from(new Set(notes)).sort((a, b) => a - b);
     const hi = notes[notes.length - 1];
-    let top = hi + mod(ch.root + (this.style.id === 'rock' ? 0 : 14) - hi, 12); if (top <= hi) top += 12;
+    let top = hi + mod(ch.root + (this.style.id === 'rock' || !CT.hasNinth(ch.q) ? 0 : 14) - hi, 12); if (top <= hi) top += 12;
     if (top <= 74) notes.push(top);
     return { notes, gtr };
   };

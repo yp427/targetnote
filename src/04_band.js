@@ -28,27 +28,32 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // a 16th-note position in beats; with shuffle the second 16th of each eighth leans late, the funk way
   const s16b = (n, sw, spb) => Math.floor(n / 2) * 0.5 + ((n % 2) ? 0.5 * swingFrac(sw, spb) : 0);
   // ---------------------------------------------------------------- chords
+  // Yash (2026-12-16): play chords as written. A voicing holds only the tones its symbol names (Gm7 never
+  // sounds as Gm9); a 9th, 11th or 13th appears only when the chart writes it. Keep it that way.
   const D = { R: 0, b9: 13, '9': 14, '#9': 15, b3: 3, '3': 4, '4': 5, '11': 17, '#11': 18, b5: 6, '5': 7, '#5': 8, b13: 20, '13': 21, '6': 9, b7: 10, '7': 11 };
+  const TRIAD = { maj: 1, m: 1, sus4: 1, aug: 1, add9: 1 };
+  // the chord symbol names a 9th (so a 9th on top is as written)
+  const hasNinth = q => !!(QUAL[q] && QUAL[q].v.some(f => f.indexOf('9') >= 0 || f.indexOf('9+') >= 0));
   function parseDeg(s) { let plus = 0; if (s.endsWith('+')) { plus = 12; s = s.slice(0, -1); } return D[s] + plus; }
   // third/fifth are the chord tones the exercises target
   const QUAL = {
-    'maj7': { sfx: 'maj7', third: 4, fifth: 7, land: true, v: [['3', '5', '7', '9'], ['7', '9', '3+', '5+'], ['R', '7', '3+', '5+']] },
+    'maj7': { sfx: 'maj7', third: 4, fifth: 7, land: true, v: [['3', '5', '7', 'R+'], ['7', 'R+', '3+', '5+'], ['R', '7', '3+', '5+']] },
     'maj9': { sfx: 'maj9', third: 4, fifth: 7, land: true, v: [['3', '5', '7', '9'], ['7', '9', '3+', '5+'], ['3', '7', '9', '5+']] },
     '69': { sfx: '6/9', third: 4, fifth: 7, land: true, v: [['3', '6', '9', '5+'], ['6', '9', '3+', '5+'], ['3', '5', '6', '9']] },
     'maj13': { sfx: 'maj13', third: 4, fifth: 7, land: true, v: [['3', '7', '9', '13'], ['7', '9', '13', '3+']] },
     'maj7#11': { sfx: 'maj7♯11', third: 4, fifth: 7, land: true, v: [['3', '7', '9', '#11'], ['7', '9', '#11', '3+']] },
-    'm7': { sfx: 'm7', third: 3, fifth: 7, land: true, v: [['b3', '5', 'b7', '9'], ['b7', '9', 'b3+', '5+'], ['R', 'b7', 'b3+', '5+']] },
+    'm7': { sfx: 'm7', third: 3, fifth: 7, land: true, v: [['b3', '5', 'b7', 'R+'], ['b7', 'R+', 'b3+', '5+'], ['R', 'b7', 'b3+', '5+']] },
     'm9': { sfx: 'm9', third: 3, fifth: 7, land: true, v: [['b3', '5', 'b7', '9'], ['b7', '9', 'b3+', '5+']] },
     'm11': { sfx: 'm11', third: 3, fifth: 7, land: true, v: [['b3', 'b7', '9', '11'], ['b7', '9', '11', 'b3+']] },
-    'm6': { sfx: 'm6', third: 3, fifth: 7, land: true, v: [['b3', '5', '6', '9'], ['6', '9', 'b3+', '5+']] },
-    'mmaj7': { sfx: 'm(maj7)', third: 3, fifth: 7, land: true, v: [['b3', '5', '7', '9'], ['7', '9', 'b3+', '5+']] },
+    'm6': { sfx: 'm6', third: 3, fifth: 7, land: true, v: [['b3', '5', '6', 'R+'], ['6', 'R+', 'b3+', '5+']] },
+    'mmaj7': { sfx: 'm(maj7)', third: 3, fifth: 7, land: true, v: [['b3', '5', '7', 'R+'], ['7', 'R+', 'b3+', '5+']] },
     '7': { sfx: '7', third: 4, fifth: 7, land: true, v: [['3', 'b7', 'R+', '5+'], ['b7', 'R+', '3+', '5+'], ['3', '5', 'b7', 'R+']] },
     '9': { sfx: '9', third: 4, fifth: 7, land: true, v: [['3', '5', 'b7', '9'], ['b7', '9', '3+', '5+']] },
     '13': { sfx: '13', third: 4, fifth: 7, land: true, v: [['3', 'b7', '9', '13'], ['b7', '9', '13', '3+']] },
-    '7sus4': { sfx: '7sus4', third: 5, fifth: 7, land: false, v: [['b7', 'R+', '4+', '5+'], ['5', 'b7', '9', '4+']] },
-    '7b9': { sfx: '7♭9', third: 4, fifth: 7, land: true, v: [['3', 'b7', 'b9', '13'], ['b7', 'b9', '3+', '13']] },
+    '7sus4': { sfx: '7sus4', third: 5, fifth: 7, land: false, v: [['b7', 'R+', '4+', '5+'], ['5', 'b7', 'R+', '4+']] },
+    '7b9': { sfx: '7♭9', third: 4, fifth: 7, land: true, v: [['3', '5', 'b7', 'b9'], ['b7', 'b9', '3+', '5+']] },
     '7alt': { sfx: '7alt', third: 4, fifth: 8, land: false, v: [['3', 'b7', '#9', 'b13'], ['b7', '#9', '3+', 'b13']] },
-    '7b13': { sfx: '7♭13', third: 4, fifth: 8, land: false, v: [['3', 'b7', '9', 'b13'], ['b7', '9', '3+', 'b13']] },
+    '7b13': { sfx: '7♭13', third: 4, fifth: 8, land: false, v: [['3', 'b7', 'R+', 'b13'], ['b7', 'R+', '3+', 'b13']] },
     'm7b5': { sfx: 'm7♭5', third: 3, fifth: 6, land: false, v: [['R', 'b5', 'b7', 'b3+'], ['b3', 'b5', 'b7', 'R+']] },
     'm9b5': { sfx: 'm9♭5', third: 3, fifth: 6, land: false, v: [['b3', 'b5', 'b7', '9'], ['b7', '9', 'b3+', 'b5+']] }
   };
@@ -535,7 +540,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     // ---- comping guitar. Shell voicings: root low on the 6th or 5th string with the 3rd and 7th above
     // (1-7-3 or 1-3-7), sometimes a 5th or 9th on top for longer chords, chosen for the smallest move.
     shellVoicing(chord, dur) {
-      const R = chord.root, th = chord.third, sv = sevOf(chord.q), prev = this.prevShell;
+      // triads (and add9) keep a plain 1-5-3 or 1-3-5 shell: no 6th or 7th the chart didn't write
+      const R = chord.root, th = chord.third, sv = TRIAD[chord.q] ? chord.fifth : sevOf(chord.q), prev = this.prevShell;
       const forms = [[0, sv, th + 12], [0, th, sv]];
       const cands = [];
       for (let r = 40; r <= 51; r++) {
@@ -552,7 +558,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const v = best.slice();
       if (this.style.id === 'funk') for (let i = 0; i < v.length; i++) v[i] += 12;   // funk sits an octave up
       if (dur > 0.6 && chance(0.35)) {
-        const top = v[2] + mod((R + (chance(0.5) ? chord.fifth : 14)) - v[2], 12);
+        const top = v[2] + mod((R + (chance(0.5) || !hasNinth(chord.q) ? chord.fifth : 14)) - v[2], 12);
         if (top - v[2] >= 2 && top <= 67) v.push(top);
       }
       return v;
@@ -923,7 +929,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       let notes = gtr ? this.shellVoicing(ch, 4 * spb).slice(0, 3) : voicing(ch, this.prevVoicing, null).slice();
       if (!gtr) this.prevVoicing = notes;
       notes.sort((a, b) => a - b);
-      const hi = notes[notes.length - 1]; let top = hi + mod(ch.root + 14 - hi, 12); if (top === hi) top += 12;
+      const hi = notes[notes.length - 1]; let top = hi + mod(ch.root + (hasNinth(ch.q) ? 14 : 0) - hi, 12); if (top === hi) top += 12;
       if (top <= 72) notes.push(top);
       // four notes or so, each left to ring
       const P = [
@@ -1051,6 +1057,6 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
   }
 
-  Object.assign(CT, { swingFrac, sw8, QUAL, STYLES, RUNG_NAME, buildLoop, tempoFor, Band, safeOut, voicing, chordName, RUNG_TEMPO_OFFSET });
+  Object.assign(CT, { swingFrac, sw8, QUAL, STYLES, RUNG_NAME, buildLoop, tempoFor, Band, safeOut, voicing, hasNinth, chordName, RUNG_TEMPO_OFFSET });
   if (typeof module !== 'undefined') module.exports = CT;
 })();

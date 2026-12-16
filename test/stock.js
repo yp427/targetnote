@@ -11,7 +11,10 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => { localStorage.clear(); sessionStorage.setItem('tn.splash', '1'); }); await page.reload(); await page.waitForTimeout(400);
   const ev = (f, a) => page.evaluate(f, a), shot = n => page.screenshot({ path: '/tmp/stock/' + n + '.png' });
   let st = await ev(() => ({ n: CT.songs.all().length, v: CT.store.get('stock'), lists: CT.songs.lists().map(p => [p.name, CT.songs.listSongs(p.id).length]) }));
-  ok(st.n === 38 && st.v === 2 && st.lists.map(l => l.join(':')).join() === 'Jazz 30:30,Exercises:8', 'seed ' + JSON.stringify(st));
+  ok(st.n === 39 && st.v === 3 && st.lists.map(l => l.join(':')).join() === 'Jazz 30:30,Exercises:8', 'seed ' + JSON.stringify(st));
+  // Spider ships loose (no playlist) with Yash's lo-fi band and 98 bpm
+  const sp = await ev(() => { const s = CT.songs.all().find(x => x.title === 'Spider'); return s && [s.composer, s.band, s.bpm, CT.songs.lists().some(p => p.ids.includes(s.id))].join(); });
+  ok(sp === 'Fay Defazio Ebert,lofi,98,false', 'spider ' + sp);
   const comp = await ev(() => { const S = CT.songs, l = S.lists().find(p => p.name === 'Exercises'); return [...new Set(S.listSongs(l.id).map(s => s.composer))]; });
   ok(comp.join() === 'Practice', 'composer ' + comp.join());
   const bad = await ev(() => CT.songs.all().filter(s => { try { const t = CT.songs.songTimeline(s); return !t || !t.order || !t.order.length; } catch (e) { return true; } }).map(s => s.title));
@@ -38,17 +41,17 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   // delete one, reload: no re-seed
   await ev(id => CT.songs.remove(id), rm); await page.reload(); await page.waitForTimeout(400);
   st = await ev(() => ({ n: CT.songs.all().length, pl: CT.songs.listSongs(CT.songs.lists()[0].id).length }));
-  ok(st.n === 37 && st.pl === 29, 'reseeded ' + JSON.stringify(st));
+  ok(st.n === 38 && st.pl === 29, 'reseeded ' + JSON.stringify(st));
   // a device that already imported Jazz 30 before this version: no duplicates, playlist still made
   await ev(() => { const S = CT.songs, r = S.importText(S.STOCK_LINKS[0]); localStorage.clear(); localStorage.setItem('ct1.songs', JSON.stringify(r.songs.map(s => Object.assign({}, s, { id: S.uid() })))); });
   await page.reload(); await page.waitForTimeout(400);
   st = await ev(() => ({ n: CT.songs.all().length, l: CT.songs.lists().map(p => p.name + ':' + p.ids.length) }));
-  ok(st.n === 38 && st.l.join() === 'Jazz 30:30,Exercises:8', 'existing ' + JSON.stringify(st));
+  ok(st.n === 39 && st.l.join() === 'Jazz 30:30,Exercises:8', 'existing ' + JSON.stringify(st));
   // a v1 device (Jazz 30 seeded, one song deleted): the update adds Exercises only
   await ev(() => { const S = CT.songs; S.remove(S.all().find(s => s.title === 'Round Midnight').id); S.lists().filter(p => p.name === 'Exercises').forEach(p => S.listSongs(p.id).forEach(s => S.remove(s.id))); S.deleteList(S.listByName('Exercises').id); localStorage.setItem('ct1.stock', '1'); });
   await page.reload(); await page.waitForTimeout(400);
   st = await ev(() => ({ n: CT.songs.all().length, l: CT.songs.lists().map(p => p.name + ':' + p.ids.length), v: CT.store.get('stock') }));
-  ok(st.n === 37 && st.l.join() === 'Jazz 30:29,Exercises:8' && st.v === 2, 'v1 upgrade ' + JSON.stringify(st));
+  ok(st.n === 38 && st.l.join() === 'Jazz 30:29,Exercises:8' && st.v === 3, 'v1 upgrade ' + JSON.stringify(st));
   ok(!errs.length, 'errors ' + errs.join(' | '));
   console.log('PASS stock'); await browser.close();
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });
