@@ -607,3 +607,7 @@ html.fit #view{padding-left:calc(16px + var(--safe-l));padding-right:calc(16px +
 .reps.compact .reps-btns{flex:1;max-width:none;justify-content:flex-start;gap:14px}
 .reps.compact .reps-b{width:44px;height:44px}.reps.compact .reps-b.reset{width:38px;height:38px}
 .reps.compact .reps-loop{margin-top:4px}
+/* visual count-in (08g_countin.js) */
+.cntin{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.cntcard{display:flex;gap:14px;padding:22px 30px;border-radius:22px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 10px 40px var(--scrim)}
+.cntcard i{display:block;line-height:0}
