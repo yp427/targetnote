@@ -5,10 +5,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // Each note rings its full sample and fades slowly from half a second in; uneven timing and volume, a slight
   // left-to-right spread by string, body EQ, open strings swelling in quietly (sympathetic ringing), and a
   // generated room reverb. Nothing is looped. Returns false when the samples aren't decoded yet.
-  // AT: note times (about 400 ms apart). The ripple (template.html RUN 2200 ms) only bends the pick from about 7%
+  // AT: note times (about 400 ms apart). The ripple (template.html RUN 2450 ms) only bends the pick from about 7%
   // to 75% of its run (strong motion to about 70%), so it starts LEAD s before the first note: the pick starts moving as note 1 sounds and
-  // is still moving for about 0.2 s after note 4 is struck (Yash on iPhone: it must not end before note 4). The ring carries on after it.
-  const NOTES = [48, 55, 59, 64], AT = [0, 0.415, 0.805, 1.225], LEAD = 0.165, VEL = [1.0, 0.82, 0.78, 0.9], PAN = [-0.22, -0.07, 0.07, 0.22];
+  // is still moving for about 0.35 s after note 4 is struck (Yash on iPhone: it must not end before note 4). The ring carries on after it.
+  const NOTES = [48, 55, 59, 64], AT = [0, 0.415, 0.805, 1.225], LEAD = 0.185, VEL = [1.0, 0.82, 0.78, 0.9], PAN = [-0.22, -0.07, 0.07, 0.22];
   // sympathetic strings: [midi, start, peak gain]
   const SYMP = [[55, 0.05, 0.12], [64, 0.10, 0.08], [64, 0.45, 0.07], [50, 0.9, 0.05]];
   // how long the sound lasts from the first note until its tail is inaudible
