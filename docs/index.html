@@ -668,7 +668,7 @@ html.splash #splash{display:flex;position:fixed;inset:0;z-index:1000;background:
    spans note 1 to note 4. Phones only allow sound after a tap, so
    the app may first ask for one (tnSplash.hint). If the app never calls go(), the splash ends on its own. */
 (function(){var h=document.documentElement,el=document.getElementById('splash');if(!h.classList.contains('splash'))return;
-var FADE=450,RUN0=2200,ended=false;var SP=window.tnSplash={shown:true,done:false,started:false,start:1e12};
+var FADE=450,RUN0=2450,ended=false;var SP=window.tnSplash={shown:true,done:false,started:false,start:1e12};
 function end(){if(ended)return;ended=true;el.classList.add('out');setTimeout(function(){h.classList.remove('splash');el.classList.remove('out');
 document.getElementById('themecolor').setAttribute('content',h.dataset.tc);document.getElementById('statusbar').setAttribute('content',h.dataset.sb);SP.done=true;},FADE)}
 SP.go=function(){if(SP.started)return;SP.started=true;SP.start=performance.now();var t=el.querySelector('.spl-tap');if(t)t.classList.remove('on');setTimeout(end,RUN0);};
@@ -689,7 +689,7 @@ cx.setTransform(sc,0,0,sc,pad-vb[0]*sc,pad-vb[1]*sc);cx.fillStyle='#3ddbb0';cx.f
 var src=cx.getImageData(0,0,W,H).data,N=W*H,A0=new Uint8ClampedArray(N);for(var i=0;i<N;i++)A0[i]=src[i*4+3];
 var img=cx.createImageData(W,H),o=img.data;for(i=0;i<N;i++){o[i*4]=61;o[i*4+1]=219;o[i*4+2]=176;}
 var L=W+H,TX=new Float32Array(L),TY=new Float32Array(L),R2=Math.SQRT1_2,S=Math.max(W,H);
-var RUN=2200,LAM=0.17*S,WID=0.11*S,AMP=0.02*S,span=(W+H)*R2,from=-0.5*WID,to=span+0.5*WID;
+var RUN=2450,LAM=0.17*S,WID=0.11*S,AMP=0.02*S,span=(W+H)*R2,from=-0.5*WID,to=span+0.5*WID;
 box.replaceChild(cv,svg);
 function frame(){if(window.tnSplash.done)return;var t=(performance.now()-window.tnSplash.start)/RUN;
 if(t>=0&&t<=1){var c=from+(to-from)*t,any=false;
@@ -3764,10 +3764,10 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // Each note rings its full sample and fades slowly from half a second in; uneven timing and volume, a slight
   // left-to-right spread by string, body EQ, open strings swelling in quietly (sympathetic ringing), and a
   // generated room reverb. Nothing is looped. Returns false when the samples aren't decoded yet.
-  // AT: note times (about 400 ms apart). The ripple (template.html RUN 2200 ms) only bends the pick from about 7%
+  // AT: note times (about 400 ms apart). The ripple (template.html RUN 2450 ms) only bends the pick from about 7%
   // to 75% of its run (strong motion to about 70%), so it starts LEAD s before the first note: the pick starts moving as note 1 sounds and
-  // is still moving for about 0.2 s after note 4 is struck (Yash on iPhone: it must not end before note 4). The ring carries on after it.
-  const NOTES = [48, 55, 59, 64], AT = [0, 0.415, 0.805, 1.225], LEAD = 0.165, VEL = [1.0, 0.82, 0.78, 0.9], PAN = [-0.22, -0.07, 0.07, 0.22];
+  // is still moving for about 0.35 s after note 4 is struck (Yash on iPhone: it must not end before note 4). The ring carries on after it.
+  const NOTES = [48, 55, 59, 64], AT = [0, 0.415, 0.805, 1.225], LEAD = 0.185, VEL = [1.0, 0.82, 0.78, 0.9], PAN = [-0.22, -0.07, 0.07, 0.22];
   // sympathetic strings: [midi, start, peak gain]
   const SYMP = [[55, 0.05, 0.12], [64, 0.10, 0.08], [64, 0.45, 0.07], [50, 0.9, 0.05]];
   // how long the sound lasts from the first note until its tail is inaudible
