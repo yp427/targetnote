@@ -17,8 +17,8 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   const files = await page.evaluate(abc => {
     const S = CT.songs, base = S.importText(abc).songs[0];
     const mk = (t, c, k) => Object.assign({}, base, { title: t, composer: c, key: k });
-    const a = S.encodeLink([mk('Zebra Blues', 'Doe John', 'F'), mk('Autumn Tune', 'Roe Jane', 'G-'), mk('Middle Song', 'Poe Ed', 'Bb')], 'Gig Set');
-    const b = S.encodeLink([mk('Autumn Tune', 'Roe Jane', 'G-'), mk('Other One', 'Loe Al', 'D')], 'Practice List');
+    const a = S.encodeLink([mk('Zebra Blues', 'John Doe', 'F'), mk('Autumn Tune', 'Jane Roe', 'G-'), mk('Middle Song', 'Ed Poe', 'Bb')], 'Gig Set');
+    const b = S.encodeLink([mk('Autumn Tune', 'Jane Roe', 'G-'), mk('Other One', 'Al Loe', 'D')], 'Practice List');
     const html = l => `<html><body><h3>Playlist</h3><a href="${l.replace(/&/g, '&amp;')}">link</a></body></html>`;
     return { gig: html(a), both: html(a) + html(b) };
   }, abc);
@@ -81,6 +81,19 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await tab('songs');
   const order = async () => ev(() => [...document.querySelectorAll('#songroot .sgopen b')].map(b => b.textContent).join('|'));
   await page.click('[data-act=sg-sort][data-v=composer]'); let o1 = await order(); ok(o1.startsWith('Zebra Blues|Middle Song|Autumn Tune'), 'composer sort ' + o1);
+  // composers read "First Last" everywhere, the composer sort included; it orders by last name
+  let cl = await ev(() => [...document.querySelectorAll('#songroot .sgopen .grow .small')].map(x => x.textContent).slice(0, 2).join('|')); ok(cl === 'John Doe|Ed Poe', 'sorted composer line ' + cl);
+  ok(await ev(() => CT.songs.composerSorted('The Jackson 5 (Mizell-Perren)') === 'The Jackson 5 (Mizell-Perren)' && CT.songs.composerSorted('Richard Rodgers / Lorenz Hart') === 'Rodgers, Richard / Hart, Lorenz'), 'composerSorted rules');
+  // a song saved before this change ("Last First", no cn flag) is read as "First Last", its original too
+  ok(await ev(() => { const n = CT.songs.normSong({ title: 'Old', composer: 'Davis Miles', orig: { composer: 'Davis Miles' } }); const m = CT.songs.normSong(n); return n.composer === 'Miles Davis' && n.orig.composer === 'Miles Davis' && m.composer === 'Miles Davis'; }), 'legacy composer flip');
+  // link export writes the iReal order back
+  ok(await ev(() => /=Davis%20Miles=/.test(CT.songs.encodeLink([CT.songs.normSong({ title: 'T', composer: 'Miles Davis', cn: 1, music: 'x' })]))), 'link composer order');
+  // Recent: empty until a song is opened, newest first, capped at 30
+  await page.click('[data-act=sg-sort][data-v=recent]'); ok(await ev(() => /No recent songs/.test(document.getElementById('songroot').textContent)), 'recent empty');
+  await shot('11-recent-empty');
+  for (const t of ['Middle Song', 'Zebra Blues']) { await page.click('[data-act=sg-sort][data-v=title]'); await page.click(`.sgopen:has-text("${t}")`); await page.click('[data-act=sg-back]'); }
+  await page.click('[data-act=sg-sort][data-v=recent]'); o1 = await order(); ok(o1 === 'Zebra Blues|Middle Song', 'recent order ' + o1); await shot('11-recent');
+  ok(await ev(() => { for (let i = 0; i < 40; i++) CT.songs.remember('x' + i); return CT.songs.recent().length === 30 && CT.songs.recent()[0] === 'x39'; }), 'recent cap 30');
   await page.click('[data-act=sg-sort][data-v=added]'); o1 = await order(); ok(o1.startsWith('Autumn Tune (copy)'), 'added sort ' + o1); await shot('11-sort-added');
   await page.click('[data-act=sg-sort][data-v=title]'); o1 = await order(); ok(o1.startsWith('ABC|Autumn Tune|Autumn Tune (copy)'), 'title sort ' + o1);
   // swipe left on a song shows Delete; Delete then Undo

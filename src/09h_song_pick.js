@@ -4,14 +4,13 @@
 // so a library of thousands stays fast.
 (function () {
   const S = CT.songs, { $, esc } = CT.ui, I = CT.kit.I;
-  const CAP = 60, RECENT = 8;
+  const CAP = 60;
   const SEARCH = '<svg class="ic" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
   const P = { open: false, q: '', scope: 'all', idx: null, lists: [] };
 
   // lower case, accents and apostrophes dropped, other punctuation as spaces
   const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const recent = () => (CT.store.get('songRecent', []) || []).filter(x => typeof x === 'string');
-  function remember(id) { CT.store.set('songRecent', [id].concat(recent().filter(x => x !== id)).slice(0, RECENT)); }
+  const recent = () => S.recent(), remember = id => S.remember(id);
 
   function build() {
     const songs = S.sortSongs(S.all(), 'title');
