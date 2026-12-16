@@ -518,7 +518,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         const unscored = this.inputMode === 'off' && spec.track !== 'screen' && spec.mode !== 'screen';
         if (unscored) { r.unscored = true; r.ev = Object.assign({}, ev, { valid: false, pass: false }); }
         if (this.cfg.gated && seg.stepKey && CT.stepDef(seg.stepKey) && !unscored) {
-          const e = CT.recordResult(prog, seg.unitId, CT.stepDef(seg.stepKey), ev, this.id, st);
+          const e = CT.recordResult(prog, seg.unitId === CT.SCR ? CT.scrUnit(this.cfg.quality) : seg.unitId, CT.stepDef(seg.stepKey), ev, this.id, st);
           const need = CT.needFor(CT.stepDef(seg.stepKey), st); r.need = need; r.mastered = e.mastered; r.recentPass = e.sessions.slice(-need).filter(x => x.pass).length;
           if (spec.kind === 'land' && ev.valid && ev.pass) {
             const k = CT.tierKey(seg.unitId, spec.rung), cur = CT.tierOf(tiers, seg.unitId, spec.rung);

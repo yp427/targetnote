@@ -36,6 +36,12 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     await page.evaluate(() => { A.result = null; A.render(); });
   }
   await page.screenshot({ path: '/tmp/home2.png', fullPage: true });
+  // each chord quality keeps its own scores: major passes leave minor and mix at level 1
+  const sep = await page.evaluate(() => { const p = CT.progressStore.get(), first = CT.SCREEN[0].key; const out = {};
+    for (const q of ['major', 'minor', 'mix']) { out[q] = [(CT.screenFrontier(p, q) || {}).stepKey]; }
+    A.settings.quality = 'major'; return { first, out }; });
+  console.log('quality split', JSON.stringify(sep));
+  if (sep.out.major[0] === sep.first || sep.out.minor[0] !== sep.first || sep.out.mix[0] !== sep.first) errs.push('quality scores not separate');
   // mid-question screenshot of a pair task
   await page.evaluate(() => { A.result = null; A.startScreen(10, 'tR3'); });
   await page.waitForTimeout(2500);

@@ -30,6 +30,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   const SCREEN = STEPS.filter(s => s.track === 'screen'), PLAY = STEPS.filter(s => s.track !== 'screen');
   const CORE = PLAY.filter(s => s.core), ADV = PLAY.filter(s => !s.core);
   const SCR = 'ALL';
+  // Screen levels keep a separate score set per chord quality (Yash, 2026-12-16). Major keeps the old 'ALL' key.
+  const scrUnit = q => q === 'minor' ? 'ALL.minor' : q === 'mix' ? 'ALL.mix' : SCR;
+  const isScr = u => u === SCR || /^ALL\./.test(u || '');
   // Sweeps run one CAGED shape at a time (Yash: a blended pair like G + E can't be swept in order),
   // so the sweep step only exists for single-shape positions.
   const SINGLE_ONLY = { sweep: 1 };
@@ -47,7 +50,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function stepUnlocked(prog, u, k, st) {
     if (st.unlockAll) return true;
     const s0 = stepDef(k);
-    if (s0.track === 'screen') { const i0 = SCREEN.findIndex(x => x.key === k); return i0 === 0 || isMastered(prog, SCR, SCREEN[i0 - 1].key); }
+    if (s0.track === 'screen') { const i0 = SCREEN.findIndex(x => x.key === k); return i0 === 0 || isMastered(prog, isScr(u) ? u : SCR, SCREEN[i0 - 1].key); }
     const idx = CT.UNITS.findIndex(x => x.id === u);
     if (!unitUnlocked(prog, idx, st)) return false;
     if (!stepFits(u, k)) return false;
@@ -70,9 +73,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     return null;
   }
-  function screenFrontier(prog) { const s = SCREEN.find(x => !isMastered(prog, SCR, x.key)); return s ? { unitId: SCR, stepKey: s.key } : null; }
+  function screenFrontier(prog, q) { const u = scrUnit(q); const s = SCREEN.find(x => !isMastered(prog, u, x.key)); return s ? { unitId: SCR, stepKey: s.key } : null; }
   function planScreen(prog, st, count, stepKey) {
-    const f = screenFrontier(prog), key = stepKey || (f && f.stepKey) || SCREEN[SCREEN.length - 1].key;
+    const f = screenFrontier(prog, st.quality), key = stepKey || (f && f.stepKey) || SCREEN[SCREEN.length - 1].key;
     return { unitId: SCR, segs: [{ unitId: SCR, stepKey: key, count, sec: 36000, role: 'main' }], count, main: key, screen: true };
   }
   function masteredList(prog, u) { return STEPS.filter(s => isMastered(prog, u, s.key)).map(s => s.key); }
@@ -200,6 +203,6 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     return { core: done / cs.length, adv: adv / ADV.length, coreDone: done, coreTotal: cs.length, advDone: adv, advTotal: ADV.length };
   }
 
-  Object.assign(CT, { SCREEN_GRACE_MS, SCREEN_TIME_OFFSETS, screenAllowMs, timeCredit, screenScore, SCREEN, PLAY, SCR, screenFrontier, planScreen, needFor, STEPS, stepDef, CORE, ADV, coreFor, stepFits, singleShape, isMastered, coreDone, unitUnlocked, stepUnlocked, frontier, planGuitar, evalSegment, recordResult, stepStatus, unitProgress, tierOf, tierKey, median });
+  Object.assign(CT, { SCREEN_GRACE_MS, SCREEN_TIME_OFFSETS, screenAllowMs, timeCredit, screenScore, SCREEN, PLAY, SCR, scrUnit, isScr, screenFrontier, planScreen, needFor, STEPS, stepDef, CORE, ADV, coreFor, stepFits, singleShape, isMastered, coreDone, unitUnlocked, stepUnlocked, frontier, planGuitar, evalSegment, recordResult, stepStatus, unitProgress, tierOf, tierKey, median });
   if (typeof module !== 'undefined') module.exports = CT;
 })();
