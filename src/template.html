@@ -49,9 +49,9 @@ html.splash #splash{display:flex;position:fixed;inset:0;z-index:1000;background:
 <body>
 <div id="splash" aria-hidden="true"><div class="spl-in"><div class="spl-mark"><!--SPLASH-MARK--></div><div class="spl-word"><!--SPLASH-WORD--></div><div class="spl-sub">A practice tool for CAGED</div></div><div class="spl-tap">Tap to start</div></div>
 <script>
-/* Splash timing: the app plays a C major 7 arpeggio (src/09_app.js) and calls tnSplash.go() (first note; second note on the plain fret-tap fallback),
+/* Splash timing: the app plays a C major 7 arpeggio (src/09_app.js) and calls tnSplash.go() (at the tap; on the second note in the plain fret-tap fallback),
    which starts the ripple; the splash fades once the ripple finishes. With the room arpeggio (04j_splash_sound.js)
-   go() comes on the first note and RUN = CT.SPLASH_AT[3], so the last note is struck as the ripple ends. Phones only allow sound after a tap, so
+   go() comes at the tap, the notes start CT.SPLASH_LEAD later, and the last note is struck as the ripple ends (RUN). Phones only allow sound after a tap, so
    the app may first ask for one (tnSplash.hint). If the app never calls go(), the splash ends on its own. */
 (function(){var h=document.documentElement,el=document.getElementById('splash');if(!h.classList.contains('splash'))return;
 var FADE=450,RUN0=2400,ended=false;var SP=window.tnSplash={shown:true,done:false,started:false,start:1e12};
