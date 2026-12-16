@@ -28,7 +28,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   ok(st.lists.length === 1 && st.lists[0] === 'Gig Set:Zebra Blues|Autumn Tune|Middle Song', 'gig import ' + JSON.stringify(st));
   ok(st.pl, 'opened playlist'); await shot('01-imported-playlist');
   // second file: Gig Set again (merges, no duplicates) + Practice List (new), shared song reused
-  await tab('songs'); await page.click('#songroot [data-act=sg-import]'); await page.fill('#sgpaste', files.both); await page.click('[data-act=sg-doimport]'); await page.waitForTimeout(150);
+  await tab('songs'); await page.click('[data-act=sg-addmenu]'); await page.click('.sgmenu [data-act=sg-import]'); await page.fill('#sgpaste', files.both); await page.click('[data-act=sg-doimport]'); await page.waitForTimeout(150);
   st = await ev(() => ({ n: CT.songs.all().length, lists: CT.songs.lists().map(p => p.name + ':' + CT.songs.listSongs(p.id).map(s => s.title).join('|')) }));
   ok(st.n === 4, 'songs ' + st.n); ok(st.lists.join(';') === 'Gig Set:Zebra Blues|Autumn Tune|Middle Song;Practice List:Autumn Tune|Other One', 'lists ' + st.lists.join(';'));
   // a loose song imported while a playlist is open joins it
@@ -47,7 +47,7 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await page.click('[data-act=sg-target] >> text=Practice List'); await page.waitForTimeout(80);
   st = await ev(() => CT.songs.lists().map(p => p.ids.length).join(',')); ok(st === '2,4', 'move ' + st);
   // new playlist, then add songs to it with bulk select from All songs
-  await tab('lists'); await page.click('[data-act=sg-plnew]'); await page.fill('#sgplname', 'Ballads'); await page.click('[data-act=sg-plsave]'); await page.waitForTimeout(80);
+  await tab('lists'); await page.click('[data-act=sg-addmenu]'); await page.click('.sgmenu [data-act=sg-plnew]'); await page.fill('#sgplname', 'Ballads'); await page.click('[data-act=sg-plsave]'); await page.waitForTimeout(80);
   await shot('05-empty-playlist');
   await tab('songs'); await page.click('[data-act=sg-pick]');
   await page.click('[data-act=sg-pickone] >> text=Autumn Tune'); await page.click('[data-act=sg-pickone] >> text=Other One'); await shot('06-select');
