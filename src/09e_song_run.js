@@ -98,6 +98,7 @@
       this.hasCountIn = st.countIn !== false;
       this.countInT = ctx.currentTime + 0.3; this.base = this.countInT + (this.hasCountIn ? cb * this.spb : 0);
       if (this.hasCountIn) env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb, meter: this.items[this.k0] && this.items[this.k0].meter });
+      if (this.hasCountIn && CT.countIn) CT.countIn.start({ t0: this.countInT, spb: this.spb, beats: cb, meter: this.items[this.k0] && this.items[this.k0].meter, clock: () => ctx.currentTime, alive: () => this.status === 'running' });
       this.lands.forEach(l => { if (l.k >= this.k0 && l.state !== 'done') { l.state = 'pending'; l.result = null; } });
       this.status = 'running'; this.swing = CT.swingFor(o.style);
       this.clockOff = performance.now() - ctx.currentTime * 1000;

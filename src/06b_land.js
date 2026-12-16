@@ -111,6 +111,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const spb = L.spb, t0 = L.nextBarT;
       if (L.countIn) {
         band.loopBar({ t0, spb, chord: L.curLoop.chords[0], countIn: true, meter: L.meter });
+        if (CT.countIn) CT.countIn.start({ t0, spb, meter: L.meter, clock: () => ctx.currentTime, alive: () => this.land === L && L.running });
         L.countInT = t0; L.bars.push({ t0, countIn: true, loopIdx: L.loopIdx, barInLoop: -1 });
         L.countIn = false; L.nextBarT = t0 + L.barLen; return;
       }
