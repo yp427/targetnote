@@ -176,7 +176,7 @@
     } else {
       // no open step: either the whole shape is mastered, or the shape itself is still locked
       const ui = CT.UNITS.findIndex(x => x.id === sel), locked = !CT.unitUnlocked(prog, ui, st);
-      h += locked ? `<div class="card hero"><div class="herotop"><span class="pico">${I('lock', 30)}</span><div class="grow"><div class="herot">${CT.unitById(sel).name} locked</div><div class="small">Master ${CT.UNITS[ui - 1].name} first.</div></div></div></div>`
+      h += locked ? `<div class="card hero"><div class="herotop"><span class="pico">${I('lock', 30)}</span><div class="grow"><div class="herot">${CT.unitById(sel).name} locked</div></div></div></div>`
         : `<div class="card hero"><div class="herotop"><span class="pico">${I('check', 30)}</span><div class="grow"><div class="herot">${CT.unitById(sel).name} mastered</div><div class="small">Retake any step below.</div></div></div></div>`;
     }
     if (micReady()) h += `<button class="micstrip" data-act="tab" data-v="settings"><i class="${st.calibrated ? 'ok' : 'warn'}"></i><span class="grow">${st.calibrated ? 'Mic calibrated' : 'Calibrate the mic in Settings'}</span>${I('mic', 18)}</button>`;
