@@ -46,6 +46,11 @@ const html = fs.readFileSync(__dirname + '/fixtures/abc.html', 'utf8');
   if (await cellsOf(5) !== 'Ab _ Eb-7/G F7') throw new Error('repeat bar edit ' + await cellsOf(5));
   await page.click('[data-act=sg-clr]'); if (await cellsOf(5) !== 'Ab _ Eb-7/G _') throw new Error('clear ' + await cellsOf(5));
   await shot('edit-beats');
+  // blank bars added after a closing repeat stay separate bars; a chord on a long bar's last beat reads back on that beat
+  const fx = await page.evaluate(() => { const S = CT.songs; let m = '{Ab^7 |x }'; for (let k = 0; k < 3; k++) { const b = S.parseChart(m); b.push({ start: '|', end: '|', cells: [null, null, null, null] }); m = S.serializeChart(b); }
+    const lens = S.parseChart(m).map(b => b.cells.length + (b.filler ? 'F' : '')).join(','), lb = S.parseChart('{Ab^7 |x }' + ' '.repeat(13) + 'G  |')[2], c = S.cellAt(lb, 4, 3);
+    return lens + ' ' + (c && c.c ? c.c.raw : '_'); });
+  if (fx !== '2,2,4,4,4 G') throw new Error('blank bars after a repeat ' + fx);
   // revert to original from the song details
   await page.click('[data-act=sg-meta]'); await page.click('[data-act=sg-revert]'); await page.click('[data-act=sg-dorevert]');
   const rv = await page.evaluate(() => { const s = CT.songs.all()[0]; return s.music === s.orig.music && !CT.songs.changedFromOrig(s); }); if (!rv) throw new Error('revert');
