@@ -4250,6 +4250,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       } else {
         p.wrong++; if (p.kind === 'task') p.phaseWrong++; p.wrongCells.push({ s, f, t: nowMs() }); if (p.wrongCells.length > 6) p.wrongCells.shift();
         this.view.lastTap = { s, f, ok: false, t: nowMs() }; this.view.wrongCells = p.wrongCells;
+        // Screen: a wrong tap ends the prompt and moves on (Yash, 2026-12-16); notes found so far keep their points
+        if (p.timed) return this.screenEnd(false);
       }
       this.emit();
     }
@@ -4384,15 +4386,22 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     // Past the allowance plus the grace second the prompt is worth nothing: log every degree group with 0 and move on.
     screenTimeout() {
       const p = this.prompt; if (!p || p.resolved || !p.timed || this.status !== 'running') return;
-      const ms = Math.round(nowMs() - p.t0), base = { c: 0, ms, to: 1 };
+      this.screenEnd(true);
+    }
+    // Ends a timed screen prompt early. Timeout: every open group scores 0. Wrong tap: each open group
+    // keeps credit for the notes already found in it, at the time credit of the moment of the tap.
+    screenEnd(timedOut) {
+      const p = this.prompt, ms = Math.round(nowMs() - p.t0), base = timedOut ? { c: 0, ms, to: 1 } : { c: 0, ms };
+      const miss = need => timedOut ? need.length : need.filter(t => !p.found.has(t.s + ':' + t.f)).length;
       if (p.kind === 'task') {
         for (let i = p.phaseIdx; i < p.order.length; i++) {
           const dg = p.order[i], need = p.targets.filter(t => t.deg === dg);
-          p.pend.push(Object.assign({ d: 'find', g: dg, e: i === p.phaseIdx ? p.phaseWrong : 0, n: need.length, qn: p.qn, tk: this.specOf(this.seg).key, u: p.pl.unit }, base));
+          p.pend.push(Object.assign({ d: 'find', g: dg, e: timedOut ? (i === p.phaseIdx ? p.phaseWrong : 0) : miss(need), n: need.length, qn: p.qn, tk: this.specOf(this.seg).key, u: p.pl.unit }, base));
         }
       } else if (p.kind === 'name') p.pend.push(Object.assign({ d: 'name', g: p.tone.deg, e: 1, n: 1 }, base));
-      else p.pend.push(Object.assign({ d: p.kind === 'build' ? 'build' : 'find', g: p.deg, e: p.wrong, n: p.targets.length }, base));
-      const cr = this.screenCredit(p.allowMs + CT.SCREEN_GRACE_MS + 1);
+      else p.pend.push(Object.assign({ d: p.kind === 'build' ? 'build' : 'find', g: p.deg, e: timedOut ? p.wrong : miss(p.targets), n: p.targets.length }, base));
+      const cr = this.screenCredit(timedOut ? p.allowMs + CT.SCREEN_GRACE_MS + 1 : ms);
+      if (!timedOut) cr.tier = cr.pts > 0 ? 'half' : 'zero';
       this.resolve(false, cr.text, ms, cr);
     }
     resolve(ok, text, ms, cr) {
