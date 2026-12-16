@@ -5864,7 +5864,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       h += `<div class="card hero"><div class="herotop"><span class="heropic">${face.pic}</span><div class="grow"><div class="caps small">${esc(u.name)}</div><div class="herot">${esc(s.title)}</div><div class="pills">${K.pill('target', st.accPct + '%')}${s.kind === 'land' ? K.pill('metro', '170 ms') : K.pill('clock', ((st.speedMs + 500) / 1000).toFixed(1) + ' s')}<span class="bigpips" aria-label="Passing sessions">${pipsH}</span></div></div>${help(s.key)}</div>
         <div class="ctlrow">${K.stepper('count-step', st.promptCount, s.kind === 'land' ? 'landings' : 'prompts')}</div>
         <button class="btn primary block" data-act="start-step-now" data-u="${sel}" data-k="${s.key}">${I('play', 18)}Start</button></div>`;
-    } else h += `<div class="card hero"><div class="herotop"><span class="pico">${I('check', 30)}</span><div class="grow"><div class="herot">${CT.unitById(sel).name} mastered</div><div class="small">Retake any step below.</div></div></div></div>`;
+    } else {
+      // no open step: either the whole shape is mastered, or the shape itself is still locked
+      const ui = CT.UNITS.findIndex(x => x.id === sel), locked = !CT.unitUnlocked(prog, ui, st);
+      h += locked ? `<div class="card hero"><div class="herotop"><span class="pico">${I('lock', 30)}</span><div class="grow"><div class="herot">${CT.unitById(sel).name} locked</div><div class="small">Master ${CT.UNITS[ui - 1].name} first.</div></div></div></div>`
+        : `<div class="card hero"><div class="herotop"><span class="pico">${I('check', 30)}</span><div class="grow"><div class="herot">${CT.unitById(sel).name} mastered</div><div class="small">Retake any step below.</div></div></div></div>`;
+    }
     if (micReady()) h += `<button class="micstrip" data-act="tab" data-v="settings"><i class="${st.calibrated ? 'ok' : 'warn'}"></i><span class="grow">${st.calibrated ? 'Mic calibrated' : 'Calibrate the mic in Settings'}</span>${I('mic', 18)}</button>`;
     let lastCat = '';
     CT.PLAY.filter(s => CT.stepFits(sel, s.key)).forEach(s => {
