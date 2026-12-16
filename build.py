@@ -35,6 +35,8 @@ ASSETS=['manifest.webmanifest']+[f for f in sorted(glob.glob('icons/*')) if f.en
 for d in ('dist','docs'):
     for f in ASSETS: shutil.copy(f, os.path.join(d, os.path.basename(f)))
 # comping guitar samples (CC0 Shinyguitar subset, see tools/make_guitar_sprite.py)
+if os.path.exists('assets/splash.mp3'):
+    shutil.copy('assets/splash.mp3','dist/splash.mp3'); shutil.copy('assets/splash.mp3','docs/splash.mp3')
 if os.path.exists('assets/guitar.mp3'):
     shutil.copy('assets/guitar.mp3','dist/guitar.mp3'); shutil.copy('assets/guitar.mp3','docs/guitar.mp3')
 # lead sheet PDF fonts (Petaluma Script and a Petaluma subset, SIL OFL; see assets/fonts)
