@@ -13,7 +13,7 @@
     log: '<svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg>',
     settings: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>'
   };
-  const TABS = [['practice', 'Practice'], ['free', 'Open'], ['log', 'Log'], ['settings', 'Settings']]; // the header gear opens Settings too
+  const TABS = [['practice', 'Practice'], ['free', 'Open'], ['log', 'Log']]; // Settings opens from the gear by the wordmark
   const parseV = v => (/^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v === 'true' ? true : v === 'false' ? false : v);
   function setS(path, val) {
     const p = path.split('.'); let o = A.settings;
@@ -127,8 +127,10 @@
   }
   function pathToggle(path) {
     const I = CT.kit.I;
-    return `<div class="ptoggle"><button class="${path === 'screen' ? 'on' : ''}" data-act="pick-path" data-v="screen" aria-label="Screen pathway">${I('phone', 18)}</button><button class="${path === 'guitar' ? 'on' : ''}" data-act="pick-path" data-v="guitar" aria-label="Guitar pathway">${I('guitar', 20)}</button><button class="${path === 'sheets' ? 'on' : ''}" data-act="sg-lib" aria-label="Lead sheets">${I('clef', 22)}</button></div><button class="hgear${A.tab === 'settings' && path !== 'sheets' ? ' on' : ''}" data-act="tab" data-v="settings" aria-label="Settings">${GEAR}</button>`;
+    return `<div class="ptoggle"><button class="${path === 'screen' ? 'on' : ''}" data-act="pick-path" data-v="screen" aria-label="Screen pathway">${I('phone', 18)}</button><button class="${path === 'guitar' ? 'on' : ''}" data-act="pick-path" data-v="guitar" aria-label="Guitar pathway">${I('guitar', 20)}</button><button class="${path === 'sheets' ? 'on' : ''}" data-act="sg-lib" aria-label="Lead sheets">${I('clef', 22)}</button></div>`;
   }
+  // small plain gear at the right end of the wordmark row (Settings has no tab)
+  const gearBtn = on => `<button class="hgear${on ? ' on' : ''}" data-act="tab" data-v="settings" aria-label="Settings">${GEAR}</button>`;
   const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
   function homeHTML() {
     const K = CT.kit, I = K.I;
@@ -420,6 +422,8 @@
     $('#tabs').hidden = !!A.session;
     const body = A.tab === 'practice' ? homeHTML() : A.tab === 'free' ? freeHTML() : A.tab === 'log' ? logHTML() : settingsHTML();
     const sc = $('#view').scrollTop; $('#view').innerHTML = body; $('#view').scrollTop = sc;
+    const br = $('#brand'), g = br && br.querySelector('.hgear'), gh = gearBtn(A.tab === 'settings');
+    if (br) { if (g) g.outerHTML = gh; else br.insertAdjacentHTML('beforeend', gh); }
     $('#tabs').innerHTML = TABS.map(t => `<button class="${A.tab === t[0] ? 'on' : ''}" data-act="tab" data-v="${t[0]}">${ICON[t[0]]}${t[1]}</button>`).join('');
   }
 
@@ -1014,7 +1018,7 @@
     try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
   }
   A.showSheet = showSheet; A.closeSheet = closeSheet;
-  A.render = render; A.pathToggle = pathToggle; A.endSession = endSession; A.startSession = startSession; A.freeCfg = freeCfg; A.packetCfg = packetCfg; A.ensureAudio = ensureAudio; A.startScreen = startScreen; A.startGuitar = startGuitar;
+  A.render = render; A.pathToggle = pathToggle; A.gearBtn = gearBtn; A.endSession = endSession; A.startSession = startSession; A.freeCfg = freeCfg; A.packetCfg = packetCfg; A.ensureAudio = ensureAudio; A.startScreen = startScreen; A.startGuitar = startGuitar;
   CT.app = A;
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init(); }
 })();

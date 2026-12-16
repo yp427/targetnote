@@ -80,7 +80,7 @@
     if (pl) G.tab = 'lists';
     const top = (title, back) => `<div class="sgtop"><button class="iconbtn" data-act="${G.picking ? 'sg-pickx' : back}" aria-label="${G.picking ? 'Cancel' : 'Back'}">${G.picking ? I('x', 20) : I('back', 20)}</button><h1 class="grow">${G.picking ? (G.picked.length ? G.picked.length + ' selected' : 'Select songs') : title}</h1>`;
     // same logo banner as the Screen and Guitar pages; tapping it goes to the title screen
-    const brand = document.querySelector('#brand svg'), bar = brand ? `<header class="sgbrand"><button data-act="home" aria-label="targetnote home">${brand.outerHTML}</button></header>` : '';
+    const brand = document.querySelector('#brand svg'), bar = brand ? `<header class="sgbrand"><button data-act="home" aria-label="targetnote home">${brand.outerHTML}</button>${A.gearBtn ? A.gearBtn(false) : ''}</header>` : '';
     // home-style row with the Screen | Guitar | Lead sheets toggle on the right; adding things goes through the floating +
     const head = () => `${bar}<div class="hhead sghh"><div class="grow"></div>${A.pathToggle ? A.pathToggle('sheets') : ''}</div>`;
     const fab = `<button class="sgfab" data-act="sg-addmenu" aria-label="Add">${I('plus', 26)}</button>`;

@@ -231,7 +231,7 @@ select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
 .streak{display:flex;align-items:center;gap:3px;color:var(--R);font-size:13px;font-weight:700}
 .ptoggle{display:flex;gap:3px;padding:3px;background:var(--panel2);border:1px solid var(--line);border-radius:12px}
 .ptoggle button{width:42px;height:36px;border-radius:9px;color:var(--dim);display:flex;align-items:center;justify-content:center}.ptoggle button.on{background:var(--accd);color:var(--acc)}
-.hgear{width:44px;height:44px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--dim);display:flex;align-items:center;justify-content:center;flex:none}.hgear.on{background:var(--accd);color:var(--acc)}
+#brand .hgear,.sgbrand .hgear{margin:-6px -8px -6px auto;padding:0;border-radius:10px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--dim);flex:none}.hgear svg{width:21px;height:21px}#brand .hgear.on{color:var(--acc)}#brand .hgear:active,.sgbrand .hgear:active{color:var(--text)}
 .pausedc{display:flex;align-items:center;gap:10px}
 .herotop{display:flex;align-items:center;gap:14px}
 .herot{font-size:21px;font-weight:800;letter-spacing:-.01em;margin:2px 0 6px}
@@ -326,6 +326,7 @@ h2 .ic{display:inline-block;vertical-align:-2px;margin-right:2px}
    from a cached bitmap that looks soft. No opacity on press either, since that pushes the logo into its own layer. */
 #brand svg,.sgbrand svg{height:22px;width:105px;display:block;shape-rendering:geometricPrecision}
 #brandbtn,.sgbrand button{display:flex;align-items:center;padding:6px 8px 6px 0;margin:-6px 0;border-radius:10px;color:inherit}#brandbtn:active,.sgbrand button:active{color:var(--dim)}
+.sgbrand{align-self:stretch;box-sizing:border-box;width:100%}
 .sgbrand+.sgtop{padding-top:10px}
 .sghh{padding:10px 16px 0;margin-bottom:10px}
 #app:has(#tabs[hidden]) #brand{display:none}
