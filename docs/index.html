@@ -7016,9 +7016,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // a row that slides left to show its delete button
   const swipeRow = (inner, act, id, label) => `<div class="sgrow sw" data-swipe="1"><div class="sgsw">${inner}</div><button class="sgdel" data-act="${act}" data-id="${esc(id)}">${label}</button></div>`;
   function songRows(shown, picked) {
-    const inPl = !!G.pl, byComp = sortBy() === 'composer';
+    const inPl = !!G.pl;
     return `<div class="sglist${G.picking ? ' picking' : ''}">${shown.map(s => { const v = songView(s), on = picked.has(s.id);
-      const main = `<div class="grow"><b>${esc(s.title)}</b><div class="small">${esc(byComp ? S.composerSorted(s.composer) : S.composerDisplay(s.composer))}</div></div><div class="sgmeta"><span>${esc(v.keyText.replace(' major', '').replace(' minor', 'm'))}</span><span class="small">${esc(STYLE_NAME(v.style))}</span></div>`;
+      const main = `<div class="grow"><b>${esc(s.title)}</b><div class="small">${esc(S.composerDisplay(s.composer))}</div></div><div class="sgmeta"><span>${esc(v.keyText.replace(' major', '').replace(' minor', 'm'))}</span><span class="small">${esc(STYLE_NAME(v.style))}</span></div>`;
       return G.picking ? `<button class="sgrow${on ? ' on' : ''}" data-act="sg-pickone" data-id="${esc(s.id)}"><span class="sgck">${Ic(on ? 'check' : 'circle', 22)}</span>${main}</button>`
         : swipeRow(`<button class="sgopen" data-act="sg-open" data-id="${esc(s.id)}">${main}</button><button class="sgmore" data-act="sg-songmenu" data-id="${esc(s.id)}" aria-label="Song options">${Ic('more', 18)}</button>`, inPl ? 'sg-swremove' : 'sg-swdel', s.id, inPl ? 'Remove' : 'Delete'); }).join('')}</div>`;
   }

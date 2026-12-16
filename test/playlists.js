@@ -81,8 +81,8 @@ const ok = (c, m) => { if (!c) throw new Error(m); };
   await tab('songs');
   const order = async () => ev(() => [...document.querySelectorAll('#songroot .sgopen b')].map(b => b.textContent).join('|'));
   await page.click('[data-act=sg-sort][data-v=composer]'); let o1 = await order(); ok(o1.startsWith('Zebra Blues|Middle Song|Autumn Tune'), 'composer sort ' + o1);
-  // composers read "First Last" everywhere except the composer sort, which shows "Last, First"
-  let cl = await ev(() => [...document.querySelectorAll('#songroot .sgopen .grow .small')].map(x => x.textContent).slice(0, 2).join('|')); ok(cl === 'Doe, John|Poe, Ed', 'sorted composer line ' + cl);
+  // composers read "First Last" everywhere, the composer sort included; it orders by last name
+  let cl = await ev(() => [...document.querySelectorAll('#songroot .sgopen .grow .small')].map(x => x.textContent).slice(0, 2).join('|')); ok(cl === 'John Doe|Ed Poe', 'sorted composer line ' + cl);
   ok(await ev(() => CT.songs.composerSorted('The Jackson 5 (Mizell-Perren)') === 'The Jackson 5 (Mizell-Perren)' && CT.songs.composerSorted('Richard Rodgers / Lorenz Hart') === 'Rodgers, Richard / Hart, Lorenz'), 'composerSorted rules');
   // a song saved before this change ("Last First", no cn flag) is read as "First Last", its original too
   ok(await ev(() => { const n = CT.songs.normSong({ title: 'Old', composer: 'Davis Miles', orig: { composer: 'Davis Miles' } }); const m = CT.songs.normSong(n); return n.composer === 'Miles Davis' && n.orig.composer === 'Miles Davis' && m.composer === 'Miles Davis'; }), 'legacy composer flip');
