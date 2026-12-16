@@ -114,7 +114,7 @@
     if (list.length > 6) h += `<label class="sgsearch">${Ic('search', 18)}<input id="sgq" type="search" placeholder="Search" value="${esc(G.q)}" autocomplete="off"></label>`;
     if (!all.length) h += `<div class="sgempty"><span class="pico big">${Ic('sheet', 44)}</span><b>No songs yet</b><div class="small">Import a chart file or link, or write a new chart.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-import">${Ic('import', 18)}Import</button><button class="btn" data-act="sg-new">${I('plus', 18)}New</button></div></div>`;
     else if (pl && !list.length) h += `<div class="sgempty sm"><b>This playlist is empty</b><div class="small">In Songs, tap ⋯ on a song or select several, then Add to playlist.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="sg-tab" data-v="songs">Songs</button><button class="btn" data-act="sg-new">${I('plus', 18)}New song</button></div></div>`;
-    else if (by === 'recent' && !list.length) h += `<div class="sgempty sm"><b>No recent songs</b><div class="small">Songs you open show up here, up to 30.</div></div>`;
+    else if (by === 'recent' && !list.length) h += `<div class="sgempty sm"><b>No recent songs</b></div>`;
     else h += songRows(shown, picked);
     if (list.length && !G.picking) h += `<div class="small sgcount">${plural(list.length, by === 'recent' ? 'recent song' : 'song')} · swipe left to ${pl ? 'remove' : 'delete'}</div>`;
     h += '</div>';
