@@ -3328,24 +3328,25 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
   };
 
-  // Rock bass (Yash, 2026-12-14: the first one was too close to a walking bass). Roots only, in fixed
-  // rhythms: one main groove, a few others for bridge sections, and a fill in the last bar of a section.
+  // Rock bass (Yash, 2026-12-14: the first one was too close to a walking bass). Fixed rhythms: one main
+  // groove, a few others for bridge sections, and a fill in the last bar of a section.
   // Songs use the chart's section letters (A and the intro are main, other letters are bridges, a fill
   // before each new section). Drills: 8-bar sections, every 4th one a bridge.
-  // [beat, length in beats, note] with note R root, O octave, F fifth
-  const MAIN = [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 1.4, 'R'], [3.5, 0.4, 'R']];        // 1 . 2& 3 . 4&
+  // Yash's rules (2026-12-15): grooves are root all the way, root-fifth or root-octave. Fills are rhythmic
+  // and use only root, fifth and octave (doubling one is fine). At most one chromatic note a bar, and only
+  // on the & of 4, a half step into the next bar's root.
+  // [beat, length in beats, note] with note R root, F fifth, O octave, A = & of 4 (chromatic or root)
+  const MAIN = [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 1.4, 'R'], [3.5, 0.4, 'A']];        // 1 . 2& 3 . 4&
   const BRIDGE = [
-    [[0, 0.42, 'R'], [0.5, 0.42, 'R'], [1, 0.42, 'R'], [1.5, 0.42, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'R'], [3, 0.42, 'R'], [3.5, 0.42, 'R']],  // driving eighths
-    [[0, 1.85, 'R'], [2, 1.85, 'F']],                                                    // halves, root and fifth
-    [[0, 0.9, 'R'], [1, 0.9, 'O'], [2, 0.9, 'R'], [3, 0.9, 'O']]                         // octave bounce
+    [[0, 0.42, 'R'], [0.5, 0.42, 'R'], [1, 0.42, 'R'], [1.5, 0.42, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'R'], [3, 0.42, 'R'], [3.5, 0.42, 'A']],  // root eighths
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 1.4, 'F'], [3.5, 0.4, 'F']],                    // root-fifth
+    [[0, 0.9, 'R'], [1, 0.9, 'O'], [2, 0.9, 'R'], [3, 0.42, 'O'], [3.5, 0.42, 'A']]      // root-octave
   ];
-  // fills: the bar starts like the groove; beats 3 and 4 use only roots, octaves and a chromatic approach
-  // to the next bar's root (Yash, 2026-12-14). N-1/N-2 = a half or whole step below it, N+1 a half step above.
   const FILLS = [
-    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'O'], [2.5, 0.42, 'R'], [3, 0.42, 'O'], [3.5, 0.42, 'R']],    // octave bounce
-    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'R'], [3, 0.42, 'N-2'], [3.5, 0.42, 'N-1']], // chromatic run up
-    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.9, 'O'], [3, 0.42, 'O'], [3.5, 0.42, 'N+1']],                    // octave, in from above
-    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'O'], [3, 0.9, 'R'], [3.75, 0.22, 'N-1']]   // late pickup a half step under
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'O'], [2.5, 0.42, 'O'], [3, 0.42, 'F'], [3.5, 0.42, 'A']],
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.9, 'F'], [3, 0.22, 'F'], [3.25, 0.22, 'O'], [3.5, 0.42, 'O']],
+    [[0, 1.4, 'R'], [1.5, 0.4, 'R'], [2, 0.42, 'R'], [2.5, 0.42, 'F'], [3, 0.42, 'O'], [3.5, 0.42, 'A']],
+    [[0, 0.9, 'R'], [1, 0.42, 'R'], [1.5, 0.42, 'F'], [2, 0.9, 'O'], [3, 0.42, 'F'], [3.5, 0.42, 'R']]
   ];
   P.rockBass = function (d, off) {
     const spb = d.spb, T = b => d.t0 + CT.sw8(b, off) * spb, ch = d.chord, nx = d.next || ch;
@@ -3360,9 +3361,14 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       let i = Math.floor(Math.random() * FILLS.length); if (i === this.rkFill) i = (i + 1) % FILLS.length;
       this.rkFill = i; pat = FILLS[i];
     }
+    // the & of 4 leans into a new chord a half step away, more often in a fill
+    const change = (d.chordBarsLeft || 1) <= 1 && mod(nx.root - ch.root, 12) !== 0 && !d.half1;
+    const chrom = change && Math.random() < (fill ? 0.6 : 0.25);
     const iv = { R: 0, O: 12, F: ch.fifth };
     pat.forEach(([b, len, n], k) => {
-      let m = n === 'N-2' ? nR - 2 : n === 'N-1' ? nR - 1 : n === 'N+1' ? nR + 1 : R + iv[n];
+      let m;
+      if (n === 'A') m = chrom ? nR + (Math.random() < 0.7 ? -1 : 1) : R;
+      else m = R + iv[n];
       while (m > 52) m -= 12; while (m < 28) m += 12;
       this.bassNote(T(b), m, spb * len, k === 0 ? 0.84 : (b % 1 ? 0.62 : 0.72), 'rock');
     });
