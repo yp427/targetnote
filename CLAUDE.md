@@ -28,6 +28,7 @@ Design rules and history: HANDOFF.md (read only when the task touches pathway or
 | 04g_rock.js | Rock Dreams style: drums, bass, comping | meter |
 | 04h_meter.js | playback time signatures (METERS, meterFor, remapSegs, `meterBar` groove for non-4/4) | meter |
 | 04i_arp.js | Arpeggios option (rock, lo-fi, R&B, bossa): switch + Less..Always amount | meter |
+| 04j_splash_sound.js | splash Cmaj7 arpeggio: samples with body EQ, sympathetic strings, room reverb, slow fade (`splashArp`, `SPLASH_LEN`) | splash |
 | 05_program.js | pathway steps, `how` text, mastery rules | packet, order |
 | 06_session.js | Session class: prompts, taps, play/sweep, Screen timing, finish | drills, screen, screen_timing, screen_variety |
 | 06b_land.js | Session landing methods (`land*`, `buildLoopFor`) | land, land_ls, guided_land |

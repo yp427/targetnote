@@ -975,9 +975,13 @@
       ['touchend', 'click', 'keydown'].forEach(t => document.removeEventListener(t, onTap, true));
       // give the samples a moment if they are still decoding, otherwise the synth pluck plays
       Promise.race([gtr, new Promise(r => setTimeout(r, 700))]).then(() => {
-        // each note rings out naturally (the plain fret-tap sound); the ripple starts with the second one
+        // the room-dressed arpeggio (04j_splash_sound.js); plain fret taps if the samples aren't ready.
+        // The ripple starts with the second note.
         A.splashT0 = performance.now();
-        SPLASH_ARP.forEach(([st, f], i) => setTimeout(() => { A.fret.play(st, f); if (i === 1) S.go(); }, i * SPLASH_GAP));
+        const room = CT.splashArp && CT.splashArp(A.ctx, A.ctx.currentTime + 0.01);
+        if (room) setTimeout(S.go, CT.SPLASH_AT[1] * 1000);
+        else SPLASH_ARP.forEach(([st, f], i) => setTimeout(() => { A.fret.play(st, f); if (i === 1) S.go(); }, i * SPLASH_GAP));
+        A.splashVia = room ? 'room' : 'fret';
         A.splashNotes = SPLASH_ARP.map(([st, f]) => CT.OPEN[st] + f);
       });
     };
