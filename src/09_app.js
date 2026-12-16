@@ -969,24 +969,25 @@
   function splashChord() {
     const S = window.tnSplash; S.waiting = true;
     const gtr = CT.loadGuitar ? CT.loadGuitar().catch(() => null) : Promise.resolve(null);
+    const rec = CT.loadSplash ? CT.loadSplash().catch(() => null) : Promise.resolve(null);
     let begun = false, hintT = null;
     const begin = () => {
       if (begun) return; begun = true;
       ['touchend', 'click', 'keydown'].forEach(t => document.removeEventListener(t, onTap, true));
-      // give the samples a moment if they are still decoding, otherwise the synth pluck plays
-      Promise.race([gtr, new Promise(r => setTimeout(r, 700))]).then(() => {
-        // the room-dressed arpeggio (04j_splash_sound.js); plain fret taps if the samples aren't ready.
-        // The ripple starts now and the notes SPLASH_LEAD later, so the pick moves from note 1 to note 4.
+      // give the recording a moment if it is still decoding, otherwise plain fret taps play
+      Promise.race([rec, new Promise(r => setTimeout(r, 700))]).then(() => {
+        // the recorded arpeggio (04j_splash_sound.js). The ripple starts now and the first note SPLASH_LEAD
+        // later, so the pick moves from the first note to just past the last.
         A.splashT0 = performance.now();
         const room = CT.splashArp && CT.splashArp(A.ctx, A.ctx.currentTime + CT.SPLASH_LEAD);
         if (room) S.go();
         else SPLASH_ARP.forEach(([st, f], i) => setTimeout(() => { A.fret.play(st, f); if (i === 1) S.go(); }, i * SPLASH_GAP));
-        A.splashVia = room ? 'room' : 'fret';
+        A.splashVia = room ? 'recording' : 'fret';
         A.splashNotes = SPLASH_ARP.map(([st, f]) => CT.OPEN[st] + f);
       });
     };
     let ctxOK = false;
-    try { ensureAudio(); ctxOK = true; if (CT.splashPrep) CT.splashPrep(A.ctx); } catch (e) { }
+    try { ensureAudio(); ctxOK = true; } catch (e) { }
     if (!ctxOK) { S.go(); return; }
     if (A.ctx.state === 'running') { begin(); return; }
     // the browser may allow it a moment later (desktop); otherwise wait for a tap
