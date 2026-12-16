@@ -5,11 +5,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // Each note rings its full sample and fades slowly from half a second in; uneven timing and volume, a slight
   // left-to-right spread by string, body EQ, open strings swelling in quietly (sympathetic ringing), and a
   // generated room reverb. Nothing is looped. Returns false when the samples aren't decoded yet.
-  const NOTES = [48, 55, 59, 64], AT = [0, 0.415, 0.805, 1.225], VEL = [1.0, 0.82, 0.78, 0.9], PAN = [-0.22, -0.07, 0.07, 0.22];
+  // AT: note times; the ripple runs from the first note to the last (AT[3]), the ring carries on after it
+  const NOTES = [48, 55, 59, 64], AT = [0, 0.815, 1.585, 2.4], VEL = [1.0, 0.82, 0.78, 0.9], PAN = [-0.22, -0.07, 0.07, 0.22];
   // sympathetic strings: [midi, start, peak gain]
-  const SYMP = [[55, 0.05, 0.12], [64, 0.10, 0.08], [64, 0.45, 0.07], [50, 0.9, 0.05]];
-  // how long the sound lasts from the first note until its tail is inaudible; the ripple is timed from it
-  const LEN = 4.0;
+  const SYMP = [[55, 0.1, 0.12], [64, 0.2, 0.08], [64, 0.9, 0.07], [50, 1.8, 0.05]];
+  // how long the sound lasts from the first note until its tail is inaudible
+  const LEN = 5.2;
   function roomIR(c) {
     const SR = c.sampleRate, n = Math.floor(SR * 3.0), ir = c.createBuffer(2, n, SR);
     for (let ch = 0; ch < 2; ch++) {
