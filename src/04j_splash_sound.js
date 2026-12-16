@@ -5,9 +5,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // Each note rings its full sample and fades slowly from half a second in; uneven timing and volume, a slight
   // left-to-right spread by string, body EQ, open strings swelling in quietly (sympathetic ringing), and a
   // generated room reverb. Nothing is looped. Returns false when the samples aren't decoded yet.
-  // AT: note times (about 400 ms apart). The ripple (RIPPLE s, template.html RUN) starts LEAD s before the first
-  // note so the last note is struck as it ends; the ring carries on after it.
-  const NOTES = [48, 55, 59, 64], AT = [0, 0.415, 0.805, 1.225], RIPPLE = 2.4, LEAD = RIPPLE - AT[3], VEL = [1.0, 0.82, 0.78, 0.9], PAN = [-0.22, -0.07, 0.07, 0.22];
+  // AT: note times (about 400 ms apart). The ripple starts on the first note and runs AT[3] (template.html RUN),
+  // so the last note is struck as it ends; the ring carries on after it.
+  const NOTES = [48, 55, 59, 64], AT = [0, 0.415, 0.805, 1.225], VEL = [1.0, 0.82, 0.78, 0.9], PAN = [-0.22, -0.07, 0.07, 0.22];
   // sympathetic strings: [midi, start, peak gain]
   const SYMP = [[55, 0.05, 0.12], [64, 0.10, 0.08], [64, 0.45, 0.07], [50, 0.9, 0.05]];
   // how long the sound lasts from the first note until its tail is inaudible
@@ -58,6 +58,6 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     SYMP.forEach(([m, at, gn]) => voice(c, S, dark, m, t0 + at, 0.2, gn, 0.6, 0.35, 0.03, null));
     return true;
   }
-  Object.assign(CT, { splashArp, SPLASH_AT: AT, SPLASH_NOTES: NOTES, SPLASH_LEN: LEN, SPLASH_LEAD: LEAD });
+  Object.assign(CT, { splashArp, SPLASH_AT: AT, SPLASH_NOTES: NOTES, SPLASH_LEN: LEN });
   if (typeof module !== 'undefined') module.exports = CT;
 })();

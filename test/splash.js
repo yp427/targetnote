@@ -40,7 +40,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
     // C major 7 in open position, C G B E; ripple starts on the 2nd note
     await p.waitForFunction(() => tnSplash.started, null, { timeout: 3000 });
     const r1 = await p.evaluate(() => ({ start: tnSplash.start, lag: tnSplash.start - A.splashT0, notes: A.splashNotes, n: A.fret.count, hint: document.querySelector('#splash .spl-tap').classList.contains('on') }));
-    ok(JSON.stringify(r1.notes) === '[48,55,59,64]' && Math.abs(r1.lag) < 80, `${theme}: ripple starts at the tap, C G B E follow (${Math.round(r1.lag)} ms)`);
+    ok(JSON.stringify(r1.notes) === '[48,55,59,64]' && Math.abs(r1.lag) < 80, `${theme}: ripple starts on the 1st note of C G B E (${Math.round(r1.lag)} ms)`);
     ok(!r1.hint, `${theme}: hint hidden once started`);
     const rip = await p.evaluate(async () => {
       const cv = document.querySelector('#splash .spl-mark canvas'); if (!cv) return null;
@@ -54,7 +54,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
     ok(via === 'room', `${theme}: room arpeggio played from the samples (${via})`);
     await p.waitForFunction(() => !document.documentElement.classList.contains('splash'), null, { timeout: 4000 });
     s = await st(p);
-    ok(!s.on && !s.vis && s.t - r1.start <= 3100, `${theme}: splash gone ${Math.round(s.t - r1.start)} ms after the ripple began`);
+    ok(!s.on && !s.vis && s.t - r1.start <= 2000, `${theme}: splash gone ${Math.round(s.t - r1.start)} ms after the ripple began`);
     ok(s.tc === (theme === 'light' ? '#f5f1e8' : '#0a0c0f'), `${theme}: theme-color restored (${s.tc})`);
     await p.click('[data-act=pick-path][data-v=screen]', { timeout: 500 });
     ok(await p.$('#tabs:not([hidden])') !== null, `${theme}: first tap after splash reaches the app`);
