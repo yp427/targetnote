@@ -231,6 +231,7 @@ select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
 .streak{display:flex;align-items:center;gap:3px;color:var(--R);font-size:13px;font-weight:700}
 .ptoggle{display:flex;gap:3px;padding:3px;background:var(--panel2);border:1px solid var(--line);border-radius:12px}
 .ptoggle button{width:42px;height:36px;border-radius:9px;color:var(--dim);display:flex;align-items:center;justify-content:center}.ptoggle button.on{background:var(--accd);color:var(--acc)}
+.hgear{width:44px;height:44px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--dim);display:flex;align-items:center;justify-content:center;flex:none}.hgear.on{background:var(--accd);color:var(--acc)}
 .pausedc{display:flex;align-items:center;gap:10px}
 .herotop{display:flex;align-items:center;gap:14px}
 .herot{font-size:21px;font-weight:800;letter-spacing:-.01em;margin:2px 0 6px}

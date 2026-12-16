@@ -13,7 +13,7 @@
     log: '<svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg>',
     settings: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>'
   };
-  const TABS = [['practice', 'Practice'], ['free', 'Open'], ['log', 'Log'], ['settings', 'Settings']];
+  const TABS = [['practice', 'Practice'], ['free', 'Open'], ['log', 'Log'], ['settings', 'Settings']]; // the header gear opens Settings too
   const parseV = v => (/^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v === 'true' ? true : v === 'false' ? false : v);
   function setS(path, val) {
     const p = path.split('.'); let o = A.settings;
@@ -36,7 +36,7 @@
   const seg = (act, key, opts, cur) => `<div class="seg">${opts.map(o => `<button class="${String(o[0]) === String(cur) ? 'on' : ''}" data-act="${act}" data-k="${key}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`;
   const sw = (key, label, sub) => `<div class="switch" data-act="toggle" data-k="${key}"><div><div>${label}</div>${sub ? `<div class="small">${sub}</div>` : ''}</div><div class="tg${getS(key) ? ' on' : ''}"></div></div>`;
   const range = (key, label, min, max, step, fmt) => `<div class="field"><label>${label} <span class="small" id="rv-${key.replace('.', '-')}">${fmt ? fmt(getS(key)) : getS(key)}</span></label><input type="range" data-act="range" data-k="${key}" data-f="${fmt ? '1' : ''}" min="${min}" max="${max}" step="${step}" value="${getS(key)}"></div>`;
-  const RANGEFMT = { speedMs: v => (v / 1000).toFixed(1) + ' s', tempoAdj: v => (v > 0 ? '+' : '') + v + ' bpm', swing: v => v < 0 ? 'style default' : Math.round(v * 100) + '%', accPct: v => v + '%', micOffsetMs: v => v + ' ms', brightness: v => Math.round(v * 100) + '%', reverb: v => Math.round(v * 100) + '%' };
+  const RANGEFMT = { screenTime: v => '+' + v + ' s', speedMs: v => (v / 1000).toFixed(1) + ' s', tempoAdj: v => (v > 0 ? '+' : '') + v + ' bpm', swing: v => v < 0 ? 'style default' : Math.round(v * 100) + '%', accPct: v => v + '%', micOffsetMs: v => v + ' ms', brightness: v => Math.round(v * 100) + '%', reverb: v => Math.round(v * 100) + '%' };
   const fmtFor = k => RANGEFMT[k.split('.').pop()] || null;
 
   // ------------------------------------------------------------------ audio plumbing
@@ -102,7 +102,7 @@
   const TASK_LIST = () => CT.SCREEN;
   const screenDrill = d => d === 'find' || d === 'name' || d === 'build';
   const unitName = id => id === 'ALL' ? 'Mixed shapes' : CT.unitById(id).name;
-  const COUNTS = [10, 20, 30, 40, 50];
+  const COUNTS = [10, 20, 30];
   // ------------------------------------------------------------------ HOME
   function qualityLabel(q) { return q === 'major' ? 'Major' : q === 'minor' ? 'Minor' : 'Mix'; }
   const PATHS = {
@@ -127,8 +127,9 @@
   }
   function pathToggle(path) {
     const I = CT.kit.I;
-    return `<div class="ptoggle"><button class="${path === 'screen' ? 'on' : ''}" data-act="pick-path" data-v="screen" aria-label="Screen pathway">${I('phone', 18)}</button><button class="${path === 'guitar' ? 'on' : ''}" data-act="pick-path" data-v="guitar" aria-label="Guitar pathway">${I('guitar', 20)}</button><button class="${path === 'sheets' ? 'on' : ''}" data-act="sg-lib" aria-label="Lead sheets">${I('clef', 22)}</button></div>`;
+    return `<div class="ptoggle"><button class="${path === 'screen' ? 'on' : ''}" data-act="pick-path" data-v="screen" aria-label="Screen pathway">${I('phone', 18)}</button><button class="${path === 'guitar' ? 'on' : ''}" data-act="pick-path" data-v="guitar" aria-label="Guitar pathway">${I('guitar', 20)}</button><button class="${path === 'sheets' ? 'on' : ''}" data-act="sg-lib" aria-label="Lead sheets">${I('clef', 22)}</button></div><button class="hgear${A.tab === 'settings' && path !== 'sheets' ? ' on' : ''}" data-act="tab" data-v="settings" aria-label="Settings">${GEAR}</button>`;
   }
+  const GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
   function homeHTML() {
     const K = CT.kit, I = K.I;
     const st = A.settings, prog = CT.progressStore.get(), act = CT.activeStore.get();
@@ -331,10 +332,9 @@
   }
   function settingsHTML() {
     const K = CT.kit;
-    const st = A.settings; let h = `<h1>Settings</h1><div class="sub">${CT.store.ok() ? 'Saved on this device' : 'Storage is blocked here. Export your data to keep it.'}</div>`;
-    h += `<h2>Pathway</h2><div class="card"><div class="row"><div class="grow"><b>${PATHS[A.pathway || 'screen'].name}</b><div class="small">${PATHS[A.pathway || 'screen'].line}</div></div><button class="btn sm" data-act="change-path">Switch</button></div></div>`;
+    const st = A.settings; let h = `<div class="hhead"><h1>Settings</h1><div class="grow"></div>${pathToggle(A.pathway || 'screen')}</div><div class="sub">${CT.store.ok() ? 'Saved on this device' : 'Storage is blocked here. Export your data to keep it.'}</div>`;
     h += `${head('Appearance', 'appearance')}<div class="card"><div class="field" style="margin:0"><label>Theme</label>${seg('set', 'theme', [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Auto']], st.theme)}</div></div>`;
-    h += `${head('Instrument', 'instrument')}<div class="card"><div class="field" style="margin-top:0"><label>Guitar</label>${seg('set', 'instrument', [['acoustic', 'Acoustic'], ['electric', 'Electric']], st.instrument)}</div><div class="small">Acoustic keeps every position at or below fret ${st.acousticLimit}. Electric goes up to fret ${st.electricLimit}. Positions that touch open strings are left out.</div>${range('electricLimit', 'Electric highest fret', 12, 22, 1)}</div>`;
+    h += `${head('Your instrument', 'instrument')}<div class="card"><div class="field" style="margin-top:0"><label>Guitar</label>${seg('set', 'instrument', [['acoustic', 'Acoustic'], ['electric', 'Electric']], st.instrument)}</div><div class="small">Acoustic keeps every position at or below fret ${st.acousticLimit}. Electric goes up to fret ${st.electricLimit}. Positions that touch open strings are left out.</div>${range('electricLimit', 'Electric highest fret', 12, 22, 1)}</div>`;
     h += `${head('Listening', 'listening')}<div class="card">${micReady() ? '' : `<div class="notice">${MIC_NOTE}</div>`}
       <button class="btn block" data-act="calibrate">Calibrate microphone</button><div class="small" style="margin-top:8px">${st.calibrated ? 'Calibrated. Use headphones for the backing track so the mic hears only your guitar.' : 'Run the calibration once, with the guitar plugged in or the phone near the guitar.'}</div>
       <div class="field"><label>Mic sensitivity</label>${seg('set', 'micSens', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High'], ['max', 'Max']], st.micSens)}</div><div class="small">Raise it if soft notes are missed. Lower it if the mic picks up notes you did not play.</div>
@@ -342,12 +342,13 @@
       <div class="field"><label>Backing keys while the mic is on</label>${seg('set', 'keysWithMic', [['on', 'Full'], ['quiet', 'Quiet'], ['off', 'Muted']], st.keysWithMic)}</div>
       ${sw('strictOctave', 'Strict octave', 'Landings must fall within the position pitch range. Sweeps always need exact octaves.')}</div>`;
     h += `${head('Practice', 'practice')}<div class="card"><div class="field" style="margin-top:0"><label>Default chord quality</label>${seg('set', 'quality', [['major', 'Major'], ['minor', 'Minor'], ['mix', 'Mix']], st.quality)}</div>
-      <div class="field"><label>Prompts per session</label>${seg('set', 'promptCount', COUNTS.map(c => [c, String(c)]), st.promptCount)}</div>
+      <div class="field"><label>Prompts per exercise</label>${seg('set', 'promptCount', COUNTS.map(c => [c, String(c)]), st.promptCount)}</div>
       <div class="field"><label>Key order</label>${seg('set', 'keyOrder', [['random', 'Random'], ['fifths', 'Circle of 5ths'], ['chromatic', 'Chromatic']], st.keyOrder)}</div>
       ${sw('showRoots', 'Show roots as anchors', 'Roots appear on the diagram while you hunt for 3rds and 5ths')}
       <div class="field"><label>Shape diagram</label>${seg('set', 'shapeDiagram', [['always', 'Always'], ['after', 'After answer'], ['off', 'Off']], st.shapeDiagram)}</div>
       ${sw('fretSound', 'Fret sounds', 'Tapping a fret on the diagram plays its note')}${sw('countIn', 'Count-in bar before backing tracks')}${sw('metronomeCall', 'Metronome click during guitar prompts')}${sw('wakeLock', 'Keep the screen awake in sessions')}</div>`;
-    h += `${head('Screen practice', 'screen')}<div class="card"><div class="field" style="margin-top:0"><label>Timer</label>${seg('set', 'screenTime', [['off', 'Off']].concat(CT.SCREEN_TIME_OFFSETS.map(o => [o, o > 0 ? '+' + o : o < 0 ? '−' + (-o) : '0'])), st.screenTime).replace('class="seg"', 'class="seg wrap6"')}</div><div class="small">${st.screenTime === 'off' ? 'Untimed. Each prompt still counts by its number of notes.' : K.timeLabel(st.screenTime) + ' per prompt for full points, where n is the notes to find. Never under 1 s. Up to 1 s over earns half.'}</div></div>`;
+    const timed = st.screenTime !== 'off';
+    h += `${head('Screen practice', 'screen')}<div class="card"><div class="switch" data-act="scr-timer" style="margin-top:0"><div><div>Timer</div></div><div class="tg${timed ? ' on' : ''}"></div></div>${timed ? range('screenTime', 'Extra seconds', 1, 10, 1, RANGEFMT.screenTime) : ''}</div>`;
     h += `${head('Mastery', 'mastery')}<div class="card">${range('accPct', 'Accuracy needed', 70, 100, 1, RANGEFMT.accPct)}${range('speedMs', 'Response time per target', 1000, 4000, 100, RANGEFMT.speedMs)}
       <div class="field"><label>Clean sessions in a row</label>${seg('set', 'sessionsNeeded', [[1, '1'], [2, '2'], [3, '3']], st.sessionsNeeded)}</div>
       <div class="field"><label>Keys per session</label>${seg('set', 'minKeys', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], st.minKeys)}</div>
@@ -826,12 +827,13 @@
     if (act === 'bg') { if (e.target === el) closeSheet(); return; }
     if (act.startsWith('so-') && CT.styleUI.click(act, el, styleAPI)) return;
     switch (act) {
-      case 'tab': A.tab = d.v; render(); break;
+      case 'tab': A.tab = d.v; if (!A.pathway) A.pathway = A.settings.pathway || 'screen'; render(); $('#view').scrollTop = 0; break;
       case 'set': { const v = parseV(d.v); setS(d.k, v); if (d.k === 'theme') applyTheme(); if (d.k === 'micSens' && A.mic) A.mic.refreshGate(); if (d.k === 'quality' || d.k === 'input' || d.k === 'style') { render(); } else render(); break; }
       case 'pick-path': A.pathway = d.v; setS('pathway', d.v); A.tab = 'practice'; A.free.drill = null; render(); $('#view').scrollTop = 0; break;
       case 'home': if (A.session) break; A.result = null; A.pathway = null; A.tab = 'practice'; A.free.drill = null; closeSheet(); render(); $('#view').scrollTop = 0; break;
       case 'change-path': A.pathway = null; A.sheet = null; renderSheet(); render(); break;
       case 'revert': revertGroup(d.g); render(); break;
+      case 'scr-timer': setS('screenTime', A.settings.screenTime === 'off' ? 1 : 'off'); render(); break;
       case 'toggle': setS(d.k, !getS(d.k)); if (A.sheet) renderSheet(); render(); break;
       case 'unit': A.unitSel = d.u; render(); break;
       case 'open-step': showSheet({ type: 'step', u: d.u, k: d.k, count: A.settings.promptCount }); break;

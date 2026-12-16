@@ -98,9 +98,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
 
   // ---- screen timing ----
   // Full credit within max(1, n + offset) seconds of the prompt appearing, half credit up to 1 s later, then none.
-  const SCREEN_GRACE_MS = 1000, SCREEN_TIME_OFFSETS = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const SCREEN_GRACE_MS = 1000, SCREEN_TIME_OFFSETS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   // null when the timer is off: the prompt is untimed and only note weighting applies
-  function screenAllowMs(n, off) { if (off === 'off' || off == null) return null; const o = SCREEN_TIME_OFFSETS.indexOf(+off) >= 0 ? +off : 1; return Math.max(1, n + o) * 1000; }
+  function screenAllowMs(n, off) { if (off === 'off' || off == null) return null; const o = Math.max(1, Math.min(10, Math.round(+off) || 1)); return (n + o) * 1000; }
   function timeCredit(ms, allowMs) { if (allowMs == null) return 1; return ms <= allowMs ? 1 : ms <= allowMs + SCREEN_GRACE_MS ? 0.5 : 0; }
   // Timed screen score: note points earned over notes asked for. Untimed records (older app versions) count n - e.
   function screenScore(rs) {

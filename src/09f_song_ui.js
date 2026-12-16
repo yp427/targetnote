@@ -921,8 +921,8 @@
     document.addEventListener('pointerdown', swDown, true); document.addEventListener('pointermove', swMove, { passive: false }); document.addEventListener('pointerup', swUp); document.addEventListener('pointercancel', () => { if (SW.el) { swSet(SW.el, 0, true); SW.el = null; } });
     window.addEventListener('click', e => { if (SW.swallow) { SW.swallow = false; if (e.target.closest && e.target.closest('#songroot')) { e.stopPropagation(); e.preventDefault(); } } }, true);
     document.addEventListener('click', e => { const el = e.target.closest('#songroot [data-act]'); if (!el) return; const act = el.dataset.act; if (act.startsWith('sg-') && click(act, el, e)) { e.stopPropagation(); return; }
-      // logo and pathway toggle: leave Lead sheets, then the app's own handler runs
-      if (act === 'home' || act === 'pick-path') { endPick(); stopRun(); G.view = null; G.sheet = null; G.edit = false; draw(); } }, true);
+      // logo, pathway toggle and settings gear: leave Lead sheets, then the app's own handler runs
+      if (act === 'home' || act === 'pick-path' || act === 'tab') { endPick(); stopRun(); G.view = null; G.sheet = null; G.edit = false; draw(); } }, true);
     document.addEventListener('input', onInput); document.addEventListener('change', onChange); document.addEventListener('keydown', onKey);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && G.run && G.run.status === 'running') { G.run.pause(); draw(); }

@@ -40,7 +40,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     micOffsetMs: 0, gate: 0.006, calibrated: false, micSens: 'normal', playRms: 0,
     unlockAll: false, wakeLock: true, openMode: false, countIn: true,
     metronomeCall: false, fretSound: true,
-    screenTime: 'off',       // 'off' (untimed, default) or seconds added to the note count for full credit: -1..9 (never under 1 s)
+    screenTime: 'off',       // 'off' (untimed, default) or seconds added to the note count for full credit: 1..10
     shapeDiagram: 'always',  // always | after | off: the CAGED shape diagram on prompts
     theme: 'dark'            // dark | light | auto (follows the system)
   };
@@ -60,6 +60,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) && out[k] && typeof out[k] === 'object') Object.assign(out[k], s[k]);
       else out[k] = s[k];
     }
+    // 2026-12-16: prompts per exercise are 10, 20 or 30; the Screen timer adds 1 to 10 s
+    if ([10, 20, 30].indexOf(out.promptCount) < 0) out.promptCount = out.promptCount > 30 ? 30 : 20;
+    if (out.screenTime !== 'off') out.screenTime = Math.max(1, Math.min(10, Math.round(+out.screenTime) || 1));
     return out;
   }
   function saveSettings(s) { return set('settings', s); }
