@@ -17,14 +17,14 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   const BASE = { feel: 'four', drums: true, bass: true, comp: 'keys', vDrums: 1, vBass: 1, vComp: 1, shuffle: false, shufAmt: 0.7 };
   const STYLE_DEFAULTS = {
     jazz: Object.assign({}, BASE, { cymbal: 'auto', shuffle: true, shufAmt: 1 }),
-    lofi: Object.assign({}, BASE, { cymbal: 'hat', shufAmt: 0.45 }),
+    lofi: Object.assign({}, BASE, { cymbal: 'hat', shufAmt: 0.45, arp: 'on' }),
     rnb: Object.assign({}, BASE, { cymbal: 'shaker' }),
     funk: Object.assign({}, BASE, { cymbal: 'hat' }),
     bossa: Object.assign({}, BASE, { cymbal: 'shaker', comp: 'guitar', arp: 'mix' }),
     rock: Object.assign({}, BASE, { cymbal: 'hat' })
   };
   // arpeggios (rock, lo-fi, R&B, bossa): arp 'on' | 'off', arpAmt from less (0.05) to always (1).
-  // Bossa is on by default (Yash, 2026-12-14). Older stored values (some/lots/mix) count as on.
+  // Bossa (Yash, 2026-12-14) and lo-fi (2026-12-16) are on by default, at the slider's default amount. Older stored values (some/lots/mix) count as on.
   const ARP_STYLES = ['rock', 'lofi', 'bossa', 'rnb'];
   ARP_STYLES.forEach(id => { const d = STYLE_DEFAULTS[id]; d.arp = d.arp ? 'on' : 'off'; d.arpAmt = id === 'bossa' ? 0.4 : 0.35; });
   const KEYS = ['arp', 'arpAmt', 'feel', 'drums', 'bass', 'comp', 'cymbal', 'vDrums', 'vBass', 'vComp', 'shuffle', 'shufAmt'];
