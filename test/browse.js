@@ -43,7 +43,7 @@ fs.mkdirSync('/tmp/browse', { recursive: true });
   ok(by('named').n === 2 && by('named').names[0] === 'Forum Set', 'named ' + JSON.stringify(by('named')));
   ok(by('untitled').n === 2 && by('untitled').names[0] === 'Imported Playlist', 'untitled ' + JSON.stringify(by('untitled')));
   ok(by('percent').n === 1 && by('percent').t[0] === 'Pct Tune/50% Swing', 'percent ' + JSON.stringify(by('percent')));
-  ok(by('rawbook').n === 1 && by('rawbook').t[0] === 'Raw Tune/Doe John', 'rawbook ' + JSON.stringify(by('rawbook')));
+  ok(by('rawbook').n === 1 && by('rawbook').t[0] === 'Raw Tune/John Doe', 'rawbook ' + JSON.stringify(by('rawbook')));
   // .html export still works and its link matches
   ok(await ev(abc => CT.songs.importText(abc).songs.length === 1, abc), 'html export');
 

@@ -1403,11 +1403,24 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (!playlist && songs.length > 1) playlist = 'Imported Playlist';
     return { playlist, songs };
   }
-  function composerDisplay(c) {
-    // charts store "Last First"; show "First Last" for two-word names
+  // Chart links (iReal style) store a composer as "Last First"; the library stores "First Last", as typed in
+  // Song details. flipName swaps a plain two-word name either way; anything else is left as it is.
+  function flipName(c) {
     c = (c || '').trim(); const w = c.split(/\s+/);
-    return w.length === 2 && !/[()&,-]/.test(c) ? w[1] + ' ' + w[0] : c;
+    return w.length === 2 && !/[()&,\/\d%]/.test(c) && !/^the$/i.test(w[0]) ? w[1] + ' ' + w[0] : c;
   }
+  function composerDisplay(c) { return (c || '').trim(); }
+  // composers in a field: "A / B", "A & B", "A, B", "A and B"
+  const splitComposers = c => (c || '').trim().split(/\s*[\/&]\s*|\s*,\s*|\s+and\s+/i).filter(Boolean);
+  // "Miles Davis" -> "Davis, Miles"; a one-word name stays; a suffix (Jr., Sr., II, III) stays with the first names
+  function lastFirst(name) {
+    // bands and credits ("The Jackson 5 (Mizell-Perren)") stay as written
+    const w = name.trim().split(/\s+/); if (w.length < 2 || /[()\d%]/.test(name) || /^the$/i.test(w[0])) return name.trim();
+    let i = w.length - 1; if (i > 1 && /^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w[i])) i--;
+    return w[i] + ', ' + w.slice(0, i).concat(w.slice(i + 1)).join(' ');
+  }
+  // the composer line shown when the list is sorted by composer
+  function composerSorted(c) { return splitComposers(c).map(lastFirst).join(' / '); }
   // Every song in a shared chart file (HTML export), a pasted link, or a text with several links.
   function importText(text) {
     // a targetnote file carries every song's own settings in a data block; its link is for chart apps
@@ -1443,7 +1456,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const e = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const name = playlist || (songs.length === 1 ? songs[0].title : songs.length + ' songs');
     const link = encodeLink(songs, songs.length > 1 ? (playlist || 'targetnote') : playlist);
-    const keep = songs.map(x => ({ title: x.title, composer: x.composer, style: x.style, key: x.key, music: x.music, comp: x.comp, bpm: x.bpm, repeats: x.repeats, band: x.band, tempo: x.tempo, reps: x.reps, loop: x.loop, tr: x.tr }));
+    const keep = songs.map(x => ({ title: x.title, composer: x.composer, cn: 1, style: x.style, key: x.key, music: x.music, comp: x.comp, bpm: x.bpm, repeats: x.repeats, band: x.band, tempo: x.tempo, reps: x.reps, loop: x.loop, tr: x.tr }));
     const data = JSON.stringify({ app: 'targetnote', format: 1, exported: new Date().toISOString(), playlist: playlist || null, songs: keep }).replace(/<\//g, '<\\/');
     const rows = songs.map(x => `<li><b>${e(x.title)}</b>${x.composer ? ' · ' + e(composerDisplay(x.composer)) : ''}</li>`).join('');
     return `<!DOCTYPE html>
@@ -1455,11 +1468,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
 <script type="application/json" id="targetnote-data">${data}<\/script>
 </body></html>`;
   }
-  // library order: title, composer (charts store the surname first), or newest added first
+  // library order: title, composer (by last name), or newest added first
   function sortSongs(list, by) {
     const idx = new Map(all().map((x, i) => [x.id, i])), t = (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
     const l = list.slice();
-    if (by === 'composer') l.sort((a, b) => (!a.composer - !b.composer) || a.composer.localeCompare(b.composer, undefined, { sensitivity: 'base' }) || t(a, b));
+    const ck = new Map(l.map(x => [x, composerSorted(x.composer)]));
+    if (by === 'composer') l.sort((a, b) => (!ck.get(a) - !ck.get(b)) || ck.get(a).localeCompare(ck.get(b), undefined, { sensitivity: 'base' }) || t(a, b));
     else if (by === 'added') l.sort((a, b) => (b.created || 0) - (a.created || 0) || (idx.get(b.id) || 0) - (idx.get(a.id) || 0));
     else if (by === 'title') l.sort(t);
     return l;
@@ -1469,17 +1483,20 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function snapOrig(s) { const o = {}; ORIG_KEYS.forEach(k => { o[k] = s[k] == null ? '' : s[k]; }); return o; }
   function changedFromOrig(s) { return !!s.orig && ORIG_KEYS.some(k => String(s.orig[k] == null ? '' : s.orig[k]) !== String(s[k] == null ? '' : s[k])); }
   function revertToOrig(s) { if (s.orig) ORIG_KEYS.forEach(k => { s[k] = s.orig[k]; }); return s; }
+  // cn marks a song whose composer is stored "First Last"; songs from chart links and older saves are flipped once
   function normSong(s) {
+    const fix = c => s.cn ? (c || '') : flipName(c);
     const n = {
-      id: s.id || uid(), title: s.title || 'Untitled', composer: s.composer || '', style: s.style || '', key: s.key || 'C',
+      id: s.id || uid(), title: s.title || 'Untitled', composer: fix(s.composer), cn: 1, style: s.style || '', key: s.key || 'C',
       music: s.music || '', comp: s.comp || '', bpm: s.bpm || 0, repeats: s.repeats || 0,
       band: s.band || null, tempo: s.tempo || 0, reps: s.reps || 0, loop: !!s.loop, tr: s.tr || 0, created: s.created || Date.now(), updated: s.updated || Date.now()
     };
     n.orig = s.orig && typeof s.orig === 'object' ? snapOrig(s.orig) : snapOrig(n);
+    if (!s.cn && s.orig && typeof s.orig === 'object') n.orig.composer = fix(n.orig.composer);
     return n;
   }
   function encodeLink(songs, playlist) {
-    const enc = s => [s.title, s.composer || 'Unknown', '', s.style || 'Medium Swing', s.key || 'C', '', packMusic(s.music), s.comp || '', s.bpm || 0, s.repeats || 0].join('=');
+    const enc = s => [s.title, flipName(s.composer) || 'Unknown', '', s.style || 'Medium Swing', s.key || 'C', '', packMusic(s.music), s.comp || '', s.bpm || 0, s.repeats || 0].join('=');
     let body = songs.map(enc).join('===');
     if (songs.length > 1 || playlist) body += '===' + (playlist || 'targetnote');
     return 'irealb://' + encodeURIComponent(body).replace(/%3D/g, '=').replace(/%2F/g, '/');
@@ -1635,7 +1652,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   CT.songs = {
     parseChord, chordParts, chordText, prettyQual, pcOf, keyInfo, keyName, flatsFor, spellPC, transposeRaw,
     parseChart, serializeChart, resolveBars, playOrder, songTimeline, TS_BEATS, tsLabel,
-    decodeLink, encodeLink, importText, exportHTML, sortSongs, unpackMusic, packMusic, composerDisplay, normSong, styleFor, defaultBpm,
+    decodeLink, encodeLink, importText, exportHTML, sortSongs, unpackMusic, packMusic, composerDisplay, composerSorted, normSong, styleFor, defaultBpm,
     all, get, save, remove, addMany, saveAll, uid, duplicate,
     beatCell, cellsForBar, spreadBar, setBeat, cellAt, snapOrig, changedFromOrig, revertToOrig,
     lists, saveLists, getList, listByName, listSongs, createList, renameList, deleteList, dupList, addToList, removeFromList, moveToList, moveInList, listsOf, importGroups
@@ -6994,9 +7011,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // a row that slides left to show its delete button
   const swipeRow = (inner, act, id, label) => `<div class="sgrow sw" data-swipe="1"><div class="sgsw">${inner}</div><button class="sgdel" data-act="${act}" data-id="${esc(id)}">${label}</button></div>`;
   function songRows(shown, picked) {
-    const inPl = !!G.pl;
+    const inPl = !!G.pl, byComp = sortBy() === 'composer';
     return `<div class="sglist${G.picking ? ' picking' : ''}">${shown.map(s => { const v = songView(s), on = picked.has(s.id);
-      const main = `<div class="grow"><b>${esc(s.title)}</b><div class="small">${esc(S.composerDisplay(s.composer))}</div></div><div class="sgmeta"><span>${esc(v.keyText.replace(' major', '').replace(' minor', 'm'))}</span><span class="small">${esc(STYLE_NAME(v.style))}</span></div>`;
+      const main = `<div class="grow"><b>${esc(s.title)}</b><div class="small">${esc(byComp ? S.composerSorted(s.composer) : S.composerDisplay(s.composer))}</div></div><div class="sgmeta"><span>${esc(v.keyText.replace(' major', '').replace(' minor', 'm'))}</span><span class="small">${esc(STYLE_NAME(v.style))}</span></div>`;
       return G.picking ? `<button class="sgrow${on ? ' on' : ''}" data-act="sg-pickone" data-id="${esc(s.id)}"><span class="sgck">${Ic(on ? 'check' : 'circle', 22)}</span>${main}</button>`
         : swipeRow(`<button class="sgopen" data-act="sg-open" data-id="${esc(s.id)}">${main}</button><button class="sgmore" data-act="sg-songmenu" data-id="${esc(s.id)}" aria-label="Song options">${Ic('more', 18)}</button>`, inPl ? 'sg-swremove' : 'sg-swdel', s.id, inPl ? 'Remove' : 'Delete'); }).join('')}</div>`;
   }
