@@ -105,15 +105,18 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function newBar() { return { start: '|', end: '|', cells: [] }; }
   const hasContent = b => b.cells.length || b.ts || b.section || b.ending || b.segno || b.coda || b.text || b.fermata;
   function parseChart(str) {
-    const bars = []; let cur = newBar(), small = false, ys = 0, i = 0;
+    const bars = []; let cur = newBar(), small = false, ys = 0, i = 0, opened = false;
     const push = endCh => {
+      // a bar line right after a closing repeat, section or final line opens a real bar (blank or not); spaces alone there are layout filler
+      const open = opened; opened = false;
       // a note written after the final bar line belongs under the last bar
       if (!endCh && !cur.cells.length && cur.text && bars.length && !cur.section && !cur.ts && !cur.segno && !cur.coda && !cur.ending) { const p = bars[bars.length - 1]; p.text = p.text ? p.text + ' ' + cur.text : cur.text; cur = newBar(); return; }
       if (hasContent(cur)) {
         cur.end = endCh || '|';
-        if ((!endCh || (bars.length && /[}\]Z]/.test(bars[bars.length - 1].end))) && cur.cells.every(c => c == null) && !cur.ts && !cur.section && !cur.text && !cur.segno && !cur.coda && !cur.ending) cur.filler = true;
+        if ((!endCh || (bars.length && /[}\]Z]/.test(bars[bars.length - 1].end))) && cur.cells.every(c => c == null) && !open && !cur.ts && !cur.section && !cur.text && !cur.segno && !cur.coda && !cur.ending) cur.filler = true;
         bars.push(cur);
       } else if (endCh && endCh !== '|' && bars.length && !bars[bars.length - 1].filler) bars[bars.length - 1].end = endCh;
+      else if (endCh === '|' && bars.length && /[}\]Z]/.test(bars[bars.length - 1].end)) opened = true;
       cur = newBar(); if (ys) { cur.ys = ys; ys = 0; }
     };
     while (i < str.length) {
@@ -157,7 +160,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     bars.forEach((b, k) => {
       // opening bar line: shared with the previous bar's closing line unless this bar opens a repeat or section
       if (b.start === '{' || b.start === '[') out += b.start;
-      else if (prevEnd == null || prevEnd === 'Z' || prevEnd === '}' || prevEnd === ']') { if (!b.filler && prevEnd == null) out += '|'; }
+      else if (prevEnd == null || prevEnd === 'Z' || prevEnd === '}' || prevEnd === ']') { if (!b.filler && (prevEnd == null || !b.cells.some(c => c != null))) out += '|'; }
       if (b.ys) out += 'Y'.repeat(b.ys);
       if (b.ts) out += 'T' + b.ts;
       if (b.section) out += '*' + b.section;
@@ -191,7 +194,11 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (!pts.length) return null;
     let beatsAt;
     if (n === beats) beatsAt = pts.map(p => p.i);
-    else {
+    else if (n > beats) {
+      // more cells than beats: a cell belongs to the beat whose span holds it (the spans the editor draws)
+      beatsAt = pts.map(p => { let b = 0; while (b + 1 < beats && beatCell(n, beats, b + 1) <= p.i) b++; return b; });
+      if (beatsAt.some((b, k) => k && b <= beatsAt[k - 1])) beatsAt = pts.map((p, j) => Math.min(beats - 1, Math.floor(j * beats / pts.length)));
+    } else {
       beatsAt = pts.map(p => Math.round(p.i * beats / Math.max(1, n)));
       const bad = beatsAt.some((b, k) => (k && b <= beatsAt[k - 1]) || b >= beats) || beatsAt[0] !== 0;
       if (bad) {
@@ -448,7 +455,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const only = b.cells.filter(c => c != null);
     const isRep = only.length && only.every(c => c.x || c.r);
     const twoBar = only.length && only.every(c => c.r);
-    if (!isRep && b.cells.length >= beats) return beats;
+    // already one cell per beat (or the editor's 4-cell grid): nothing to rewrite; any other count is put on the beat grid
+    if (!isRep && (b.cells.length === beats || b.cells.length === cellsForBar({ cells: [] }, beats))) return beats;
     const fromSegs = (bar, r) => {
       const L = cellsForBar({ cells: [] }, r.beats), cells = new Array(L).fill(null);
       r.segs.forEach(sg => { cells[beatCell(L, r.beats, sg.b)] = sg.chord ? { c: parseChord(sg.chord.raw) } : { n: 1 }; });
@@ -459,7 +467,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       // the bar after a two-bar repeat sign is part of it
       if (twoBar && bars[i + 1] && !bars[i + 1].cells.some(c => c != null)) { fromSegs(bars[i + 1], res[i + 1]); delete bars[i + 1].filler; }
     } else {
-      const L = cellsForBar(b, beats), cells = new Array(L).fill(null);
+      const L = cellsForBar({ cells: [] }, beats), cells = new Array(L).fill(null);
       (res[i].slots || []).forEach(sl => { if (!sl.hold) cells[beatCell(L, beats, sl.b)] = sl.chord ? { c: sl.chord } : { n: 1 }; });
       b.cells = cells;
     }
@@ -477,8 +485,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const only = bar.cells.filter(c => c != null);
     if (only.length && only.every(c => c.x || c.r)) return beat === 0 ? only[0] : null;
     const n = bar.cells.length; if (!n) return null;
-    if (n < beats) { const sl = barSlots(bar, beats) || []; const f = sl.find(x => x.b === beat && !x.hold); return f ? (f.chord ? { c: f.chord } : { n: 1 }) : null; }
-    return bar.cells[beatCell(n, beats, beat)] || null;
+    if (n === beats) return bar.cells[beat] || null;
+    const sl = barSlots(bar, beats) || []; const f = sl.find(x => x.b === beat && !x.hold); return f ? (f.chord ? { c: f.chord } : { n: 1 }) : null;
   }
 
   // ------------------------------------------------------------------ our band style for a chart style
