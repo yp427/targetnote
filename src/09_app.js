@@ -127,7 +127,7 @@
   }
   function pathToggle(path) {
     const I = CT.kit.I;
-    return `<div class="ptoggle"><button class="${path === 'screen' ? 'on' : ''}" data-act="pick-path" data-v="screen" aria-label="Screen pathway">${I('phone', 18)}</button><button class="${path === 'guitar' ? 'on' : ''}" data-act="pick-path" data-v="guitar" aria-label="Guitar pathway">${I('guitar', 20)}</button></div>`;
+    return `<div class="ptoggle"><button class="${path === 'screen' ? 'on' : ''}" data-act="pick-path" data-v="screen" aria-label="Screen pathway">${I('phone', 18)}</button><button class="${path === 'guitar' ? 'on' : ''}" data-act="pick-path" data-v="guitar" aria-label="Guitar pathway">${I('guitar', 20)}</button><button class="${path === 'sheets' ? 'on' : ''}" data-act="sg-lib" aria-label="Lead sheets">${I('clef', 22)}</button></div>`;
   }
   function homeHTML() {
     const K = CT.kit, I = K.I;
@@ -1012,7 +1012,7 @@
     try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
   }
   A.showSheet = showSheet; A.closeSheet = closeSheet;
-  A.render = render; A.endSession = endSession; A.startSession = startSession; A.freeCfg = freeCfg; A.packetCfg = packetCfg; A.ensureAudio = ensureAudio; A.startScreen = startScreen; A.startGuitar = startGuitar;
+  A.render = render; A.pathToggle = pathToggle; A.endSession = endSession; A.startSession = startSession; A.freeCfg = freeCfg; A.packetCfg = packetCfg; A.ensureAudio = ensureAudio; A.startScreen = startScreen; A.startGuitar = startGuitar;
   CT.app = A;
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init(); }
 })();

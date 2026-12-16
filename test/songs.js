@@ -51,7 +51,7 @@ const html = fs.readFileSync(__dirname + '/fixtures/abc.html', 'utf8');
   const rv = await page.evaluate(() => { const s = CT.songs.all()[0]; return s.music === s.orig.music && !CT.songs.changedFromOrig(s); }); if (!rv) throw new Error('revert');
   await page.click('[data-act=sg-edit]');
   // new song
-  await page.click('[data-act=sg-back]'); await page.click('[data-act=sg-new]'); await page.waitForTimeout(100); await shot('new-meta');
+  await page.click('[data-act=sg-back]'); await page.click('[data-act=sg-addmenu]'); await page.click('.sgmenu [data-act=sg-new]'); await page.waitForTimeout(100); await shot('new-meta');
   await page.fill('#sgm-title', 'Blues in F'); await page.click('[data-act=sg-savemeta]'); await page.click('[data-act=sg-etab][data-v=bar]');
   const bl = ['F7', 'Bb7', 'F7', 'F7', 'Bb7', 'Bb7', 'F7', 'D7', 'G-7', 'C7', 'F7 D7', 'G-7 C7'];
   for (let i = 0; i < 12; i++) { await page.click(`.lbar[data-bar="${i}"]`); await page.fill('#sgchords', bl[i]); await page.click('[data-act=sg-setchords]'); }
@@ -83,7 +83,7 @@ const html = fs.readFileSync(__dirname + '/fixtures/abc.html', 'utf8');
   await page.click('[data-act=sg-resdone]'); await page.click('[data-act=sg-practice]'); await page.click('[data-act=sg-pland][data-v=bar]'); await page.click('[data-act=sg-pstart]'); await page.waitForTimeout(4500); await shot('practice-guitar');
   await page.click('[data-act=sg-ppause]'); await page.waitForTimeout(100); await shot('practice-paused'); await page.click('[data-act=sg-pquit]');
   // Open mode with a song
-  await page.click('[data-act=sg-back]'); await page.click('[data-act=sg-close]');
+  await page.click('[data-act=sg-back]'); await page.click('#songroot .ptoggle [data-v=guitar]');
   await page.evaluate(() => { A.pathway = 'guitar'; A.tab = 'free'; A.free.drill = 'land'; A.free.rung = 'song'; A.render(); }); await page.waitForTimeout(100); await shot('open-song', true);
   await page.click('[data-act=free-start]'); await page.waitForTimeout(3000);
   const st = await page.evaluate(() => CT.songState.view + ' ' + (CT.songState.run && CT.songState.run.status)); if (!/practice running/.test(st)) throw new Error('open start ' + st);

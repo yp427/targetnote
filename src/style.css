@@ -320,11 +320,13 @@ h2 .ic{display:inline-block;vertical-align:-2px;margin-right:2px}
    (WebKit hit-tests 4px down at the top centre and fills the status bar with that element's colour).
    Needs status-bar-style "default": with black-translucent the blur stays whatever the page does. */
 #topedge{position:fixed;top:0;left:0;right:0;height:calc(var(--safe-t) + 12px);background-color:var(--bg);z-index:1;pointer-events:none}
-#brand{flex:none;display:flex;align-items:center;padding:calc(var(--safe-t) + 12px) 16px 4px;color:var(--text)}
+#brand,.sgbrand{flex:none;display:flex;align-items:center;padding:calc(var(--safe-t) + 12px) 16px 4px;color:var(--text)}
 /* Fixed whole-pixel box (lockup is 1179x248, so 22px tall is 104.6 wide): iOS WebKit can draw an auto-width inline SVG
    from a cached bitmap that looks soft. No opacity on press either, since that pushes the logo into its own layer. */
-#brand svg{height:22px;width:105px;display:block;shape-rendering:geometricPrecision}
-#brandbtn{display:flex;align-items:center;padding:6px 8px 6px 0;margin:-6px 0;border-radius:10px;color:inherit}#brandbtn:active{color:var(--dim)}
+#brand svg,.sgbrand svg{height:22px;width:105px;display:block;shape-rendering:geometricPrecision}
+#brandbtn,.sgbrand button{display:flex;align-items:center;padding:6px 8px 6px 0;margin:-6px 0;border-radius:10px;color:inherit}#brandbtn:active,.sgbrand button:active{color:var(--dim)}
+.sgbrand+.sgtop{padding-top:10px}
+.sghh{padding:10px 16px 0;margin-bottom:10px}
 #app:has(#tabs[hidden]) #brand{display:none}
 #app:not(:has(#tabs[hidden])) #view{padding-top:10px}
 .title h1.tlogo{margin:6px 0 10px;line-height:0;color:var(--text)}.title h1.tlogo svg{height:44px;width:auto;max-width:100%}
@@ -421,6 +423,12 @@ html.fit #view{padding-left:calc(16px + var(--safe-l));padding-right:calc(16px +
 .sgtabs{padding:0 16px 10px}.sgtabs .seg{max-width:360px}
 .sgsort{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}.sgsort::-webkit-scrollbar{display:none}
 .sgsort .chip{flex:none;padding:6px 11px;font-size:12px}.sgsort .small{flex:none;margin-right:2px}
+/* library: chips spread evenly, circled-check Select at the end, floating + bottom right */
+.sgv-lib .sgsort{justify-content:space-between}
+.sgselb{flex:none;width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;color:var(--dim)}.sgselb:active{color:var(--acc)}
+.sgfab{position:absolute;right:calc(18px + var(--safe-r));bottom:calc(22px + var(--safe-b));width:58px;height:58px;border-radius:29px;background:var(--acc);color:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:3}
+.sgfab:active{transform:scale(.94)}.sgfab svg{width:26px;height:26px;stroke:currentColor}
+#songroot:has(.sgfab) .sgscroll{padding-bottom:96px}
 .sgtoast.act{display:flex;align-items:center;gap:14px;padding:6px 6px 6px 16px}
 .sgtoast.act button{background:var(--bg);color:var(--text);border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px}
 .sgmrow .grow .small{display:block;margin-top:2px;font-size:12px;line-height:1.3}

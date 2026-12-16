@@ -18,9 +18,10 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
     window.finishAt = async (ms, wrong) => {
       const s = await live(), p = s.prompt;
       for (let i = 0; i < (wrong || 0); i++) { const c = p.pl.tones.find(t => !p.targets.some(x => x.s === t.s && x.f === t.f)) || { s: 0, f: 30 }; s.tap(c.s, c.f + (c.f > 20 ? i : 0)); }
+      const ended = p.resolved;
       p.t0 = performance.now() - ms;
       while (!p.resolved) { const need = p.kind === 'task' ? p.targets.filter(t => t.deg === p.order[p.phaseIdx]) : p.targets; for (const t of need) s.tap(t.s, t.f); }
-      return { n: p.nNotes, allow: p.allowMs, fb: s.view.feedback && { tier: s.view.feedback.cr.tier, pts: s.view.feedback.cr.pts, text: s.view.feedback.text } };
+      return { n: p.nNotes, allow: p.allowMs, ended, fb: s.view.feedback && { tier: s.view.feedback.cr.tier, pts: s.view.feedback.cr.pts, text: s.view.feedback.text } };
     };
     window.endNow = async () => { for (let i = 0; i < 300 && !A.result; i++) await w(30); return A.result; };
   });
@@ -54,7 +55,7 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
   ok(r[2].fb.tier === 'half' && r[2].fb.pts === r[2].n / 2, '0.5 s late earns half (' + r[2].fb.text + ')');
   ok(r[3].fb.tier === 'half' && r[3].fb.pts === r[3].n / 2, '0.98 s late still earns half (' + r[3].fb.text + ')');
   ok(r[4].fb.tier === 'zero' && r[4].fb.pts === 0, '1.1 s late earns nothing (' + r[4].fb.text + ')');
-  ok(r[5].fb.tier === 'full' && r[5].fb.pts === r[5].n - 1, 'a wrong tap costs one note point (' + r[5].fb.text + ')');
+  ok(r[5].fb.tier === 'zero' && r[5].fb.pts === 0 && r[5].ended, 'a wrong first tap ends the prompt with no points (' + r[5].fb.text + ')');
   if (SHOTS) {
     await page.evaluate(async () => { const s = await live(); s.prompt.t0 = performance.now() - s.prompt.allowMs * 0.45; });
     await page.waitForTimeout(120); await page.screenshot({ path: SHOTS + '/prompt-countdown.png' });
@@ -125,13 +126,22 @@ const ok = (cond, msg) => { console.log((cond ? 'PASS ' : 'FAIL ') + msg); if (!
     const def = A.settings.screenTime; A.result = null; A.startScreen(10, 'tR');
     let s = await live(); const p = s.prompt; const al = p.allowMs, lim = !!p.tLimit, bar = !!document.querySelector('.ptime');
     const slow = await finishAt(30000); await w(900);
-    const wrong = await finishAt(30000, 1); s.cancel(false); A.session = null;
-    return { def, al, lim, bar, slow, wrong, label: CT.kit.timeLabel(def) };
+    const wrong = await finishAt(30000, 1); await w(1400);
+    // find one note, then tap a wrong one: the prompt ends and keeps that one note
+    s = await live(); const q = s.prompt; let part = null;
+    if (q.targets.length > 1) {
+      s.tap(q.targets[0].s, q.targets[0].f); const c = q.pl.tones.find(t => !q.targets.some(x => x.s === t.s && x.f === t.f)) || { s: 0, f: 30 }; s.tap(c.s, c.f);
+      part = { n: q.targets.length, resolved: q.resolved, fb: s.view.feedback && s.view.feedback.cr };
+      await w(1400); part.next = A.session.prompt !== q && !A.session.prompt.resolved;
+    }
+    s.cancel(false); A.session = null;
+    return { def, al, lim, bar, slow, wrong, part, label: CT.kit.timeLabel(def) };
   });
   ok(off.def === 'off' && off.label === 'Untimed', 'timer is off by default (' + off.def + ')');
   ok(off.al == null && !off.lim && !off.bar, 'untimed prompt has no limit, no auto-end, no countdown bar');
   ok(off.slow.fb.tier === 'full' && off.slow.fb.pts === off.slow.n, 'untimed: a 30 s finish still earns full points (' + off.slow.fb.text + ')');
-  ok(off.wrong.fb.tier === 'half' && off.wrong.fb.pts === off.wrong.n - 1, 'untimed: a wrong tap still costs a note point (' + off.wrong.fb.text + ')');
+  ok(off.wrong.ended && off.wrong.fb.tier === 'zero' && off.wrong.fb.pts === 0, 'untimed: a wrong first tap ends the prompt with no points (' + off.wrong.fb.text + ')');
+  ok(!off.part || (off.part.resolved && off.part.fb.pts === 1 && off.part.fb.tier === 'half' && off.part.next), 'untimed: found 1, then a wrong tap: prompt ends with 1/' + (off.part && off.part.n) + ' and the next prompt starts ' + JSON.stringify(off.part));
 
   await page.evaluate(() => { setOff('off'); A.result = null; A.session = null; A.pathway = 'screen'; A.tab = 'settings'; A.render(); });
   await page.waitForTimeout(200);
