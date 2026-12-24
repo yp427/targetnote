@@ -203,6 +203,8 @@
     ['sweep', 'Sweeps', 'guitar', 'Play every note of one degree in the shape, exact octaves, one direction per prompt: low to high, then high to low, then mixed.'],
     ['land', 'Land on the beat', 'guitar', 'A backing band plays. Play the target chord tone so it sounds on beat 1 of the chord.']
   ];
+  // the lead sheet picked as the Open landing backing, if any
+  const freeSong = () => A.free.drill === 'land' && A.free.rung === 'song' ? A.free.song : null;
   function freeHTML() {
     const f = A.free, st = A.settings, path = A.pathway || 'screen';
     const list = DRILLS.filter(d => d[2] === path);
@@ -229,7 +231,7 @@
       h += `<div class="field"><label>Targets</label>${seg('free-set', 'plan', [['fixed', 'One degree'], ['announced', 'Shown ahead'], ['live', 'Called live']], f.plan)}</div>`;
       if (f.plan === 'fixed') h += `<div class="field"><label>Degree</label><div class="chips">${['R', '3', '5'].map(d => chip('free-set', `data-k="deg" data-v="${d}"`, `<span class="dg-${d}">${d}</span>`, f.deg === d)).join('')}</div></div>`;
       h += `<div class="field"><label>Style</label><div class="chips">${Object.values(CT.STYLES).map(s => chip('set', `data-k="style" data-v="${s.id}"`, s.name, st.style === s.id)).join('')}</div></div>`;
-      h += `<div class="field"><label>Band</label>${CT.styleUI.summary(st.style, freeBpm())}</div>`;
+      h += `<div class="field"><label>Band</label>${CT.styleUI.summary(st.style, freeBpm(), freeSong())}</div>`;
       h += `<div class="field"><label>Where to land</label>${seg('set', 'timing', [['beat', 'On beat 1'], ['anticip', 'Just before'], ['either', 'Either']], st.timing)}</div>`;
       if (f.rung === 'song') h += `<div class="field"><label>Land on</label>${seg('free-set', 'songLand', [['bar', 'Every bar'], ['bar2', 'Every other bar']], f.songLand === 'bar2' ? 'bar2' : 'bar')}</div><div class="field"><label>Position</label>${seg('free-set', 'songFollow', [[0, 'Stay in the key'], [1, 'Move with each chord']], f.songFollow ? 1 : 0)}</div>`;
       if (f.rung === 1) h += `<div class="field"><label>Loop length</label>${seg('set', 'loopBars', [[2, '2 bars'], [4, '4 bars'], [8, '8 bars']], st.loopBars)}</div>`;
@@ -788,7 +790,7 @@
         if (!loop || bi >= loop.bars) { loop = CT.buildLoop({ rung: 3, quality: 'major', key: Math.floor(Math.random() * 12), richness: st.richness, variety: 2, sess }); bi = 0; loop.chords.forEach((c, i) => { c.startBar = loop.chords.slice(0, i).reduce((a, x) => a + x.bars, 0); }); }
         let ci = 0; loop.chords.forEach((c, i) => { if (bi >= c.startBar) ci = i; });
         const c = loop.chords[ci], nx = loop.chords[Math.min(ci + 1, loop.chords.length - 1)];
-        const M = CT.meterFor(null);   // read every bar, so a new time signature is heard from the next bar
+        const M = CT.styleUI.meterOf(A.sheet).M;   // read every bar, so a new time signature is heard from the next bar
         A.band.loopBar({ t0: t, spb, meter: M, chord: c, next: bi + 1 >= loop.bars ? loop.chords[0] : (loop.chords[ci + 1] && bi + 1 >= loop.chords[ci + 1].startBar ? loop.chords[ci + 1] : c), swing: CT.swingFor(st.style), walking: Math.random() < 0.6 });
         t += M.beats * spb; bi++;
       }
@@ -944,7 +946,10 @@
     if (s) {
       // the band keeps playing and picks up each change from the next bar
       showSheet({ type: 'style', where: 'session', style: s.cfg.style, liveTempo: s.cfg.kind === 'free' && !!s.land });
-    } else showSheet({ type: 'style', where: A.tab === 'free' && A.free.drill === 'land' ? 'free' : 'settings', style: A.settings.style });
+    } else {
+      const free = A.tab === 'free' && A.free.drill === 'land';
+      showSheet({ type: 'style', where: free ? 'free' : 'settings', style: A.settings.style, song: free ? freeSong() : null });
+    }
   }
   function closeSheet() {
     if (A.sheet && A.sheet.type === 'style' && A.demo) demoBand();

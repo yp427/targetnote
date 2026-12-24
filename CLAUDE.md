@@ -26,7 +26,7 @@ Design rules and history: HANDOFF.md (read only when the task touches pathway or
 | 04c_guitar.js | comping guitar sample sprite loader | style_opts_audio |
 | 04d_fretsound.js | fret tap sounds in Screen drills | fret_sound |
 | 04g_rock.js | Rock Dreams style: drums, bass, comping | meter |
-| 04h_meter.js | playback time signatures (METERS, meterFor, remapSegs, `meterBar` groove for non-4/4) | meter |
+| 04h_meter.js | playback time signatures (METERS, meterFor, remapSegs, `meterBar` groove for non-4/4); songs play as written, override per song (`song.meter`) | meter, song_meter |
 | 04i_arp.js | Arpeggios option (rock, lo-fi, R&B, bossa): switch + Less..Always amount | meter |
 | 04j_splash_sound.js | splash sound: plays assets/splash.mp3 (Yash's recorded arpeggio, cleaned, fade baked in) (`loadSplash`, `splashArp`, `SPLASH_LEAD`) | splash |
 | 05_program.js | pathway steps, `how` text, mastery rules | packet, order |
