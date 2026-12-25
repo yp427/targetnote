@@ -414,7 +414,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const e = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const name = playlist || (songs.length === 1 ? songs[0].title : songs.length + ' songs');
     const link = encodeLink(songs, songs.length > 1 ? (playlist || 'targetnote') : playlist);
-    const keep = songs.map(x => ({ title: x.title, composer: x.composer, cn: 1, style: x.style, key: x.key, music: x.music, comp: x.comp, bpm: x.bpm, repeats: x.repeats, band: x.band, tempo: x.tempo, reps: x.reps, loop: x.loop, tr: x.tr }));
+    const keep = songs.map(x => ({ title: x.title, composer: x.composer, cn: 1, style: x.style, key: x.key, music: x.music, comp: x.comp, bpm: x.bpm, repeats: x.repeats, band: x.band, tempo: x.tempo, reps: x.reps, loop: x.loop, tr: x.tr, meter: x.meter }));
     const data = JSON.stringify({ app: 'targetnote', format: 1, exported: new Date().toISOString(), playlist: playlist || null, songs: keep }).replace(/<\//g, '<\\/');
     const rows = songs.map(x => `<li><b>${e(x.title)}</b>${x.composer ? ' · ' + e(composerDisplay(x.composer)) : ''}</li>`).join('');
     return `<!DOCTYPE html>
@@ -452,7 +452,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const n = {
       id: s.id || uid(), title: s.title || 'Untitled', composer: fix(s.composer), cn: 1, style: s.style || '', key: s.key || 'C',
       music: s.music || '', comp: s.comp || '', bpm: s.bpm || 0, repeats: s.repeats || 0,
-      band: s.band || null, tempo: s.tempo || 0, reps: s.reps || 0, loop: !!s.loop, tr: s.tr || 0, created: s.created || Date.now(), updated: s.updated || Date.now()
+      band: s.band || null, tempo: s.tempo || 0, reps: s.reps || 0, loop: !!s.loop, tr: s.tr || 0, meter: s.meter || '', created: s.created || Date.now(), updated: s.updated || Date.now()
     };
     n.orig = s.orig && typeof s.orig === 'object' ? snapOrig(s.orig) : snapOrig(n);
     if (!s.cn && s.orig && typeof s.orig === 'object') n.orig.composer = fix(n.orig.composer);

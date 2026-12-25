@@ -40,7 +40,7 @@
   function songView(song) {
     const ki = S.keyInfo(song.key), tr = song.tr || 0, pc = mod(ki.pc + tr, 12);
     return { tr, minor: ki.minor, keyPC: pc, flats: S.flatsFor(pc, ki.minor), keyText: S.spellPC(pc, S.flatsFor(pc, ki.minor)).replace('b', '♭').replace('#', '♯') + (ki.minor ? ' minor' : ' major'),
-      style: song.band || S.styleFor(song), tempo: song.tempo || S.defaultBpm(song), reps: CT.reps.clamp(song.reps || CT.reps.DEF), loop: !!song.loop };
+      style: song.band || S.styleFor(song), tempo: song.tempo || S.defaultBpm(song), reps: CT.reps.clamp(song.reps || CT.reps.DEF), loop: !!song.loop, meter: song.meter || '' };
   }
   function saveSong(song, keepUndo) {
     const old = S.get(song.id);
@@ -437,7 +437,7 @@
   async function wake(on) { try { if (on && A.settings.wakeLock && navigator.wakeLock) G.wake = await navigator.wakeLock.request('screen'); else if (!on && G.wake) { await G.wake.release(); G.wake = null; } } catch (e) { } }
   function listen(song, fromBar) {
     stopRun(); A.ensureAudio(true); const v = songView(song);
-    const run = G.run = new CT.SongRun(song, { mode: 'listen', tempo: v.tempo, style: v.style, repeats: v.reps, loop: v.loop, transpose: v.tr, flats: v.flats }, env());
+    const run = G.run = new CT.SongRun(song, { mode: 'listen', tempo: v.tempo, style: v.style, meter: v.meter, repeats: v.reps, loop: v.loop, transpose: v.tr, flats: v.flats }, env());
     let k = 0; if (fromBar != null) { const f = run.items.findIndex(it => it.bar === fromBar); if (f >= 0) k = f; }
     run.start(k); wake(true); loop();
   }
@@ -474,7 +474,7 @@
   function startPractice(song, opts) {
     stopRun(); A.ensureAudio(true);
     const v = songView(song), p = pset();
-    const o = Object.assign({ mode: 'practice', path: 'guitar', degs: p.degs.slice(), plan: p.plan, landOn: p.landOn, unit: p.unit, follow: !!p.follow, tempo: v.tempo, style: v.style, repeats: v.reps, loop: v.loop, transpose: v.tr, flats: v.flats }, opts || {}, { path: 'guitar' });
+    const o = Object.assign({ mode: 'practice', path: 'guitar', degs: p.degs.slice(), plan: p.plan, landOn: p.landOn, unit: p.unit, follow: !!p.follow, tempo: v.tempo, style: v.style, meter: v.meter, repeats: v.reps, loop: v.loop, transpose: v.tr, flats: v.flats }, opts || {}, { path: 'guitar' });
     if (o.landOn !== 'bar2') o.landOn = 'bar';
     if (!o.degs.length) o.degs = ['R'];
     const run = G.run = new CT.SongRun(song, o, env());
@@ -767,7 +767,7 @@
       case 'sg-setstyle': song.band = d.v; S.save(song); liveUpdate(); draw(); return true;
       case 'sg-band': {
         const st = G.run ? G.run.o.style : songView(song).style;
-        G.sheet = null; draw(); A.showSheet({ type: 'style', where: 'session', style: st }); return true;
+        G.sheet = null; draw(); A.showSheet({ type: 'style', where: 'session', style: st, song: (G.run && G.run.song.id) || song.id }); return true;
       }
       case 'sg-share': G.sheet = { type: 'share' }; draw(); return true;
       case 'sg-copylink': copy(S.encodeLink([song])); return true;
@@ -865,8 +865,10 @@
   function liveUpdate() {
     const run = G.run; if (!run) return;
     const song = run.song && S.get(run.song.id) || cur();
-    if (run.o.mode !== 'listen' || !song) return run.update({});
-    const v = songView(song), ch = { tempo: v.tempo, style: v.style, transpose: v.tr, flats: v.flats, repeats: v.reps, loop: v.loop };
+    if (!song) return run.update({});
+    const v = songView(song);
+    if (run.o.mode !== 'listen') return run.update({ meter: v.meter });
+    const ch = { tempo: v.tempo, style: v.style, meter: v.meter, transpose: v.tr, flats: v.flats, repeats: v.reps, loop: v.loop };
     if (run.o.loop && !v.loop && run.status === 'running') {
       // Loop off: finish the chorus playing now, or play on to the set number if that is further
       const w = run.where(), it = run.items[w.k];

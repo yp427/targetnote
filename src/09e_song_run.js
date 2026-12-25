@@ -18,7 +18,7 @@
   }
   class SongRun {
     // o: { mode: 'listen'|'practice', path: 'guitar', degs, plan: 'announced'|'live', landOn: 'bar'|'bar2',
-    //      unit, follow, tempo, style, repeats, transpose, flats, fromItem }
+    //      unit, follow, tempo, style, meter ('' = as written), repeats, transpose, flats, fromItem }
     constructor(song, o, env) {
       this.song = song; this.o = o; this.env = env; this.id = 'song-' + Date.now().toString(36);
       this.status = 'idle'; this.notes = []; this.events = []; this.view = {}; this.inputMode = o.mode === 'practice' ? 'mic' : 'none';
@@ -29,12 +29,11 @@
       // Loop: the song keeps going chorus after chorus until stopped (tick() adds the next chorus in time)
       const o = this.o, tl = S.songTimeline(this.song, { transpose: o.transpose, flats: o.flats, repeats: o.loop ? Math.max(1, o.loopReps || 1) : o.repeats });
       this.tl = tl; this.items = tl.list; this.spb = 60 / o.tempo;
-      // playback time signature (band pop-up): every bar becomes one bar of that meter, chord changes kept in
-      // place; on 'auto' bars keep their own meter, played with that meter's groove where we have one
-      const auto = CT.meterSetting() === 'auto';
+      // each bar plays in the time signature on the chart. A choice in the band pop-up for this song turns
+      // every bar into one bar of that meter, chord changes kept in place.
       this.items.forEach(it => {
-        const M = CT.meterFor(it.ts);
-        if (auto && (M.id === '4/4' || Math.abs(M.beats - it.beats) > 1e-6)) return;
+        const M = CT.meterFor(it.ts, o.meter);
+        if (!o.meter && M.id === '4/4') return;
         it.segs = CT.remapSegs(it.segs, it.beats, M); it.beats = M.beats; it.meter = M;
       });
       this.cum = [0]; this.items.forEach((it, k) => { this.cum.push(this.cum[k] + it.beats); });

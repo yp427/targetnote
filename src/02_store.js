@@ -35,7 +35,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     levels: { drums: 0.8, bass: 0.75, keys: 0.7 },
     mute: { drums: false, bass: false, keys: false },
     swing: -1, tempoAdj: 0, brightness: 0.6, reverb: 0.35, vinyl: true, richness: 1,
-    meter: 'auto',           // playback time signature: auto (songs as written, drills 4/4) or '3/4', '6/8', ... (04h_meter.js)
+    meter: 'auto',           // playback time signature: drills only: auto (4/4) or '3/4', '6/8', ...; songs keep their own in song.meter (04h_meter.js)
     keysWithMic: 'quiet',    // quiet | on | off
     micOffsetMs: 0, gate: 0.006, calibrated: false, micSens: 'normal', playRms: 0,
     unlockAll: false, wakeLock: true, openMode: false, countIn: true,

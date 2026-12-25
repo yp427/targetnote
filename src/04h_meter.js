@@ -1,8 +1,9 @@
 'use strict';
 var CT = (typeof CT !== 'undefined') ? CT : {};
-// Time signatures for playback (Yash, 2026-12-14): a setting in the band pop-up that plays drills and lead
-// sheets in 2/4, 3/4, 4/4, 5/4, 5/8, 6/8, 7/8 or 12/8 without editing the song. 'auto' keeps each song's
-// own meter and plays drills in 4/4.
+// Time signatures for playback (Yash, 2026-12-14): the band pop-up can play drills and lead sheets in 2/4,
+// 3/4, 4/4, 5/4, 5/8, 6/8, 7/8 or 12/8 without editing the song. Drills share one setting ('auto' is 4/4).
+// Lead sheets play in the time signature written on the chart; a different choice is saved on that song only
+// (song.meter), so it never carries over to other songs.
 // Tempo always counts quarter notes, so an eighth in 6/8 lasts half a beat at the set bpm.
 // 4/4 goes through each style's own groove. Every other meter uses the groove below: the style's own kit
 // sounds, kick and snare placed by the meter's groups, the bass and comping on the group starts.
@@ -21,21 +22,28 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     '7/8': { n: 7, unit: 8, groups: [2, 2, 3], K: [0, 4], S: [2] },
     '12/8': { n: 12, unit: 8, groups: [3, 3, 3, 3], K: [0, 6], S: [3, 9] }
   };
-  const IDS = Object.keys(METERS);
-  IDS.forEach(id => {
+  const IDS = Object.keys(METERS);   // the ones offered in the pop-up
+  // written on some charts, played when a song asks for them
+  Object.assign(METERS, {
+    '6/4': { n: 6, unit: 4, groups: [3, 3], K: [0, 3], S: [2, 5] },
+    '7/4': { n: 7, unit: 4, groups: [4, 3], K: [0, 4], S: [2, 6] },
+    '3/2': { n: 6, unit: 4, groups: [2, 2, 2], K: [0], S: [2, 4] },
+    '9/8': { n: 9, unit: 8, groups: [3, 3, 3], K: [0], S: [6] }
+  });
+  Object.keys(METERS).forEach(id => {
     const M = METERS[id]; M.id = id; M.q = 4 / M.unit; M.beats = M.n * M.q;
     let p = 0; M.starts = M.groups.map(g => { const s = p; p += g; return s; });
     // where the staff draws a beat slash, in quarter beats: every quarter, or every group in eighth meters
     M.slashes = M.unit === 4 ? Array.from({ length: M.n }, (_, i) => i) : M.starts.map(s => s * M.q);
   });
-  // a song's own meter (lead sheet time signature code) when it plays the same length in our table
-  const NATIVE = { '24': '2/4', '34': '3/4', '44': '4/4', '54': '5/4', '68': '6/8', '12': '12/8' };
+  // a song's own meter by lead sheet time signature code (2/2 is a bar of four quarters)
+  const NATIVE = { '22': '4/4', '32': '3/2', '24': '2/4', '34': '3/4', '44': '4/4', '54': '5/4', '64': '6/4', '74': '7/4', '58': '5/8', '68': '6/8', '78': '7/8', '98': '9/8', '12': '12/8' };
   const setting = () => { const s = CT.settings ? CT.settings() : {}; return METERS[s.meter] ? s.meter : 'auto'; };
-  // the meter to play: the playback setting, or for 'auto' the song's own (ts) or 4/4
-  function meterFor(ts) {
-    const m = setting();
-    if (m !== 'auto') return METERS[m];
-    return METERS[NATIVE[ts] || '4/4'];
+  // the meter to play. Drills (no ts): the playback setting, 4/4 on 'auto'. Songs: the time signature on the
+  // chart (ts), unless this song has its own playback choice.
+  function meterFor(ts, choice) {
+    if (ts == null) { const m = setting(); return METERS[m === 'auto' ? '4/4' : m]; }
+    return METERS[choice] || METERS[NATIVE[ts] || '4/4'];
   }
   // a lead sheet bar of `beats` quarter beats played as one bar of meter M: chord changes keep their place
   // in the bar, moved to the nearest beat (or group start in eighth meters)

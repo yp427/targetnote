@@ -25,7 +25,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     out.style = { style: run.o.style, newBand: A.band !== b0 && run.env.band === A.band, sameBar: Math.abs(run.timeOf(a.k) - a.t) < 1e-6 };
     await w(1500);
     // time signature
-    a = keep(); A.settings.meter = '3/4'; CT.saveSettings(A.settings); CT.songUI.liveUpdate();
+    a = keep(); song.meter = '3/4'; CT.songs.save(song); CT.songUI.liveUpdate();
     out.meter = { beats: run.items[a.k].beats, sameBar: Math.abs(run.timeOf(a.k) - a.t) < 1e-6 };
     await w(2000);
     // loop on: more choruses keep coming
