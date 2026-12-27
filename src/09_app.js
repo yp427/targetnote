@@ -347,7 +347,7 @@
     h += `${head('Listening', 'listening')}<div class="card">${micReady() ? '' : `<div class="notice">${MIC_NOTE}</div>`}
       <button class="btn block" data-act="calibrate">Calibrate microphone</button><div class="small" style="margin-top:8px">${st.calibrated ? 'Calibrated. Use headphones for the backing track so the mic hears only your guitar.' : 'Run the calibration once, with the guitar plugged in or the phone near the guitar.'}</div>
       <div class="field"><label>Mic sensitivity</label>${seg('set', 'micSens', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High'], ['max', 'Max']], st.micSens)}</div><div class="small">Raise it if soft notes are missed. Lower it if the mic picks up notes you did not play.</div>
-      ${range('micOffsetMs', 'Timing offset', -150, 250, 5, RANGEFMT.micOffsetMs)}
+      ${range('micOffsetMs', 'Timing offset', -150, 500, 5, RANGEFMT.micOffsetMs)}
       <div class="field"><label>Backing keys while the mic is on</label>${seg('set', 'keysWithMic', [['on', 'Full'], ['quiet', 'Quiet'], ['off', 'Muted']], st.keysWithMic)}</div>
       ${sw('strictOctave', 'Strict octave', 'Landings must fall within the position pitch range. Sweeps always need exact octaves.')}</div>`;
     h += `${head('Practice', 'practice')}<div class="card"><div class="field" style="margin-top:0"><label>Default chord quality</label>${seg('set', 'quality', [['major', 'Major'], ['minor', 'Minor'], ['mix', 'Mix']], st.quality)}</div>
@@ -694,6 +694,7 @@
       const ptsTile = ev.timed ? `<div class="rpts"><span>${I('target', 18)}</span><b>${Math.round(ev.pts * 10) / 10}<small>/${ev.tot}</small></b><small>notes</small></div>` : `<div><span>${I('target', 18)}</span><b>${ev.n}</b><small>${land ? 'landings' : 'prompts'}</small></div>`;
       h += `<div class="rstats">${ptsTile}<div><span>${I(land ? 'metro' : 'clock', 18)}</span><b>${spd}</b><small>${land ? 'off the beat' : 'per note'}</small></div><div><span class="fl">${I('flame', 18)}</span><b>${S.streak || 0}</b><small>day streak</small></div></div>`;
       const crs = main.credits; if (ev.timed && crs) h += `<div class="card rcred">${[['full', 'check'], ['half', 'half'], ['zero', 'x']].map(([k, ic]) => `<span class="cr-${k}" data-k="${k}">${I(ic, 18)}<b>${crs[k]}</b></span>`).join('')}</div>`;
+      if (land && s.missText) h += `<div class="card small"><b>Missed</b> ${esc(s.missText)}</div>`;
       // per-shape accuracy
       const atts = CT.log.all().filter(r => r.s === s.id), byU = {};
       atts.forEach(r => { if (!r.u || r.u === 'ALL') return; const b = byU[r.u] = byU[r.u] || { ok: 0, n: 0 }; if (r.pts != null) { b.ok += r.pts; b.n += r.n || 1; } else if (r.d === 'find') { b.ok += r.n; b.n += r.n + (r.e || 0); } else { b.ok += r.c ? 1 : 0; b.n += 1; } });
@@ -715,7 +716,7 @@
   }
 
   // ------------------------------------------------------------------ calibration
-  const GATE_MIN = 0.0015, GATE_MAX = 0.05;
+  const GATE_MIN = 0.0008, GATE_MAX = 0.05;
   function gateText() { return 'Note gate ' + (A.settings.gate * 1000).toFixed(1) + '.'; }
   function gateMark(id) { const m = $(id); if (m) m.style.left = CT.levelPct(A.mic.effGate()) + '%'; }
   // Each check releases the mic when the last one running is done, so later playback leaves iOS call mode
@@ -779,10 +780,11 @@
     el.textContent = 'Click, click… play a note on each one.';
     setTimeout(() => {
       off(); calDone(); const diffs = [];
-      notes.forEach(n => { let best = null; clicks.slice(4).forEach(c => { if (best == null || Math.abs(n - c) < Math.abs(n - best)) best = c; }); if (best != null && Math.abs(n - best) < spb * 0.45) diffs.push((n - best) * 1000); });
+      // a delayed mic makes notes read late, never early, so allow more room after the click than before it
+      notes.forEach(n => { const c = clicks.slice(4).find(c => n - c > -0.25 * spb && n - c <= 0.7 * spb); if (c != null) diffs.push((n - c) * 1000); });
       if (diffs.length < 4) { el.textContent = 'Not enough notes heard. Try again, a little louder.'; return; }
       diffs.sort((a, b) => a - b); const med = diffs[Math.floor(diffs.length / 2)];
-      A.settings.micOffsetMs = Math.round(Math.max(-150, Math.min(250, med))); CT.saveSettings(A.settings);
+      A.settings.micOffsetMs = Math.round(Math.max(-150, Math.min(500, med))); CT.saveSettings(A.settings);
       A.cal.timing = 'You average ' + Math.round(med) + ' ms ' + (med >= 0 ? 'behind' : 'ahead of') + ' the click. Offset set to ' + A.settings.micOffsetMs + ' ms.'; el.textContent = A.cal.timing;
     }, (1.2 + 12 * spb + 0.8) * 1000);
   }

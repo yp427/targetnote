@@ -23,6 +23,7 @@ Design rules and history: HANDOFF.md (read only when the task touches pathway or
 | 03_pitch.js | YIN pitch, mic gate, calibration helpers | t_pitch, mic_pipeline, cal, mic_off |
 | 03b_speaker.js | keeps playback on the iPhone loudspeaker while the mic is open (`setSinkId`) | speaker |
 | 09k_speaker_test.js | speaker test in Calibrate: tries each `micRoute`, saves the one that plays from the loudspeaker | speaker |
+| 03c_latency.js | output delay (`heardTime` for the screen), landing judge time, why landings were missed | land, latency |
 | 04_band.js | backing band synth: chord ladder, voicings, drums, bass, comping, swing | band_offline, swing_feel |
 | 04b_style_opts.js | per-style band option defaults and storage, shuffle (`swingFor`) | style_opts |
 | 04c_guitar.js | comping guitar sample sprite loader | style_opts_audio |

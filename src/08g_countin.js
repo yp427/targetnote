@@ -31,13 +31,23 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (el) { el.remove(); el = null; }
   }
 
+  // Over a guitar staff the card would hide the first chord and target: sit under the staff, or in the empty
+  // panel beside it in landscape. Elsewhere it stays centred.
+  function place() {
+    const staff = document.querySelector('#staffwrap, #sgstaff'), panel = document.querySelector('#landpanel, #sgpanel'), card = el.firstChild;
+    if (!staff || !panel || !staff.offsetParent) { card.style.position = ''; return; }
+    const S = staff.getBoundingClientRect(), P = panel.getBoundingClientRect(), C = card.getBoundingClientRect(), beside = P.right <= S.left + 1 || P.left >= S.right - 1;
+    const x = beside ? (P.left + P.right) / 2 : innerWidth / 2, y = beside ? (P.top + P.bottom) / 2 : Math.min(S.bottom + 16 + C.height / 2, innerHeight - C.height / 2 - 8);
+    Object.assign(card.style, { position: 'absolute', left: x - C.width / 2 + 'px', top: y - C.height / 2 + 'px' });
+  }
+
   function frame() {
     raf = 0; const r = run; if (!r) return;
     const now = r.clock();
     if (!r.alive() || now >= r.end || now == null) { stop(); return; }
     let k = -1; r.times.forEach((t, i) => { if (now >= r.t0 + t - 0.01) k = i; });
     if (!el) { el = document.createElement('div'); el.className = 'cntin'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    if (k !== r.k) { r.k = k; el.innerHTML = `<div class="cntcard">${html(r.times.length, k)}</div>`; el.setAttribute('aria-label', k < 0 ? 'Count-in' : 'Count ' + (k + 1)); }
+    if (k !== r.k) { r.k = k; el.innerHTML = `<div class="cntcard">${html(r.times.length, k)}</div>`; el.setAttribute('aria-label', k < 0 ? 'Count-in' : 'Count ' + (k + 1)); place(); }
     raf = requestAnimationFrame(frame);
   }
 

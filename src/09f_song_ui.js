@@ -519,7 +519,7 @@
     return { bars, marks, t0, end, spb, now, sig };
   }
   function framePractice(run) {
-    const now = run.env.ctx.currentTime;
+    const now = CT.heardTime(run.env.ctx);
     const wrap = $('#sgstaff'), strip = $('#sgstrip');
     if (wrap && strip && run.base != null && run.status === 'running') {
       const B = Math.max(28, Math.min(46, wrap.clientWidth / 12)); G.staffB0 = B; const d = staffData(run, now);
@@ -531,7 +531,7 @@
   }
   function drawPracticeSig() {
     const run = G.run; if (!run || G.view !== 'practice') return;
-    const now = run.env.ctx.currentTime, w = run.where(now), nt = run.nextLanding(now), st = A.settings;
+    const now = CT.heardTime(run.env.ctx), w = run.where(now), nt = run.nextLanding(now), st = A.settings;
     const fb = run.view.feedback && performance.now() - run.view.feedback.t < 2200 ? run.view.feedback : null;
     const hidden = nt && run.o.plan === 'live' && now < run.tOfBeat(nt.beat) - 2 * run.spb;
     const itw = run.items[w.k], SL = itw && itw.meter ? itw.meter.slashes : Array.from({ length: Math.ceil(itw ? itw.beats : 4) }, (_, i) => i);
@@ -572,6 +572,7 @@
     else {
       h += `<div class="rring">${K.ring(r.acc, 170, 14, col, 0.9, `<div class="rbig">${Math.round(r.acc * 100)}%</div><span class="rstat">${r.ok}/${r.n} LANDED</span>`)}</div>`;
       h += `<div class="grid4"><div class="stat"><div class="l">On time (within 170 ms)</div><div class="big-n">${r.ok ? Math.round(r.onTime / r.ok * 100) + '%' : '–'}</div></div><div class="stat"><div class="l">Median timing</div><div class="big-n">${r.med == null ? '–' : r.med + ' ms'}</div></div></div>`;
+      if (r.why) h += `<div class="card small"><b>Missed</b> ${esc(r.why)}</div>`;
       h += `<h2>By target</h2><div class="card">${Object.keys(r.byDeg).map(d => `<div class="row sgrr">${K.glyph(d, 'major', 30)}<div class="grow meter"><i style="width:${Math.round(r.byDeg[d].ok / r.byDeg[d].n * 100)}%"></i></div><b>${r.byDeg[d].ok}/${r.byDeg[d].n}</b></div>`).join('')}</div>`;
       const weak = Object.keys(r.byChord).map(c => Object.assign({ c }, r.byChord[c])).filter(x => x.ok < x.n).sort((a, b) => a.ok / a.n - b.ok / b.n).slice(0, 6);
       if (weak.length) h += `<h2>Chords to work on</h2><div class="card">${weak.map(x => `<div class="row sgrr"><b class="grow">${esc(x.c)}</b><span class="small">${x.ok}/${x.n}</span></div>`).join('')}</div>`;
