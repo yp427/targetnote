@@ -117,6 +117,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
       });
+      if (CT.speaker) CT.speaker.micOn();
       this.src = this.ctx.createMediaStreamSource(this.stream);
       this.an = this.ctx.createAnalyser(); this.an.fftSize = 2048; this.an.smoothingTimeConstant = 0;
       this.src.connect(this.an);
@@ -154,6 +155,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       try { this.src && this.src.disconnect(); } catch (e) { }
       if (this.stream) this.stream.getTracks().forEach(t => t.stop());
       this.stream = null; this.src = null; this.an = null; this.listeners = []; this.levelListeners = [];
+      if (CT.speaker) CT.speaker.micOff();
       if (CT.audioSession) CT.audioSession('playback');
     }
     // Measure noise floor for ~1.2 s; returns rms
