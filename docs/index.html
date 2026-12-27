@@ -644,6 +644,7 @@ html.fit #view{padding-left:calc(16px + var(--safe-l));padding-right:calc(16px +
 .cntin{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .cntcard{display:flex;gap:14px;padding:22px 30px;border-radius:22px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 10px 40px var(--scrim)}
 .cntcard i{display:block;line-height:0}
+.spkpill{position:fixed;left:50%;bottom:calc(var(--safe-b) + 84px);transform:translateX(-50%);z-index:30;padding:9px 16px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:13px;font-weight:700;pointer-events:none;white-space:nowrap}
 
 [hidden]{display:none!important}
 #sessroot{position:fixed;inset:0;z-index:5;max-width:1100px;margin:0 auto}
@@ -1822,6 +1823,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
       });
+      if (CT.speaker) CT.speaker.micOn();
       this.src = this.ctx.createMediaStreamSource(this.stream);
       this.an = this.ctx.createAnalyser(); this.an.fftSize = 2048; this.an.smoothingTimeConstant = 0;
       this.src.connect(this.an);
@@ -1859,6 +1861,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       try { this.src && this.src.disconnect(); } catch (e) { }
       if (this.stream) this.stream.getTracks().forEach(t => t.stop());
       this.stream = null; this.src = null; this.an = null; this.listeners = []; this.levelListeners = [];
+      if (CT.speaker) CT.speaker.micOff();
       if (CT.audioSession) CT.audioSession('playback');
     }
     // Measure noise floor for ~1.2 s; returns rms
@@ -1874,6 +1877,79 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
 
   Object.assign(CT, { yin, Tracker, MicInput, levelPct, bleedGate, MIC_SENS: SENS });
   if (typeof module !== 'undefined') module.exports = CT;
+})();
+
+'use strict';
+// Keeps the backing on the iPhone loudspeaker while the mic is open. Opening the mic puts iOS in call mode,
+// and with echo cancellation off (needed for clean guitar pitch) it plays through the earpiece (WebKit bug
+// 326286). Web Audio can't pick an output in Safari, but setSinkId on any loaded media element sets the
+// preferred output of the whole page (WebKit RemoteAudioSessionProxy::setPreferredSpeakerID).
+(function () {
+  const CT = window.CT;
+  const SPEAKER = /speaker/i, EARPIECE = /receiver|earpiece/i;
+  const real = d => d.kind === 'audiooutput' && d.deviceId && d.deviceId !== 'default' && !/^default\b/i.test(d.label);
+  // Speaker id, or '' (iOS chooses) when headphones, CarPlay or Bluetooth are also on offer.
+  function pickSpeaker(devices) {
+    const outs = devices.filter(real);
+    if (!outs.length || !outs.every(d => SPEAKER.test(d.label) !== EARPIECE.test(d.label))) return '';
+    const sp = outs.find(d => SPEAKER.test(d.label));
+    // "Speaker" on its own is the built-in one; "JBL Speaker" is not
+    return sp && outs.filter(d => SPEAKER.test(d.label)).length === 1 && /^(iphone |ipad |built-?in )?speaker$/i.test(sp.label.trim()) ? sp.deviceId : '';
+  }
+  const supported = () => !!(navigator.audioSession && window.HTMLMediaElement && HTMLMediaElement.prototype.setSinkId &&
+    navigator.mediaDevices && navigator.mediaDevices.enumerateDevices);
+  let el = null, loaded = null, want = '', have = '', pill = null, watching = false, active = false;
+
+  function element() {
+    if (!el) {
+      const n = 800, b = new ArrayBuffer(44 + n), v = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      el = document.createElement('audio'); el.preload = 'auto';
+      el.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+      // the choice only reaches the audio session once the element has a player
+      loaded = new Promise(r => { el.onloadedmetadata = el.onerror = r; setTimeout(r, 400); });
+      el.load();
+    }
+    return el;
+  }
+  // Safari only accepts setSinkId inside a tap. If the tap that opened the mic has expired, the next tap does it.
+  const onTap = () => { apply(); };
+  function arm(on) {
+    ['touchend', 'click'].forEach(t => document[on ? 'addEventListener' : 'removeEventListener'](t, onTap, true));
+    if (on && want && active && !pill) {
+      pill = document.createElement('div'); pill.className = 'spkpill'; pill.setAttribute('role', 'status'); pill.textContent = 'Tap for speaker';
+      document.body.appendChild(pill);
+    } else if ((!on || !want || !active) && pill) { pill.remove(); pill = null; }
+  }
+  function apply() {
+    if (want === have) { arm(false); return Promise.resolve(true); }
+    const id = want;
+    let p; try { p = element().setSinkId(id); } catch (e) { p = Promise.reject(e); }
+    return Promise.resolve(p).then(() => { have = id; if (want === have) arm(false); return true; }, e => {
+      if (e && e.name === 'NotAllowedError') arm(true); else { want = have; arm(false); }
+      return false;
+    });
+  }
+  async function refresh(again) {
+    try { want = pickSpeaker((await Promise.all([navigator.mediaDevices.enumerateDevices(), loaded]))[0]); } catch (e) { return false; }
+    // Safari ignores a repeat of the current id, so clear it first to route the new mic session. Without a
+    // live tap this is refused and the earlier choice stands.
+    if (again && want && want === have) { try { await element().setSinkId(''); have = ''; } catch (e) { return true; } }
+    return apply();
+  }
+  // call after getUserMedia succeeds: outputs are only listed once the mic is allowed
+  function micOn() {
+    if (!supported()) return Promise.resolve(false);
+    active = true; element();
+    if (!watching) { watching = true; navigator.mediaDevices.addEventListener('devicechange', () => { if (active || have) refresh(); }); }
+    return refresh(true);
+  }
+  // The choice is kept for the next mic start.
+  function micOff() { active = false; if (pill) { pill.remove(); pill = null; } }
+
+  CT.speaker = { micOn, micOff, pick: pickSpeaker };
 })();
 
 'use strict';
@@ -6425,27 +6501,31 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   const GATE_MIN = 0.0015, GATE_MAX = 0.05;
   function gateText() { return 'Note gate ' + (A.settings.gate * 1000).toFixed(1) + '.'; }
   function gateMark(id) { const m = $(id); if (m) m.style.left = CT.levelPct(A.mic.effGate()) + '%'; }
+  // Each check releases the mic when the last one running is done, so later playback leaves iOS call mode
+  let calRuns = 0;
+  async function calMic() { calRuns++; try { await A.mic.start(); } catch (e) { calRuns--; throw e; } }
+  function calDone() { if (--calRuns <= 0) { calRuns = 0; if (A.mic.running && !A.session) A.mic.stop(); } }
   async function calNoise() {
     ensureAudio(); const el = () => $('#cal1');
     try {
-      await A.mic.start(); el().textContent = 'Measuring…'; const floor = await A.mic.measureNoise(1600);
+      await calMic(); el().textContent = 'Measuring…'; const floor = await A.mic.measureNoise(1600);
       A.settings.noiseRms = floor;
       A.settings.gate = Math.max(GATE_MIN, Math.min(GATE_MAX, floor * 3));
       if (A.settings.playRms) A.settings.gate = Math.min(A.settings.gate, A.settings.playRms * 0.3);
       A.settings.calibrated = true; CT.saveSettings(A.settings); A.mic.refreshGate();
-      A.cal.noise = 'Noise floor ' + (floor * 1000).toFixed(1) + '. ' + gateText(); el().textContent = A.cal.noise; gateMark('#calgate');
+      A.cal.noise = 'Noise floor ' + (floor * 1000).toFixed(1) + '. ' + gateText(); el().textContent = A.cal.noise; gateMark('#calgate'); calDone();
     }
     catch (e) { el().textContent = 'Microphone not available: ' + e.message; }
   }
   async function calNote() {
     ensureAudio();
-    try { await A.mic.start(); } catch (e) { $('#calnote').textContent = '!'; return; }
+    try { await calMic(); } catch (e) { $('#calnote').textContent = '!'; return; }
     const hits = []; let peak = 0; gateMark('#calgate');
     if ($('#cal2')) $('#cal2').textContent = 'Listening. Play single notes at your normal strength, on low and high strings.';
     const off = A.mic.onNote(n => { hits.push(n.rms); const a = $('#calnote'); if (a) { a.textContent = CT.noteName(n.midi); $('#calcents').textContent = (n.cents > 0 ? '+' : '') + n.cents + '¢'; } });
     const off2 = A.mic.onLevel(r => { peak = Math.max(peak, r); const l = $('#callvl'); if (l) l.style.width = CT.levelPct(r) + '%'; });
     setTimeout(() => {
-      off(); off2(); const st = A.settings; let msg;
+      off(); off2(); calDone(); const st = A.settings; let msg;
       if (hits.length >= 2) {
         hits.sort((a, b) => a - b); const play = hits[Math.floor(hits.length / 2)];
         st.playRms = play;
@@ -6464,24 +6544,24 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   async function calBleed() {
     ensureAudio(); const el = $('#cal3');
-    try { await A.mic.start(); } catch (e) { el.textContent = 'Microphone not available'; return; }
+    try { await calMic(); } catch (e) { el.textContent = 'Microphone not available'; return; }
     el.textContent = 'Playing… stay quiet.';
     const st = A.settings, band = A.band; band.open({ style: st.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain: st.keysWithMic === 'quiet' ? 0.4 : st.keysWithMic === 'off' ? 0 : 1, variety: 1 });
     const loop = CT.buildLoop({ rung: 1, quality: 'major', key: 2, richness: 1, variety: 1, loopBars: 2, sess: {} }), spb = 60 / CT.tempoFor(st.style, 1, 2, 0);
     let t = A.ctx.currentTime + 0.2; for (let b = 0; b < 2; b++) { band.scheduleBar({ t0: t, spb, chord: loop.chords[0], next: loop.chords[0], barIn: b, chordBarsLeft: 2 - b, swing: CT.swingFor(st.style), sustain: b === 0, walking: true }); t += 4 * spb; }
     let mx = 0; const tStart = A.ctx.currentTime + 0.6; const off = A.mic.onLevel(r => { if (A.ctx.currentTime > tStart) mx = Math.max(mx, r); });
-    setTimeout(() => { off(); band.close(); A.settings.bleedRms = mx; CT.saveSettings(A.settings); A.cal.bleed = mx > 0.03 ? 'The mic hears the backing clearly (' + (mx * 1000).toFixed(0) + '). Headphones are strongly advised.' : 'Little bleed detected (' + (mx * 1000).toFixed(0) + '). Good to go.'; if ($('#cal3')) $('#cal3').textContent = A.cal.bleed; }, 4200);
+    setTimeout(() => { off(); band.close(); calDone(); A.settings.bleedRms = mx; CT.saveSettings(A.settings); A.cal.bleed = mx > 0.03 ? 'The mic hears the backing clearly (' + (mx * 1000).toFixed(0) + '). Headphones are strongly advised.' : 'Little bleed detected (' + (mx * 1000).toFixed(0) + '). Good to go.'; if ($('#cal3')) $('#cal3').textContent = A.cal.bleed; }, 4200);
   }
   async function calTiming() {
     ensureAudio(); const el = $('#cal4');
-    try { await A.mic.start(); } catch (e) { el.textContent = 'Microphone not available'; return; }
+    try { await calMic(); } catch (e) { el.textContent = 'Microphone not available'; return; }
     const spb = 60 / 72, t0 = A.ctx.currentTime + 1.2, clicks = []; const notes = [];
     A.settings.micOffsetMs = 0;
     const off = A.mic.onNote(n => notes.push(n.t));
     for (let i = 0; i < 12; i++) { const t = t0 + i * spb; const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.frequency.value = i % 4 === 0 ? 1500 : 1000; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.35, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.connect(g); g.connect(A.ctx.destination); o.start(t); o.stop(t + 0.07); clicks.push(t); }
     el.textContent = 'Click, click… play a note on each one.';
     setTimeout(() => {
-      off(); const diffs = [];
+      off(); calDone(); const diffs = [];
       notes.forEach(n => { let best = null; clicks.slice(4).forEach(c => { if (best == null || Math.abs(n - c) < Math.abs(n - best)) best = c; }); if (best != null && Math.abs(n - best) < spb * 0.45) diffs.push((n - best) * 1000); });
       if (diffs.length < 4) { el.textContent = 'Not enough notes heard. Try again, a little louder.'; return; }
       diffs.sort((a, b) => a - b); const med = diffs[Math.floor(diffs.length / 2)];

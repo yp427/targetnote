@@ -716,27 +716,31 @@
   const GATE_MIN = 0.0015, GATE_MAX = 0.05;
   function gateText() { return 'Note gate ' + (A.settings.gate * 1000).toFixed(1) + '.'; }
   function gateMark(id) { const m = $(id); if (m) m.style.left = CT.levelPct(A.mic.effGate()) + '%'; }
+  // Each check releases the mic when the last one running is done, so later playback leaves iOS call mode
+  let calRuns = 0;
+  async function calMic() { calRuns++; try { await A.mic.start(); } catch (e) { calRuns--; throw e; } }
+  function calDone() { if (--calRuns <= 0) { calRuns = 0; if (A.mic.running && !A.session) A.mic.stop(); } }
   async function calNoise() {
     ensureAudio(); const el = () => $('#cal1');
     try {
-      await A.mic.start(); el().textContent = 'Measuring…'; const floor = await A.mic.measureNoise(1600);
+      await calMic(); el().textContent = 'Measuring…'; const floor = await A.mic.measureNoise(1600);
       A.settings.noiseRms = floor;
       A.settings.gate = Math.max(GATE_MIN, Math.min(GATE_MAX, floor * 3));
       if (A.settings.playRms) A.settings.gate = Math.min(A.settings.gate, A.settings.playRms * 0.3);
       A.settings.calibrated = true; CT.saveSettings(A.settings); A.mic.refreshGate();
-      A.cal.noise = 'Noise floor ' + (floor * 1000).toFixed(1) + '. ' + gateText(); el().textContent = A.cal.noise; gateMark('#calgate');
+      A.cal.noise = 'Noise floor ' + (floor * 1000).toFixed(1) + '. ' + gateText(); el().textContent = A.cal.noise; gateMark('#calgate'); calDone();
     }
     catch (e) { el().textContent = 'Microphone not available: ' + e.message; }
   }
   async function calNote() {
     ensureAudio();
-    try { await A.mic.start(); } catch (e) { $('#calnote').textContent = '!'; return; }
+    try { await calMic(); } catch (e) { $('#calnote').textContent = '!'; return; }
     const hits = []; let peak = 0; gateMark('#calgate');
     if ($('#cal2')) $('#cal2').textContent = 'Listening. Play single notes at your normal strength, on low and high strings.';
     const off = A.mic.onNote(n => { hits.push(n.rms); const a = $('#calnote'); if (a) { a.textContent = CT.noteName(n.midi); $('#calcents').textContent = (n.cents > 0 ? '+' : '') + n.cents + '¢'; } });
     const off2 = A.mic.onLevel(r => { peak = Math.max(peak, r); const l = $('#callvl'); if (l) l.style.width = CT.levelPct(r) + '%'; });
     setTimeout(() => {
-      off(); off2(); const st = A.settings; let msg;
+      off(); off2(); calDone(); const st = A.settings; let msg;
       if (hits.length >= 2) {
         hits.sort((a, b) => a - b); const play = hits[Math.floor(hits.length / 2)];
         st.playRms = play;
@@ -755,24 +759,24 @@
   }
   async function calBleed() {
     ensureAudio(); const el = $('#cal3');
-    try { await A.mic.start(); } catch (e) { el.textContent = 'Microphone not available'; return; }
+    try { await calMic(); } catch (e) { el.textContent = 'Microphone not available'; return; }
     el.textContent = 'Playing… stay quiet.';
     const st = A.settings, band = A.band; band.open({ style: st.style, levels: st.levels, mute: st.mute, brightness: st.brightness, reverb: st.reverb, vinyl: st.vinyl, keysGain: st.keysWithMic === 'quiet' ? 0.4 : st.keysWithMic === 'off' ? 0 : 1, variety: 1 });
     const loop = CT.buildLoop({ rung: 1, quality: 'major', key: 2, richness: 1, variety: 1, loopBars: 2, sess: {} }), spb = 60 / CT.tempoFor(st.style, 1, 2, 0);
     let t = A.ctx.currentTime + 0.2; for (let b = 0; b < 2; b++) { band.scheduleBar({ t0: t, spb, chord: loop.chords[0], next: loop.chords[0], barIn: b, chordBarsLeft: 2 - b, swing: CT.swingFor(st.style), sustain: b === 0, walking: true }); t += 4 * spb; }
     let mx = 0; const tStart = A.ctx.currentTime + 0.6; const off = A.mic.onLevel(r => { if (A.ctx.currentTime > tStart) mx = Math.max(mx, r); });
-    setTimeout(() => { off(); band.close(); A.settings.bleedRms = mx; CT.saveSettings(A.settings); A.cal.bleed = mx > 0.03 ? 'The mic hears the backing clearly (' + (mx * 1000).toFixed(0) + '). Headphones are strongly advised.' : 'Little bleed detected (' + (mx * 1000).toFixed(0) + '). Good to go.'; if ($('#cal3')) $('#cal3').textContent = A.cal.bleed; }, 4200);
+    setTimeout(() => { off(); band.close(); calDone(); A.settings.bleedRms = mx; CT.saveSettings(A.settings); A.cal.bleed = mx > 0.03 ? 'The mic hears the backing clearly (' + (mx * 1000).toFixed(0) + '). Headphones are strongly advised.' : 'Little bleed detected (' + (mx * 1000).toFixed(0) + '). Good to go.'; if ($('#cal3')) $('#cal3').textContent = A.cal.bleed; }, 4200);
   }
   async function calTiming() {
     ensureAudio(); const el = $('#cal4');
-    try { await A.mic.start(); } catch (e) { el.textContent = 'Microphone not available'; return; }
+    try { await calMic(); } catch (e) { el.textContent = 'Microphone not available'; return; }
     const spb = 60 / 72, t0 = A.ctx.currentTime + 1.2, clicks = []; const notes = [];
     A.settings.micOffsetMs = 0;
     const off = A.mic.onNote(n => notes.push(n.t));
     for (let i = 0; i < 12; i++) { const t = t0 + i * spb; const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.frequency.value = i % 4 === 0 ? 1500 : 1000; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.35, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.connect(g); g.connect(A.ctx.destination); o.start(t); o.stop(t + 0.07); clicks.push(t); }
     el.textContent = 'Click, click… play a note on each one.';
     setTimeout(() => {
-      off(); const diffs = [];
+      off(); calDone(); const diffs = [];
       notes.forEach(n => { let best = null; clicks.slice(4).forEach(c => { if (best == null || Math.abs(n - c) < Math.abs(n - best)) best = c; }); if (best != null && Math.abs(n - best) < spb * 0.45) diffs.push((n - best) * 1000); });
       if (diffs.length < 4) { el.textContent = 'Not enough notes heard. Try again, a little louder.'; return; }
       diffs.sort((a, b) => a - b); const med = diffs[Math.floor(diffs.length / 2)];
