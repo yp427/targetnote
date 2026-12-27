@@ -38,5 +38,18 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
   ok(await ev(() => A.mic.running), 'overlapping check keeps the mic');
   await page.waitForTimeout(2800);
   ok(await ev(() => !A.mic.running), 'mic released after the last check');
+  // speaker test: only the paired streams reach the loudspeaker here
+  await ev(() => { window.__outs = PHONE; window.__gum = []; const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = c => { __gum.push(c.audio.echoCancellation); return g(c); }; __sinks.length = 0; });
+  const step = async b => { await page.click('[data-act=rt-play]'); await page.waitForSelector(`[data-act=${b}]:not([disabled])`); await page.click(`[data-act=${b}]`); };
+  await page.click('[data-act=rt-open]');
+  await step('rt-ear'); await step('rt-ear');
+  ok(await ev(() => /rcv,spk$/.test(__sinks.join())), 'nudge goes through the earpiece and back');
+  await step('rt-main');
+  ok(await ev(() => __gum.join() === 'false,false,true,false'), 'paired streams: echo-cancelled, then raw');
+  ok(await ev(() => CT.settings().micRoute === 'pair' && !A.mic.running && !A.mic.helper), 'answer saved, both mics released');
+  console.log('report', await page.textContent('#spkreport')); await page.screenshot({ path: '/tmp/speaker.png' });
+  await page.click('[data-act=close-sheet]'); await ev(() => A.showSheet({ type: 'cal' })); await page.click('[data-act=rt-open]'); await page.screenshot({ path: '/tmp/speaker2.png' });
+  await step('rt-ear'); await page.mouse.click(195, 20); await wait();
+  ok(await ev(() => !A.sheet && CT.settings().micRoute === 'pair' && !A.mic.running), 'leaving early keeps the old setting');
   console.log('ERRORS', errs.length ? errs.join('\n') : 'none'); await browser.close(); process.exit(fails || errs.length ? 1 : 0);
 })();

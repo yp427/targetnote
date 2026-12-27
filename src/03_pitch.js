@@ -114,10 +114,16 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (this.running) return true;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Microphone is not available in this browser');
       if (CT.audioSession) CT.audioSession('play-and-record');
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
-      });
-      if (CT.speaker) CT.speaker.micOn();
+      // iOS picks the output from how the mic is opened. raw: echo cancellation off, cleanest guitar. nudge: raw,
+      // with the output switched to the earpiece and back. pair: raw, with a second echo-cancelled stream held
+      // open for its loudspeaker route. voice: echo cancellation on, so iOS filters the guitar too.
+      const route = this.getSettings().micRoute || 'raw';
+      const open = ec => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: ec, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+      try {
+        if (route === 'pair') this.helper = await open(true);
+        this.stream = await open(route === 'voice');
+      } catch (e) { this.dropHelper(); throw e; }
+      if (CT.speaker && (route === 'raw' || route === 'nudge')) CT.speaker.micOn(route === 'nudge');
       this.src = this.ctx.createMediaStreamSource(this.stream);
       this.an = this.ctx.createAnalyser(); this.an.fftSize = 2048; this.an.smoothingTimeConstant = 0;
       this.src.connect(this.an);
@@ -150,8 +156,9 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const tr = this.stream && this.stream.getAudioTracks()[0];
       return !!(this.running && tr && tr.readyState === 'live' && !tr.muted);
     }
+    dropHelper() { if (this.helper) this.helper.getTracks().forEach(t => t.stop()); this.helper = null; }
     stop() {
-      this.running = false; if (this.timer) clearInterval(this.timer); this.timer = null;
+      this.dropHelper(); this.running = false; if (this.timer) clearInterval(this.timer); this.timer = null;
       try { this.src && this.src.disconnect(); } catch (e) { }
       if (this.stream) this.stream.getTracks().forEach(t => t.stop());
       this.stream = null; this.src = null; this.an = null; this.listeners = []; this.levelListeners = [];
