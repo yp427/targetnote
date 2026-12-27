@@ -38,6 +38,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     meter: 'auto',           // playback time signature: drills only: auto (4/4) or '3/4', '6/8', ...; songs keep their own in song.meter (04h_meter.js)
     keysWithMic: 'quiet',    // quiet | on | off
     micOffsetMs: 0, gate: 0.006, calibrated: false, micSens: 'normal', playRms: 0,
+    micRoute: 'raw',         // how the mic opens on iPhone: raw | nudge | pair | voice, chosen by the speaker test (09k)
     unlockAll: false, wakeLock: true, openMode: false, countIn: true,
     metronomeCall: false, fretSound: true,
     screenTime: 'off',       // 'off' (untimed, default) or seconds added to the note count for full credit: 1..10

@@ -17,7 +17,7 @@
   }
   const supported = () => !!(navigator.audioSession && window.HTMLMediaElement && HTMLMediaElement.prototype.setSinkId &&
     navigator.mediaDevices && navigator.mediaDevices.enumerateDevices);
-  let el = null, loaded = null, want = '', have = '', pill = null, watching = false, active = false;
+  let el = null, loaded = null, want = '', have = '', ear = '', nudge = false, last = '', labels = [], pill = null, watching = false, active = false;
 
   function element() {
     if (!el) {
@@ -44,22 +44,28 @@
   }
   function apply() {
     if (want === have) { arm(false); return Promise.resolve(true); }
-    const id = want;
-    let p; try { p = element().setSinkId(id); } catch (e) { p = Promise.reject(e); }
-    return Promise.resolve(p).then(() => { have = id; if (want === have) arm(false); return true; }, e => {
+    const id = want, set = x => { try { return Promise.resolve(element().setSinkId(x)); } catch (e) { return Promise.reject(e); } };
+    return (nudge && ear && id ? set(ear).then(() => set(id)) : set(id)).then(() => { have = id; last = 'set'; if (want === have) arm(false); return true; }, e => {
+      last = (e && e.name) || 'error';
       if (e && e.name === 'NotAllowedError') arm(true); else { want = have; arm(false); }
       return false;
     });
   }
   async function refresh(again) {
-    try { want = pickSpeaker((await Promise.all([navigator.mediaDevices.enumerateDevices(), loaded]))[0]); } catch (e) { return false; }
+    try {
+      const devs = (await Promise.all([navigator.mediaDevices.enumerateDevices(), loaded]))[0], e = devs.find(d => real(d) && EARPIECE.test(d.label));
+      labels = devs.filter(d => d.kind === 'audiooutput').map(d => d.label); ear = e ? e.deviceId : '';
+      want = pickSpeaker(devs);
+      if (!want) last = 'none';
+    } catch (e) { last = 'list'; return false; }
     // Safari ignores a repeat of the current id, so clear it first to route the new mic session. Without a
     // live tap this is refused and the earlier choice stands.
     if (again && want && want === have) { try { await element().setSinkId(''); have = ''; } catch (e) { return true; } }
     return apply();
   }
   // call after getUserMedia succeeds: outputs are only listed once the mic is allowed
-  function micOn() {
+  function micOn(viaEarpiece) {
+    nudge = !!viaEarpiece;
     if (!supported()) return Promise.resolve(false);
     active = true; element();
     if (!watching) { watching = true; navigator.mediaDevices.addEventListener('devicechange', () => { if (active || have) refresh(); }); }
@@ -68,5 +74,5 @@
   // The choice is kept for the next mic start.
   function micOff() { active = false; if (pill) { pill.remove(); pill = null; } }
 
-  CT.speaker = { micOn, micOff, pick: pickSpeaker };
+  CT.speaker = { micOn, micOff, info: () => ({ supported: supported(), last, labels }), pick: pickSpeaker };
 })();
