@@ -1,7 +1,6 @@
-'use strict';
 (function () {
   const U = CT.ui,
-    { $, $$, esc, DEGCOL, boardSVG, boardOrient, fmtMs, pct, mmss, fmtDate } = U;
+    { $, esc, DEGCOL, boardSVG, boardOrient, fmtMs, pct, fmtDate } = U;
   const A = {
     tab: 'practice',
     pathway: null,
@@ -18,8 +17,6 @@
     wake: null,
     lastSig: '',
     landSig: '',
-    boardSig: '',
-    pendingMinutes: null,
     cal: {}
   };
   window.A = A;
@@ -195,14 +192,10 @@
     } catch (e) {}
   }
 
-  const TASK_LIST = () => CT.SCREEN;
   const screenDrill = d => d === 'find' || d === 'name' || d === 'build';
   const unitName = id => (id === 'ALL' ? 'Mixed shapes' : CT.unitById(id).name);
   const COUNTS = [10, 20, 30];
   // ------------------------------------------------------------------ HOME
-  function qualityLabel(q) {
-    return q === 'major' ? 'Major' : q === 'minor' ? 'Minor' : 'Mix';
-  }
   const PATHS = {
     screen: {
       name: 'Screen',
@@ -217,11 +210,8 @@
   };
   const micReady = () => !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const MIC_NOTE = 'The mic needs the app opened from its https address. Without it the backing still plays, unscored.';
-  const LEGEND = `<div class="legend"><span><i style="background:var(--R)"></i>Root</span><span><i style="background:var(--T)"></i>3rd</span><span><i style="background:var(--F)"></i>5th</span></div>`;
   function titleHTML() {
-    const K = CT.kit,
-      I = K.I,
-      st = A.settings;
+    const st = A.settings;
     let h = `<div class="title"><h1 class="tlogo">${brandSVG()}</h1></div>`;
     const act = CT.activeStore.get();
     if (act) h += pausedCard(act);
@@ -351,11 +341,6 @@
     return h + howHTML('guitar');
   }
   const howHTML = path => `<h2>How it works</h2>${CT.kit.howStrip(path)}${CT.kit.legend()}`;
-  function pips(t) {
-    let s = '';
-    for (let i = 0; i < t.need; i++) s += `<i class="${i < t.recentPass ? 'p' : ''}"></i>`;
-    return s;
-  }
 
   // ------------------------------------------------------------------ OPEN (internally still 'free', so saved sessions keep working)
   const DRILLS = [
@@ -529,13 +514,13 @@
       input: scr ? 'self' : 'mic',
       gated: false,
       tempo: drill === 'land' ? freeBpm() : undefined,
-      segments: [{ unitId, stepKey: null, spec, sec: 36000, count: f.count || 20, role: 'main', title }]
+      segments: [{ unitId, stepKey: null, spec, count: f.count || 20, title }]
     };
   }
   function packetCfg(plan) {
     const st = A.settings;
     const segs = plan.segs.map(s => {
-      return { unitId: s.unitId, stepKey: s.stepKey, sec: s.sec, count: s.count, role: s.role, title: CT.stepDef(s.stepKey).title };
+      return { unitId: s.unitId, stepKey: s.stepKey, count: s.count, title: CT.stepDef(s.stepKey).title };
     });
     return {
       kind: 'guided',
@@ -658,7 +643,6 @@
     if (g === 'listening' && A.mic) A.mic.refreshGate();
   }
   function settingsHTML() {
-    const K = CT.kit;
     const st = A.settings;
     let h = `<div class="hhead"><h1>Settings</h1><div class="grow"></div>${pathToggle(A.pathway || 'screen')}</div><div class="sub">${CT.store.ok() ? 'Saved on this device' : 'Storage is blocked here. Export your data to keep it.'}</div>`;
     h += `${head('Appearance', 'appearance')}<div class="card"><div class="field" style="margin:0"><label>Theme</label>${seg(
@@ -970,7 +954,6 @@
     A.session = s;
     A.lastSig = '';
     A.landSig = '';
-    A.boardSig = '';
     wakeLock(true);
     render();
     renderSession(s.view, s);
@@ -1028,35 +1011,17 @@
       renderSession(v, s);
     } else {
       const t = $('#timer');
-      if (t) t.textContent = timerText(v, s);
-      const b = $('#budget');
-      if (b) b.style.width = budgetPct(v, s) + '%';
+      if (t) t.textContent = timerText(s);
       const pr = $('#prog');
       if (pr) {
-        const ph = progHTML(v, s);
+        const ph = progHTML(s);
         if (pr.innerHTML !== ph) pr.innerHTML = ph;
       }
     }
   }
-  function timerText(v, s) {
+  function timerText(s) {
     const seg = s.cfg.segments[s.segIdx];
-    if (!seg) return '';
-    if (seg.count) {
-      const n = s.segState[s.segIdx].n;
-      return Math.min(n + 1, seg.count) + '/' + seg.count;
-    }
-    return mmss(v.msLeft != null ? v.msLeft : seg.sec * 1000);
-  }
-  function budgetPct(v, s) {
-    const seg = s.cfg.segments[s.segIdx];
-    if (!seg) return 0;
-    const ss = s.segState[s.segIdx];
-    if (seg.count) return Math.min(100, (ss.n / seg.count) * 100);
-    const used = ss.usedMs;
-    return Math.min(100, (used / (seg.sec * 1000)) * 100);
-  }
-  function degBtn(d, q) {
-    return `<button class="btn a-${d}" data-act="answer" data-v="${d}">${CT.degLabel(d, q)}</button>`;
+    return seg ? Math.min(s.segState[s.segIdx].n + 1, seg.count) + '/' + seg.count : '';
   }
   function boardHTML(v, s) {
     const st = A.settings,
@@ -1067,8 +1032,7 @@
       interactive = false;
     const q = pl.q,
       kind = v.kind;
-    if (kind === 'land' || kind === 'jam')
-      return '<div class="staffwrap" id="staffwrap"><div id="strip"></div><div class="ph"></div></div>';
+    if (kind === 'land') return '<div class="staffwrap" id="staffwrap"><div id="strip"></div><div class="ph"></div></div>';
     const spec0 = s.specOf(s.seg);
     if ((kind === 'degree' && spec0.mode === 'play') || kind === 'sweep') {
       const root = CT.pcName(pl.key, q),
@@ -1104,7 +1068,7 @@
       });
       if ((kind === 'degree' || kind === 'build' || kind === 'task') && v.phase === 'tap') interactive = true;
       (v.wrongCells || []).forEach(w => {
-        if (Date.now() - 0 && performance.now() - w.t < 700) dots.push({ s: w.s, f: w.f, kind: 'wrong' });
+        if (performance.now() - w.t < 700) dots.push({ s: w.s, f: w.f, kind: 'wrong' });
       });
     }
     return boardSVG({ pl, orient, dots, interactive });
@@ -1139,17 +1103,16 @@
     if (!bars.length) return null;
     const offFrac = 0.5 + (snap.swing || 0) / 6,
       early = st.timing === 'anticip' ? spb * (1 - offFrac) : 0;
-    if (!snap.jam)
-      (snap.targets || []).forEach(tg => {
-        const q = tg.chord.third === 3 ? 'minor' : 'major';
-        marks.push({
-          t: tg.t - early,
-          deg: tg.deg,
-          label: CT.degLabel(tg.deg, q),
-          hidden: tg.hidden,
-          res: tg.ev && tg.ev.result ? (tg.ev.result.ok ? 'hit' : 'miss') : null
-        });
+    (snap.targets || []).forEach(tg => {
+      const q = tg.chord.third === 3 ? 'minor' : 'major';
+      marks.push({
+        t: tg.t - early,
+        deg: tg.deg,
+        label: CT.degLabel(tg.deg, q),
+        hidden: tg.hidden,
+        res: tg.ev && tg.ev.result ? (tg.ev.result.ok ? 'hit' : 'miss') : null
       });
+    });
     const sig = bars.map(b => Math.round(b.t * 100)).join(',') + '|' + marks.map(m => (m.hidden ? 'h' : m.deg) + (m.res || '')).join('');
     return { bars, marks, t0, end, spb, now: snap.now, sig };
   }
@@ -1175,29 +1138,7 @@
     const snap = s.landSnapshot();
     if (!snap || !snap.loop) return { html: '', sig: '' };
     const loop = snap.loop,
-      cur = snap.cur,
-      now = snap.now;
-    let bars = '',
-      bi = 0;
-    const tgByBar = {};
-    (snap.targets || [])
-      .filter(t => t.loopIdx === loop.idx)
-      .forEach(t => {
-        tgByBar[t.bar] = t;
-      });
-    loop.chords.forEach(c => {
-      for (let k = 0; k < c.bars; k++, bi++) {
-        const t = tgByBar[bi];
-        let tg = '';
-        if (t) {
-          const lab = t.hidden ? '?' : CT.degLabel(t.deg, c.third === 3 ? 'minor' : 'major');
-          tg = `<div class="tg2" style="color:${t.hidden ? 'var(--dim)' : DEGCOL[t.deg]}">${lab}</div>`;
-        } else tg = '<div class="tg2"></div>';
-        const isCur = cur && !cur.countIn && cur.loopIdx === loop.idx && cur.barInLoop === bi;
-        const res = t && t.ev && t.ev.result ? (t.ev.result.ok ? ' hit' : ' miss') : '';
-        bars += `<div class="b${isCur ? ' cur' : ''}${snap.countIn ? ' cn' : ''}${res}"><div class="cn">${k === 0 ? esc(c.name) : '…'}</div>${tg}</div>`;
-      }
-    });
+      cur = snap.cur;
     const SL = snap.meter ? snap.meter.slashes : [0, 1, 2, 3];
     let beat = -1;
     if (snap.beat != null)
@@ -1208,8 +1149,7 @@
     for (let i = 0; i < SL.length; i++) beats += `<i class="${i === beat ? 'on' : ''}${i === 0 ? ' one' : ''}"></i>`;
     const nt = snap.nextTarget;
     let tgt = '';
-    if (snap.jam) tgt = `<div class="target"><div class="big">Jam</div></div>`;
-    else if (snap.countIn) tgt = `<div class="target ltgt"><span class="ipill">${CT.kit.I('metro', 14)}${snap.tempo} bpm</span></div>`;
+    if (snap.countIn) tgt = `<div class="target ltgt"><span class="ipill">${CT.kit.I('metro', 14)}${snap.tempo} bpm</span></div>`;
     else if (nt) {
       const q = nt.chord.third === 3 ? 'minor' : 'major';
       tgt = nt.hidden
@@ -1237,7 +1177,7 @@
       v.feedback && v.feedback.t,
       (snap.targets || []).map(t => (t.ev && t.ev.result ? 1 : 0) + (t.hidden ? 'h' : '')).join('')
     ].join('|');
-    return { html, sig, boardSig: [nt && nt.chord.root, nt && nt.deg, nt && nt.hidden, loop.idx].join('|') };
+    return { html, sig };
   }
   function renderSession(v, s) {
     const root = $('#sessroot');
@@ -1249,7 +1189,7 @@
       I = K.I;
     const seg = s.cfg.segments[Math.max(0, s.segIdx)] || s.cfg.segments[0];
     const spec = s.specOf(seg),
-      land = v.kind === 'land' || v.kind === 'jam';
+      land = v.kind === 'land';
     const q = v.pl ? v.pl.q : 'major';
     const wide = window.innerWidth > window.innerHeight && window.innerHeight <= 520;
     const cr = v.feedback && v.feedback.cr;
@@ -1308,7 +1248,7 @@
       v.notice && v.status !== 'paused'
         ? `<div class="toast">${I(v.micOff ? 'micoff' : 'help', 18)}<span>${esc(v.notice)}</span></div>`
         : '';
-    root.innerHTML = `<div class="sess"><div class="shead"><button class="iconbtn" data-act="s-pause" aria-label="Pause">${I('pause', 18)}</button><div class="prog" id="prog">${progHTML(v, s)}</div><div id="timer">${timerText(v, s)}</div>${land ? `<button class="iconbtn gearbtn" data-act="style-opts" aria-label="Band options">${CT.styleUI.IC.gear}</button>` : ''}${stepKey ? `<button class="iconbtn" data-act="s-help" data-k="${stepKey}" aria-label="How it works">${I('help', 18)}</button>` : ''}</div>${toast}
+    root.innerHTML = `<div class="sess"><div class="shead"><button class="iconbtn" data-act="s-pause" aria-label="Pause">${I('pause', 18)}</button><div class="prog" id="prog">${progHTML(s)}</div><div id="timer">${timerText(s)}</div>${land ? `<button class="iconbtn gearbtn" data-act="style-opts" aria-label="Band options">${CT.styleUI.IC.gear}</button>` : ''}${stepKey ? `<button class="iconbtn" data-act="s-help" data-k="${stepKey}" aria-label="How it works">${I('help', 18)}</button>` : ''}</div>${toast}
       <div class="lcol"><div class="prompt">${land ? '' : chordChips}${diagram}${goal}${tbar}</div>${land && !wide ? '' : `<div class="ctl-slot">${ctl}</div>`}</div>
       <div class="rcol"><div class="boardwrap" id="boardbox">${boardHTML(v, s)}</div>${land && !wide ? `<div class="controls">${ctl}</div>` : ''}</div>${ov}</div>`;
     if (land) {
@@ -1360,11 +1300,12 @@
     r.style.zoom = '';
     for (let i = 0; i < 4; i++) if (!shrinkTo(r, v.scrollHeight - v.clientHeight, 0.5)) break;
   }
-  function progHTML(v, s) {
+  // one tick per prompt, or a bar when a session is too long for ticks
+  function progHTML(s) {
     const seg = s.cfg.segments[s.segIdx];
-    if (!seg || !seg.count) return `<div class="budget"><i id="budget" style="width:${budgetPct(v, s)}%"></i></div>`;
+    if (!seg) return '';
     const n = s.segState[s.segIdx].n;
-    if (seg.count > 30) return `<div class="budget"><i id="budget" style="width:${budgetPct(v, s)}%"></i></div>`;
+    if (seg.count > 30) return `<div class="budget"><i style="width:${Math.min(100, (n / seg.count) * 100)}%"></i></div>`;
     let h = '';
     for (let i = 0; i < seg.count; i++) h += `<i class="${i < n ? 'd' : i === n ? 'c' : ''}"></i>`;
     return `<div class="ticks">${h}</div>`;
@@ -1434,7 +1375,6 @@
         sn = s.landSnapshot();
       if (sub && sn && sn.loop) sub.textContent = sn.loop.pl.label + ' \u00B7 ' + sn.loop.pl.shapeLabel;
     }
-    const bb = $('#boardbox');
     updateStaff(s);
   }
   function frame() {
@@ -1460,13 +1400,11 @@
       st = A.settings,
       s = R.session,
       prog = CT.progressStore.get();
-    const main = R.results.find(r => !r.jam) || R.results[0];
+    const main = R.results[0];
     const S = CT.summarize({ log: CT.log.all(), sessions: CT.sessionsStore.all(), days: 7 });
-    const guitar = main && main.spec && main.spec.kind !== 'task' && !(s.cfg.segments[0].spec && s.cfg.segments[0].spec.mode === 'screen');
+    const guitar = main.spec && main.spec.kind !== 'task' && !(s.cfg.segments[0].spec && s.cfg.segments[0].spec.mode === 'screen');
     let h = `<div class="rhead">${K.pill(guitar ? 'guitar' : 'phone', esc(s.cfg.title || ''))}<button class="xbtn" data-act="res-done" aria-label="Close">${I('x', 22)}</button></div>`;
-    if (!main || main.jam) {
-      h += `<div class="card"><b>Jam</b></div>`;
-    } else {
+    {
       const ev = main.ev,
         land = main.spec.kind === 'land';
       const col = main.unscored || !ev.valid ? 'var(--dim2)' : ev.pass ? 'var(--acc)' : 'var(--R)';
@@ -1545,7 +1483,7 @@
     }
     const hasNext =
       s.cfg.kind === 'guided' && (s.cfg.segments[0].unitId === 'ALL' ? CT.screenFrontier(prog, s.cfg.quality) : CT.frontier(prog, st));
-    h += `<div class="rbtns">${hasNext ? `<button class="btn primary block" data-act="res-next">${I('play', 18)}${main && main.mastered ? 'Next level' : 'Go again'}</button>` : `<button class="btn primary block" data-act="res-done">${I('check', 18)}Done</button>`}
+    h += `<div class="rbtns">${hasNext ? `<button class="btn primary block" data-act="res-next">${I('play', 18)}${main.mastered ? 'Next level' : 'Go again'}</button>` : `<button class="btn primary block" data-act="res-done">${I('check', 18)}Done</button>`}
       <div class="r3"><button class="btn" data-act="res-redo">${I('retry', 20)}<span>Redo</span></button><button class="btn" data-act="res-replay">${I('list', 20)}<span>Same prompts</span></button><button class="btn" data-act="res-done">${I('home', 20)}<span>Home</span></button></div></div>`;
     return h;
   }
@@ -1672,7 +1610,6 @@
     band.open({
       style: st.style,
       levels: st.levels,
-      mute: st.mute,
       brightness: st.brightness,
       reverb: st.reverb,
       vinyl: st.vinyl,
@@ -1788,7 +1725,6 @@
     A.band.open({
       style: st.style,
       levels: st.levels,
-      mute: st.mute,
       brightness: st.brightness,
       reverb: st.reverb,
       vinyl: st.vinyl,
@@ -1799,7 +1735,6 @@
       tempo = A.sheet && A.sheet.type === 'style' && A.sheet.where === 'free' ? freeBpm() : CT.tempoFor(st.style, 3, 2, st.tempoAdj),
       spb = 60 / tempo;
     let t = A.ctx.currentTime + 0.2,
-      bar = 0,
       loop = null,
       bi = 0;
     const tick = () => {
@@ -1815,8 +1750,7 @@
         loop.chords.forEach((c, i) => {
           if (bi >= c.startBar) ci = i;
         });
-        const c = loop.chords[ci],
-          nx = loop.chords[Math.min(ci + 1, loop.chords.length - 1)];
+        const c = loop.chords[ci];
         const M = CT.styleUI.meterOf(A.sheet).M; // read every bar, so a new time signature is heard from the next bar
         A.band.loopBar({
           t0: t,
@@ -1914,15 +1848,12 @@
       style: A.settings.style,
       input: 'mic',
       gated: true,
-      segments: [{ unitId: u, stepKey: k, sec: 36000, count: n, role: 'main', title: s.title }]
+      segments: [{ unitId: u, stepKey: k, count: n, title: s.title }]
     });
   }
   function onClick(e) {
     const el = e.target.closest('[data-act]');
-    if (!el) {
-      const hit = e.target.closest && e.target.closest('.hit');
-      return;
-    }
+    if (!el) return;
     const act = el.dataset.act,
       d = el.dataset;
     if (act === 'bg') {
@@ -1942,9 +1873,7 @@
         setS(d.k, v);
         if (d.k === 'theme') applyTheme();
         if (d.k === 'micSens' && A.mic) A.mic.refreshGate();
-        if (d.k === 'quality' || d.k === 'input' || d.k === 'style') {
-          render();
-        } else render();
+        render();
         break;
       }
       case 'pick-path':
@@ -1964,12 +1893,6 @@
         closeSheet();
         render();
         $('#view').scrollTop = 0;
-        break;
-      case 'change-path':
-        A.pathway = null;
-        A.sheet = null;
-        renderSheet();
-        render();
         break;
       case 'revert':
         revertGroup(d.g);
@@ -1997,18 +1920,11 @@
       case 'style-opts':
         openStyleOpts();
         break;
-      case 'start-guitar':
-        startGuitar(A.settings.promptCount);
-        break;
       case 'start-screen': {
         const fs = CT.screenFrontier(CT.progressStore.get(), A.settings.quality);
         withCoach(fs && fs.stepKey, () => startScreen(A.settings.promptCount));
         break;
       }
-      case 'step-count':
-        A.sheet.count = +d.v;
-        renderSheet();
-        break;
       case 'free-task':
         A.free.task = d.v;
         render();
@@ -2129,10 +2045,6 @@
         A.free.songLoop = !A.free.songLoop;
         render();
         break;
-      case 'free-count':
-        A.free.count = +d.v;
-        render();
-        break;
       case 'free-deg': {
         const i = A.free.degs.indexOf(d.v);
         if (i >= 0) {
@@ -2211,25 +2123,16 @@
         demoBand();
         break;
       case 'export-json': {
-        const t = CT.exportAll();
-        if (!download('targetnote-export.json', t, 'application/json'))
-          showSheet({
-            type: 'text',
-            title: 'Export',
-            sub: 'Copy this and keep it somewhere safe.',
-            text: t,
-            readonly: true,
-            filename: 'targetnote-export.json'
-          });
-        else
-          showSheet({
-            type: 'text',
-            title: 'Export',
-            sub: 'Saved as a file. The text is here too, if you want to copy it.',
-            text: t,
-            readonly: true,
-            filename: 'targetnote-export.json'
-          });
+        const t = CT.exportAll(),
+          saved = download('targetnote-export.json', t, 'application/json');
+        showSheet({
+          type: 'text',
+          title: 'Export',
+          sub: saved ? 'Saved as a file. The text is here too, if you want to copy it.' : 'Copy this and keep it somewhere safe.',
+          text: t,
+          readonly: true,
+          filename: 'targetnote-export.json'
+        });
         break;
       }
       case 'export-csv': {
@@ -2388,9 +2291,7 @@
           unitId: unit,
           stepKey: null,
           spec: { kind: 'degree', mode: 'screen', degs: ['R', '3', '5'] },
-          sec: 36000,
           count: A.settings.promptCount,
-          role: 'main',
           title: 'Open shape · ' + u.name
         }
       ]
@@ -2477,7 +2378,7 @@
   function splashChord() {
     const S = window.tnSplash;
     S.waiting = true;
-    const gtr = CT.loadGuitar ? CT.loadGuitar().catch(() => null) : Promise.resolve(null);
+    if (CT.loadGuitar) CT.loadGuitar().catch(() => null);
     const rec = CT.loadSplash ? CT.loadSplash().catch(() => null) : Promise.resolve(null);
     let begun = false,
       hintT = null;
@@ -2560,7 +2461,6 @@
       if (A.session) {
         A.lastSig = '';
         A.landSig = '';
-        A.boardSig = '';
         A.session.emit();
       } else if (A.result) fitResult();
     });

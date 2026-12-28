@@ -1,4 +1,3 @@
-'use strict';
 // Lead sheets screens: library, chart view with a play bar, chart editor, import and share, song practice.
 // Lives in its own full-screen layer (#songroot) over the app; the shared sheet layer shows the band options.
 (function () {
@@ -277,7 +276,6 @@
     return h;
   }
   function playBar(song, v, playing, run) {
-    const paused = run && run.status === 'paused';
     return `<div class="sgbar"><div class="sgbrow"><button data-act="sg-tempo">${v.tempo} bpm</button><button data-act="sg-reps">${CT.reps.label(v.reps, v.loop)}</button><button data-act="sg-key">${esc(v.keyText)}</button></div>
       <div class="sgbrow"><button data-act="sg-style">${esc(STYLE_NAME(v.style))}</button></div>
       <div class="sgbrow tr"><button data-act="sg-practice" aria-label="Practice over this song">${I('target', 26)}</button><button data-act="sg-stop" aria-label="Stop" ${run ? '' : 'class="dim"'}>${Ic('stop', 26)}</button><button class="play" data-act="sg-play" aria-label="${playing ? 'Pause' : 'Play'}">${I(playing ? 'pause' : 'play', 30)}</button><button data-act="sg-band" aria-label="Band options">${Ic('mixer', 26)}</button><button data-act="sg-edit" aria-label="Edit chart">${Ic('edit', 24)}</button></div></div>`;
@@ -438,8 +436,7 @@
       return `<div class="sgedit"><div class="small" style="text-align:center;padding:14px 8px">Tap a beat in a bar to put a chord on it.</div></div>`;
     const res = S.resolveBars(bars)[i],
       { cell } = edCell(bars),
-      beat = G.beat || 0,
-      ch = cell && cell.c ? cell.c : null;
+      beat = G.beat || 0;
     const tab = G.etab || 'chord';
     const buf = G.buf != null ? G.buf : cell && cell.c ? toShown(song, cell.c.raw) : '';
     const shown = buf ? esc(prettyBuf(buf)) : cell && cell.n ? 'N.C.' : cell && (cell.x || cell.r) ? '%' : '';
@@ -1283,7 +1280,6 @@
       if (G.sheet !== sh) return;
       sh.img = r.pages.map(c => c.toDataURL('image/jpeg', 0.7));
       sh.blob = r.pdf();
-      G.lastPDF = r;
       draw();
     } catch (e) {
       if (G.sheet === sh) {
@@ -1502,19 +1498,6 @@
           const i = $('#sgchords');
           if (i) i.focus();
         }, 30);
-        return true;
-      }
-      case 'sg-ins': {
-        const inp = $('#sgchords');
-        if (!inp) return true;
-        let v = d.v;
-        if (!inp.value.trim() && v[0] === ' ') v = v.slice(1);
-        inp.value += v;
-        return true;
-      }
-      case 'sg-bksp': {
-        const inp = $('#sgchords');
-        if (inp) inp.value = inp.value.replace(/\s*\S$/, m => (m.length > 1 && /\s/.test(m[0]) ? '' : '')).replace(/\s+$/, '');
         return true;
       }
       case 'sg-flag':
@@ -2198,8 +2181,6 @@
     const t = e.target;
     if (t.id === 'sgq') {
       G.q = t.value;
-      const r = root(),
-        list = r.querySelector('.sglist');
       const pos = t.selectionStart;
       draw();
       const n = $('#sgq');
@@ -2217,8 +2198,7 @@
     }
   }
   function onChange(e) {
-    const t = e.target,
-      song = cur();
+    const t = e.target;
     if (t.id === 'sgfile' && t.files && t.files[0]) {
       const fr = new FileReader();
       fr.onload = () => doImport(String(fr.result));

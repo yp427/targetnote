@@ -1,4 +1,3 @@
-'use strict';
 // Browse the iReal Pro forums and import the chart a person taps.
 // A browser tab can't do this (a page can't watch taps inside another site, and iOS offers no Copy Link on
 // irealb:// links), so the Import sheet shows Browse only when a native wrapper is present.

@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   // Fret taps on the Screen diagram sound the pitch under the finger (standard tuning, string s, fret f).
   // Uses the archtop samples the band already loads (04c_guitar.js); a short synth pluck covers until they
@@ -98,5 +96,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     return this.last;
   };
   Object.assign(CT, { FretSound });
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

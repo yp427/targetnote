@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 // Visual count-in (Yash, 2026-12-16): a card of beat slashes over the screen while the count-in bar clicks.
 // Each slash fills with the accent colour on its click; the card goes away when the band comes in.
 // It drives itself from the audio clock, so callers only start it where they schedule the count-in bar.

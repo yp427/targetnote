@@ -62,7 +62,6 @@ const JOBS = [
       band.open({
         style: j.style,
         levels: st.levels,
-        mute: st.mute,
         brightness: st.brightness,
         reverb: st.reverb,
         vinyl: true,

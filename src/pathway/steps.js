@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   const STEPS = [
     {
@@ -11,7 +9,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       mode: 'screen',
       tasks: ['R'],
       core: true,
-      blurb: 'A random key and shape each question. Tap every root in the position.',
       how: "A chord name and shape appear above an empty fretboard. Tap every root of that chord inside the shape. When you've found them all, the next question starts."
     },
     {
@@ -23,7 +20,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       mode: 'screen',
       tasks: ['3'],
       core: true,
-      blurb: 'Tap every 3rd in the position. Nothing is marked.',
       how: 'Tap every 3rd of the named chord inside the shape. Nothing is marked, so work it out from the chord and shape. Show me reveals the answers and counts as a miss.'
     },
     {
@@ -35,7 +31,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       mode: 'screen',
       tasks: ['5'],
       core: true,
-      blurb: 'Tap every 5th in the position.',
       how: 'Tap every 5th of the named chord inside the shape. Show me reveals the answers and counts as a miss.'
     },
     {
@@ -47,7 +42,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       mode: 'screen',
       tasks: ['R', '3'],
       core: true,
-      blurb: 'All the roots first, then all the 3rds.',
       how: "Tap all the roots first. Once they're found, tap all the 3rds. Tapping a 3rd while roots are still missing counts as a miss."
     },
     {
@@ -59,7 +53,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       mode: 'screen',
       tasks: ['R', '5'],
       core: true,
-      blurb: 'All the roots first, then all the 5ths.',
       how: 'Tap all the roots first, then all the 5ths. Order matters.'
     },
     {
@@ -71,7 +64,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       mode: 'screen',
       tasks: ['3', '5'],
       core: true,
-      blurb: 'All the 3rds first, then all the 5ths.',
       how: 'Tap all the 3rds first, then all the 5ths. Order matters.'
     },
     {
@@ -83,7 +75,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       mode: 'screen',
       tasks: ['R', '3', '5'],
       core: true,
-      blurb: 'The whole chord, one degree at a time, in order.',
       how: 'Tap the whole chord one degree at a time: every root, then every 3rd, then every 5th.'
     },
     {
@@ -95,7 +86,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       mode: 'play',
       degs: ['3'],
       core: true,
-      blurb: 'Play any 3rd in the position, fast.',
       how: 'A chord and shape appear on screen. Play any 3rd of that chord inside the shape. With the mic on, the app hears the note and moves on. A wrong note fails the prompt. Stuck? Tap Show me.'
     },
     {
@@ -107,7 +97,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       mode: 'play',
       degs: ['5'],
       core: true,
-      blurb: 'Play any 5th in the position, fast.',
       how: 'Play any 5th of the chord inside the shape. With the mic on, the app hears the note and moves on. A wrong note fails the prompt. Stuck? Tap Show me.'
     },
     {
@@ -119,7 +108,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       mode: 'play',
       degs: ['R', '3', '5'],
       core: true,
-      blurb: 'Root, 3rd or 5th, called at random.',
       how: 'Each prompt asks for a root, 3rd or 5th at random. Read the prompt, then play that note inside the shape. A wrong note fails the prompt.'
     },
     {
@@ -131,7 +119,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       mode: 'play',
       degs: ['R', '3', '5'],
       core: true,
-      blurb: 'Play every one of a degree in the shape, octave by octave.',
       how: "Play every note of the asked degree in the shape, one at a time, each octave once. The first third of the session goes low to high, the next third high to low, then the direction changes from prompt to prompt. A wrong note fails the sweep. The right note in the wrong octave doesn't count. The dots fill in as each note is heard."
     },
     {
@@ -144,7 +131,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       plan: 'fixed',
       deg: 'R',
       core: true,
-      blurb: 'Land the root on beat 1 as the loop comes around.',
       how: 'A backing band loops one chord. Play the root so it sounds on beat 1, the first beat of each loop. The chart shows the chord, the target and the beat.'
     },
     {
@@ -157,7 +143,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       plan: 'fixed',
       deg: '3',
       core: true,
-      blurb: 'Land the 3rd on beat 1.',
       how: 'Same loop. Play the 3rd so it sounds on beat 1 each time the loop comes around.'
     },
     {
@@ -170,7 +155,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       plan: 'fixed',
       deg: '5',
       core: true,
-      blurb: 'Land the 5th on beat 1.',
       how: 'Same loop. Play the 5th on beat 1 each time the loop comes around.'
     },
     {
@@ -182,7 +166,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       kind: 'land',
       plan: 'announced',
       core: true,
-      blurb: 'The target changes each loop and is shown ahead.',
       how: 'The target note changes every loop and is shown on the chart before it arrives. Read ahead and land it on beat 1.'
     },
     {
@@ -194,7 +177,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       kind: 'land',
       plan: 'live',
       core: true,
-      blurb: 'The target appears two beats before the landing.',
       how: 'The target stays hidden until two beats before beat 1. React quickly and land it.'
     },
     {
@@ -206,7 +188,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       kind: 'land',
       plan: 'announced',
       core: true,
-      blurb: 'Two chords, two bars each. Land on both.',
       how: 'Two chords, two bars each. Land the shown target on beat 1 of each chord.'
     },
     {
@@ -218,7 +199,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       kind: 'land',
       plan: 'live',
       core: true,
-      blurb: 'Targets appear two beats ahead.',
       how: 'Two chords. Each target appears two beats before its chord. Land it on beat 1.'
     },
     {
@@ -230,7 +210,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       kind: 'land',
       plan: 'announced',
       core: false,
-      blurb: 'Land on the I chord.',
       how: 'A ii, V, I progression. Land the shown target when the I chord arrives.'
     },
     {
@@ -242,7 +221,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       kind: 'land',
       plan: 'live',
       core: false,
-      blurb: 'Land on the I chord, target called late.',
       how: 'A ii, V, I progression. The target for the I chord appears two beats early.'
     },
     {
@@ -254,7 +232,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       kind: 'land',
       plan: 'announced',
       core: false,
-      blurb: 'Land on every chord change.',
       how: 'Four chords in a loop. Land the shown target on every chord change.'
     },
     {
@@ -266,12 +243,10 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       kind: 'land',
       plan: 'live',
       core: false,
-      blurb: 'Land on every chord change, targets called live.',
       how: 'Four chords in a loop. Each target appears two beats before its chord.'
     }
   ];
   const stepDef = k => STEPS.find(s => s.key === k);
-  const stepIdx = k => STEPS.findIndex(s => s.key === k);
   const SCREEN = STEPS.filter(s => s.track === 'screen'),
     PLAY = STEPS.filter(s => s.track !== 'screen');
   const CORE = PLAY.filter(s => s.core),
@@ -341,10 +316,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
   function planScreen(prog, st, count, stepKey) {
     const f = screenFrontier(prog, st.quality),
       key = stepKey || (f && f.stepKey) || SCREEN[SCREEN.length - 1].key;
-    return { unitId: SCR, segs: [{ unitId: SCR, stepKey: key, count, sec: 36000, role: 'main' }], count, main: key, screen: true };
-  }
-  function masteredList(prog, u) {
-    return STEPS.filter(s => isMastered(prog, u, s.key)).map(s => s.key);
+    return { unitId: SCR, segs: [{ unitId: SCR, stepKey: key, count }], count, main: key, screen: true };
   }
 
   // ---- tempo tiers (one per unit and rung) ----
@@ -372,7 +344,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
           .concat(ADV)
           .find(s => !isMastered(prog, unitId, s.key) && stepUnlocked(prog, unitId, s.key, st)) || stepDef('L1r')
       : stepDef(f.stepKey);
-    return { unitId, segs: [{ unitId, stepKey: main.key, count, sec: 36000, role: 'main' }], count, main: main.key };
+    return { unitId, segs: [{ unitId, stepKey: main.key, count }], count, main: main.key };
   }
 
   // ---- screen timing ----
@@ -413,8 +385,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     const keys = new Set(attempts.map(a => a.k + a.q));
     out.keys = keys.size;
     const A = st.accPct / 100;
-    let speedLimit = st.speedMs;
-    const comp = {};
     if (step.kind === 'land') {
       const graded = attempts.filter(a => a.c === 0 || a.c === 1);
       out.n = graded.length;
@@ -551,10 +521,8 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     };
   }
   function unitProgress(prog, u) {
-    const cs = coreFor(u),
-      done = cs.filter(s => isMastered(prog, u, s.key)).length,
-      adv = ADV.filter(s => isMastered(prog, u, s.key)).length;
-    return { core: done / cs.length, adv: adv / ADV.length, coreDone: done, coreTotal: cs.length, advDone: adv, advTotal: ADV.length };
+    const steps = coreFor(u);
+    return { core: steps.filter(s => isMastered(prog, u, s.key)).length / steps.length };
   }
 
   Object.assign(CT, {
@@ -592,5 +560,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     tierKey,
     median
   });
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

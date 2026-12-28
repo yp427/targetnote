@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 // Lead sheets: chord symbols, the chord chart text format, import of shared chart links, the song library
 // and the play order of a form (repeats, endings, segno, coda).
 //
@@ -1256,5 +1254,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     listsOf,
     importGroups
   };
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

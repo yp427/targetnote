@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   // Comping guitar samples: a small subset of Karoryfer Shinyguitar (CC0), an archtop recorded from its
   // magnetic pickup. Built by tools/make_guitar_sprite.py into one MP3 (guitar.mp3, about 1.8 MB), fetched
@@ -96,5 +94,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     gtrRelSlot: relSlot,
     gtrMuteSlot: muteSlot
   });
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

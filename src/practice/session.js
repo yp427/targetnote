@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -10,7 +8,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
   // repeated slice of neck can't be answered from memory.
   const BLOCK = { degree: 1, name: 1, build: 1, sweep: 1, land: 2, task: 1 };
   const SWEEP_BANNER = { up: '↑  Low to high', down: '↓  High to low', mix: '↕  Mixed directions' };
-  const KNOB = { tapFlash: 380, between: 520, playTimeout: 9000, sweepTimeout: 14000 };
+  const KNOB = { between: 520, playTimeout: 9000, sweepTimeout: 14000 };
   // Screen (tap) prompts are timed: n notes get max(1, n + offset) seconds for full credit, up to 1 s more for half
   const SCREEN_KINDS = { task: 1, build: 1, name: 1, degree: 1 };
   const round2 = x => Math.round(x * 100) / 100;
@@ -91,10 +89,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
 
   class Session {
     constructor(cfg, env) {
-      // "Find, then play" was removed: a saved session of it carries on as a plain play prompt
-      cfg.segments.forEach(sg => {
-        if (sg.spec && sg.spec.mode === 'both') sg.spec.mode = 'play';
-      });
       this.cfg = cfg;
       this.env = env;
       this.id = cfg.id || uid();
@@ -105,7 +99,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       this.prompt = null;
       this.status = 'ready';
       this.segState = cfg.segments.map(s => ({
-        usedMs: 0,
         n: 0,
         loops: 0,
         prompts: s.prompts ? s.prompts.slice() : [],
@@ -117,11 +110,9 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       this.lastTick = 0;
       this.timers = new Set();
       this.view = {};
-      this.micOK = false;
       this.inputMode = cfg.input;
       this.notes = [];
       this.clockOff = 0;
-      this.pausedFor = null;
       this.metro = null;
       this.tiersBefore = {};
       this.sessBand = {};
@@ -142,11 +133,11 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     needsPlay() {
       return this.cfg.segments.some(s => {
         const sp = this.specOf(s);
-        return sp.mode === 'play' || sp.kind === 'sweep' || sp.kind === 'land' || sp.kind === 'jam';
+        return sp.mode === 'play' || sp.kind === 'sweep' || sp.kind === 'land';
       });
     }
     specOf(seg) {
-      return seg.spec || CT.stepDef(seg.stepKey) || { kind: 'jam', mode: 'play', rung: 1 };
+      return seg.spec || CT.stepDef(seg.stepKey) || CT.stepDef('L1r');
     }
     async start(resumeAt) {
       const env = this.env,
@@ -159,11 +150,9 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       if (this.needsPlay() && this.cfg.input === 'mic') {
         try {
           await env.mic.start();
-          this.micOK = true;
           this.micOff = env.mic.onNote(n => this.onNote(n));
           env.mic.onFail = m => this.micFailed(m);
         } catch (e) {
-          this.micOK = false;
           this.goMicOff('Microphone not working');
         }
       } else if (this.cfg.input === 'self') this.inputMode = this.needsPlay() ? 'off' : 'self';
@@ -193,14 +182,8 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       if (this.status !== 'running') return;
       const live = (this.prompt && !this.prompt.resolved) || (this.land && this.land.running);
       if (live && this.seg) {
-        this.segState[this.segIdx].usedMs += dt;
         this.activeMs += dt;
       }
-      const budget = this.seg ? this.seg.sec * 1000 : 0;
-      if (this.seg && this.seg.count)
-        this.view.countLeft = Math.max(0, this.seg.count - (this.segState[this.segIdx] ? this.segState[this.segIdx].n : 0));
-      this.view.msLeft = Math.max(0, budget - (this.segState[this.segIdx] ? this.segState[this.segIdx].usedMs : 0));
-      this.view.elapsed = this.activeMs;
       // keep the mic honest
       if (
         this.inputMode === 'mic' &&
@@ -223,7 +206,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       if (this.status !== 'running') return;
       this.status = 'paused';
       this.clearTimers();
-      if (this.prompt && !this.prompt.resolved) this.prompt.interrupted = true;
       if (this.land && this.land.running) this.landPause();
       if (this.metro) this.metro.stop();
       this.persist();
@@ -249,7 +231,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       this.status = 'running';
       this.lastTick = nowMs();
       const spec = this.specOf(this.seg);
-      if (spec.kind === 'land' || spec.kind === 'jam') {
+      if (spec.kind === 'land') {
         this.landStart(true);
       } else {
         this.view.countdown = 3;
@@ -311,8 +293,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
         segs: this.segState.map((s, i) => ({
           unitId: this.cfg.segments[i].unitId,
           stepKey: this.cfg.segments[i].stepKey,
-          n: s.n,
-          sec: this.cfg.segments[i].sec
+          n: s.n
         }))
       };
     }
@@ -364,16 +345,12 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       const spec = this.specOf(this.seg);
       this.view = Object.assign({}, this.view, {
         segIdx: this.segIdx,
-        segCount: this.cfg.segments.length,
-        segTitle: this.seg.title || spec.title,
-        role: this.seg.role,
         kind: spec.kind,
         mode: spec.mode,
-        budgetMs: this.seg.sec * 1000,
         notice: this.view.notice
       });
       if (spec.mode === 'play' || spec.kind === 'sweep') {
-        if (this.settings.metronomeCall && spec.kind !== 'land' && spec.kind !== 'jam' && this.env.ctx) {
+        if (this.settings.metronomeCall && spec.kind !== 'land' && this.env.ctx) {
           const bpm = clamp(60 + (this.settings.tempoAdj || 0), 40, 100);
           this.metro = this.metro || new Metro(this.env.ctx);
           this.metro.start(bpm);
@@ -381,7 +358,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       } else if (this.metro) this.metro.stop();
       ss.keyBag = null;
       ss.block = null;
-      if (spec.kind === 'land' || spec.kind === 'jam') {
+      if (spec.kind === 'land') {
         this.landInit();
         this.landStart(false);
       } else {
@@ -407,9 +384,8 @@ var CT = typeof CT !== 'undefined' ? CT : {};
         this.beginSegment();
       });
     }
-    budgetDone() {
-      const ss = this.segState[this.segIdx];
-      return this.seg.count ? ss.n >= this.seg.count : ss.usedMs >= this.seg.sec * 1000;
+    countDone() {
+      return this.segState[this.segIdx].n >= this.seg.count;
     }
 
     // ---------------------------------------------------------------- placements
@@ -495,9 +471,9 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       const seg = this.seg,
         spec = this.specOf(seg),
         ss = this.segState[this.segIdx];
-      if ((ss.replay && !ss.prompts.length) || (!ss.replay && this.budgetDone() && ss.n >= 1)) return this.endSegment();
+      if ((ss.replay && !ss.prompts.length) || (!ss.replay && this.countDone() && ss.n >= 1)) return this.endSegment();
       // Sweeps run in three parts: low to high, then high to low, then mixed. A banner marks each switch.
-      if (spec.kind === 'sweep' && !ss.replay && seg.count) {
+      if (spec.kind === 'sweep' && !ss.replay) {
         const third = Math.max(1, Math.round(seg.count / 3)),
           ph = ss.n < third ? 'up' : ss.n < 2 * third ? 'down' : 'mix';
         if (ss.sweepPhase !== ph) {
@@ -658,7 +634,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
         v.seqIdx = p.seqIdx;
         v.dir = p.dirs[p.dirIdx];
       }
-      v.noteCount = p.targets.length;
       v.allowMs = p.timed ? p.allowMs : null;
       this.emit();
     }
@@ -690,7 +665,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       if (hit) {
         p.found.add(key);
         this.view.found = Array.from(p.found);
-        this.view.lastTap = { s, f, ok: true, t: nowMs() };
         if (p.kind === 'task') {
           const d0 = p.order[p.phaseIdx],
             need = p.targets.filter(t => t.deg === d0);
@@ -701,7 +675,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
         if (p.kind === 'task') p.phaseWrong++;
         p.wrongCells.push({ s, f, t: nowMs() });
         if (p.wrongCells.length > 6) p.wrongCells.shift();
-        this.view.lastTap = { s, f, ok: false, t: nowMs() };
         this.view.wrongCells = p.wrongCells;
         // Screen: a wrong tap ends the prompt and moves on (Yash, 2026-12-16); notes found so far keep their points
         if (p.timed) return this.screenEnd(false);
@@ -749,7 +722,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       const p = this.prompt,
         d0 = p.order[p.phaseIdx],
         ms = Math.round(nowMs() - p.phaseT);
-      const tone = need[0];
       const r = {
         d: 'find',
         g: d0,
@@ -1071,8 +1043,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       if (ss.n % 3 === 0) this.persist();
     }
 
-    // Landing methods (land*, buildLoopFor) live in 06b_land.js.
-
     // ---------------------------------------------------------------- finish
     finish() {
       this.clearTimers();
@@ -1087,16 +1057,11 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       this.cfg.segments.forEach((seg, i) => {
         const spec = this.specOf(seg),
           atts = all.filter(r => r.sg === i);
-        if (spec.kind === 'jam') {
-          results.push({ title: seg.title || 'Jam', n: 0, jam: true, sec: Math.round(this.segState[i].usedMs / 1000) });
-          return;
-        }
         const ev = CT.evalSegment(spec, atts, st);
         const r = {
           unitId: seg.unitId,
           stepKey: seg.stepKey,
           title: seg.title || spec.title,
-          role: seg.role,
           ev,
           spec: { kind: spec.kind },
           credits: this.segState[i].cr || null
@@ -1155,5 +1120,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
   }
 
   Object.assign(CT, { Session, Metro, degPC });
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

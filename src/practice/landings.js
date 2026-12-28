@@ -1,7 +1,4 @@
-'use strict';
-// Landing drills (backing-track loop): Session methods split from 06_session.js
-// and mixed into CT.Session.prototype. Build order (06 then 06b) matters.
-var CT = typeof CT !== 'undefined' ? CT : {};
+// Landing drills: a backing track plays and the player lands a chord tone on beat 1. Methods of CT.Session.
 (function () {
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -16,7 +13,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       const rung = spec.rung || 1,
         style = this.cfg.style;
       const tiers = CT.progressStore.tiers();
-      const tier = this.cfg.tierOverride != null ? this.cfg.tierOverride : CT.tierOf(tiers, this.seg.unitId, rung);
+      const tier = CT.tierOf(tiers, this.seg.unitId, rung);
       this.tiersBefore[CT.tierKey(this.seg.unitId, rung)] = tier;
       const tempo = this.cfg.tempo ? this.cfg.tempo : CT.tempoFor(style, rung, tier, st.tempoAdj);
       const variety = st.variety === 'auto' ? (this.cfg.gated && rung === 1 && spec.plan === 'fixed' ? 0 : 1) : +st.variety;
@@ -36,19 +33,11 @@ var CT = typeof CT !== 'undefined' ? CT : {};
         richness: st.richness,
         swing: CT.swingFor(style),
         meter: CT.meterFor(null),
-        jam: spec.kind === 'jam',
-        targetLoops: 0,
         ask: null,
-        evalQ: [],
         lastDeg: null,
         endAt: null
       };
       this.land.barLen = this.land.meter.beats * this.land.spb;
-      const loopSec = this.land.barLen * (rung === 1 ? st.loopBars : rung === 2 ? 4 : rung === 3 ? 4 : 4 * st.barsEach);
-      this.land.loopSec = loopSec;
-      this.land.targetLoops = Math.max(3, Math.round(this.seg.sec / loopSec));
-      if (this.seg.loops) this.land.targetLoops = this.seg.loops;
-      this.land.loopsBudget = this.land.targetLoops;
     },
     buildLoopFor(idx) {
       const L = this.land,
@@ -113,7 +102,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       band.open({
         style,
         levels: st.levels,
-        mute: st.mute,
         brightness: st.brightness,
         reverb: st.reverb,
         vinyl: st.vinyl,
@@ -125,7 +113,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       L.running = true;
       L.events = [];
       L.bars = [];
-      L.evalQ = [];
       L.ask = null;
       L.curLoop = null;
       L.nextLoop = null;
@@ -133,8 +120,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       L.curPl = isResume ? L.curPl : null;
       L.nextBarT = ctx.currentTime + 0.35;
       L.countIn = this.settings.countIn;
-      L.barCounter = 0;
-      L.loopStartBar = 0;
       L.loopBarIdx = 0;
       L.curLoop = this.buildLoopFor(L.loopIdx);
       if (!L.curLoop) {
@@ -145,7 +130,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       this.landMarkLast(L.curLoop);
       L.nextLoop = this.landMore(L.curLoop) ? this.buildLoopFor(L.loopIdx + 1) : null;
       this.clockSync();
-      this.view.kind = L.jam ? 'jam' : 'land';
+      this.view.kind = 'land';
       this.view.phase = 'land';
       this.view.pl = L.curLoop.pl;
       this.view.land = { tempo: L.tempo, rung: L.rung, plan: L.spec.plan };
@@ -157,13 +142,11 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     landMarkLast(loop) {
       const L = this.land,
         ss = this.segState[this.segIdx];
-      if (!this.seg.count || L.jam) return;
       const due = L.events.filter(e => e.state === 'pending' || e.state === 'ask').length;
       loop.last = L.loopIdx >= 2 && ss.n + due + loop.landings.length >= this.seg.count;
     },
     landMore(loop) {
-      const L = this.land;
-      return !(loop && loop.last) && L.loopIdx + 1 < L.loopsBudget;
+      return !(loop && loop.last);
     },
     landPause() {
       const L = this.land;
@@ -252,10 +235,9 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       }
       // landing event at chord start
       const landing = loop.landings.find(l => l.bar === b);
-      if (landing && !L.jam) {
-        const target = L.spec.plan === 'fixed' ? landing.deg : landing.deg;
-        const idealB = t0,
-          offFrac = CT.swingFrac(L.swing, spb),
+      if (landing) {
+        const target = landing.deg;
+        const offFrac = CT.swingFrac(L.swing, spb),
           idealA = t0 - spb * (1 - offFrac);
         const ev = {
           t: t0,
@@ -271,8 +253,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
           spb,
           plan: L.spec.plan,
           key: loop.pl.key,
-          q: loop.pl.q,
-          revealAt: L.spec.plan === 'live' ? t0 - 2 * spb : -1
+          q: loop.pl.q
         };
         ev.pcs = [degPC(chord.root, target, chord)];
         L.events.push(ev);
@@ -302,7 +283,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
         L.loopIdx++;
         L.loopBarIdx = 0;
         L.prevLoop = L.curLoop;
-        if (loop.last || L.loopIdx >= L.loopsBudget || (this.budgetDone() && L.loopIdx >= 3 && !L.jam) || (L.jam && this.budgetDone())) {
+        if (loop.last || (this.countDone() && L.loopIdx >= 3)) {
           L.ending = true;
           L.endAt = L.nextBarT + 0.2 + CT.outDelay(ctx);
           return;
@@ -390,11 +371,9 @@ var CT = typeof CT !== 'undefined' ? CT : {};
         nextTarget,
         countIn: !!(cur && cur.countIn),
         ask: L.ask,
-        jam: L.jam,
         plan: L.spec.plan,
         rung: L.rung,
-        loopIdx: L.loopIdx,
-        loopsTotal: L.loopsBudget
+        loopIdx: L.loopIdx
       };
     },
     landEvaluate(ev) {
@@ -416,7 +395,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
         (!strict || (n.midi >= Math.min.apply(null, matchRange) && n.midi <= Math.max.apply(null, matchRange)));
       const good = notes.filter(okNote);
       const micMode = this.inputMode === 'mic';
-      const spec = this.seg;
       if (this.inputMode === 'off') {
         ev.state = 'skipped';
         this.segState[this.segIdx].n++;
@@ -427,7 +405,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
         // self grading: ask once the landing has passed
         L.ask = ev;
         ev.state = 'ask';
-        ev.askUntil = ev.t + spb * 5;
         this.view.ask = true;
         this.emit();
         this.after(spb * 4.2 * 1000, () => {

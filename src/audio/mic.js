@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   // ---- YIN pitch estimator ------------------------------------------------
   function yin(buf, sr, opts) {
@@ -70,9 +68,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       this.hist = [];
       this.lastOnset = -9;
       this.pend = null;
-      this.lastEmitMidi = null;
-      this.lastEmitT = -9;
-      this.lastRms = 0;
     }
     setGate(g) {
       this.gate = g;
@@ -83,7 +78,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       let sum = 0;
       for (let i = n - w; i < n; i++) sum += buf[i] * buf[i];
       const rms = Math.sqrt(sum / w);
-      this.lastRms = rms;
       if (this.onLevel) this.onLevel(rms, t);
       const h = this.hist;
       const prevAvg = h.length ? h.slice(-4).reduce((a, b) => a + b, 0) / Math.min(4, h.length) : 0;
@@ -166,7 +160,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       this.running = false;
       this.minGate = 0;
       this.buf = null;
-      this.baseline = 0;
     }
     async start() {
       if (this.running) return true;
@@ -194,7 +187,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       this.an.smoothingTimeConstant = 0;
       this.src.connect(this.an);
       this.buf = new Float32Array(this.an.fftSize);
-      const st = this.getSettings();
       this.tracker = new Tracker({
         sampleRate: this.ctx.sampleRate,
         gate: this.effGate(),
@@ -285,6 +277,5 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     }
   }
 
-  Object.assign(CT, { yin, Tracker, MicInput, levelPct, bleedGate, MIC_SENS: SENS });
-  if (typeof module !== 'undefined') module.exports = CT;
+  Object.assign(CT, { yin, Tracker, MicInput, levelPct, bleedGate });
 })();

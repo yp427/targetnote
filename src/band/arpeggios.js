@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 // Arpeggios option for rock, lo-fi, R&B and bossa. A switch, then a slider from Less to Always: the share
 // of bars broken up instead of comped; all the way to Always, every bar is an arpeggio.
 // Yash (2026-12-14): an arpeggio is distinct single notes, often with a rhythm (like the bossa ones), never
@@ -7,7 +5,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   const P = CT.Band.prototype;
   const mod = (n, m) => ((n % m) + m) % m;
-  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const chance = p => Math.random() < p;
   const on = o => !!o && o.arp && o.arp !== 'off' && o.comp !== 'none';
 
@@ -165,5 +162,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     for (let i = 0; i < n; i++) if (i === 0 || !chance(0.25)) pat.push([i * step, ord[i % ord.length]]);
     this.arpPlay(si, pat, si.d);
   };
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

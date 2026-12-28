@@ -1,4 +1,3 @@
-'use strict';
 // Open mode song picker: a field that opens a full-screen search over the lead sheet library.
 // Matches title and composer, scopes to a playlist, keeps recent picks, and draws at most CAP rows
 // so a library of thousands stays fast.

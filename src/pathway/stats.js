@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   const DAY = 86400000;
   const median = a => CT.median(a);
@@ -63,7 +61,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
   function summarize(o) {
     const now = o.now || Date.now(),
       rg = range(now, o.days),
-      log = o.log.filter(r => r.d !== 'jam' && r.d !== 'song');
+      log = o.log.filter(r => r.d !== 'song');
     const cur = log.filter(r => r.t >= rg.from && r.t < rg.to);
     const prev = rg.pfrom == null ? [] : log.filter(r => r.t >= rg.pfrom && r.t < rg.pto);
     const sess = o.sessions.filter(s => s.ts >= rg.from && s.ts < rg.to);
@@ -420,6 +418,5 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     if (ks.length) out.push('Keys with the most misses: ' + ks.map(x => PCN[x.k] + ' (' + pct(x.rate) + ')').join(', ') + '.');
     return out;
   }
-  Object.assign(CT, { summarize, interpret, accOf, speedOf, statsRange: range, IV, PCN });
-  if (typeof module !== 'undefined') module.exports = CT;
+  Object.assign(CT, { summarize, interpret, accOf, speedOf, IV, PCN });
 })();

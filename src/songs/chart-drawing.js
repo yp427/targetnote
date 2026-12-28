@@ -1,4 +1,3 @@
-'use strict';
 // Lead sheet chart drawing: bars in rows of 16 cells (four 4-cell bars), chord symbols with raised
 // accidentals and extensions, slash bass, repeat bar lines, section letters, endings, segno and coda,
 // time signatures, comments, one- and two-bar repeat signs. Colours come from the theme variables.
@@ -100,8 +99,7 @@
       if (t && c.alt) t.alt = S.transposeRaw(c.alt, o.transpose, o.flats);
       return t;
     };
-    let ts = '44',
-      h = '';
+    let h = '';
     const rows = layout(bars),
       res = o.edit ? S.resolveBars(bars) : null;
     rows.forEach(r => {
@@ -112,7 +110,6 @@
         const b = bars[bi],
           prev = k > 0 ? bars[r.bars[k - 1]] : null,
           last = k === r.bars.length - 1 || (bars[r.bars[k + 1]] && bars[r.bars[k + 1]].filler);
-        if (b.ts) ts = b.ts;
         const n = Math.max(1, b.cells.length || 4);
         if (b.filler) {
           rh += `<div class="lbar fill" style="flex:${n} 1 0"></div>`;

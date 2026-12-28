@@ -1,4 +1,3 @@
-'use strict';
 // Keeps the backing on the iPhone loudspeaker while the mic is open. Opening the mic puts iOS in call mode,
 // and with echo cancellation off (needed for clean guitar pitch) it plays through the earpiece (WebKit bug
 // 326286). Web Audio can't pick an output in Safari, but setSinkId on any loaded media element sets the

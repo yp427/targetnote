@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   // Backing band pop-up: tempo, feel, instruments, cymbals and comping for each style.
   // sh: { type: 'style', where: 'free' | 'settings' | 'session', style }

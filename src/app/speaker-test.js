@@ -1,4 +1,3 @@
-'use strict';
 // Speaker test (Calibrate microphone). A page can't read which speaker iOS uses, so this opens the mic each way
 // the app knows, plays notes, and asks. The first way heard from the loudspeaker is saved as settings.micRoute.
 // Ordered from the cleanest guitar signal to the most filtered.

@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   // Per-style backing options. Each style has its own defaults; the user's changes are stored
   // per style, so restoring one style leaves the others alone. Tempo is stored and restored separately.
@@ -124,8 +122,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     styleOptsChanged,
     swingFor,
     ARP_STYLES,
-    allStyleOpts: () => all(),
     setAllStyleOpts
   });
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

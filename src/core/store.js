@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   const PREFIX = 'ct1.';
   const mem = {};
@@ -35,12 +33,10 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     instrument: 'electric',
     acousticLimit: 12,
     electricLimit: 15,
-    input: 'mic', // mic | self
     quality: 'major', // major | minor | mix
     style: 'jazz',
     promptCount: 20,
     pathway: null,
-    unitId: 'C',
     speedMs: 2000,
     accPct: 90,
     sessionsNeeded: 2,
@@ -51,12 +47,9 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     barsEach: 1,
     keyOrder: 'random', // random | fifths | chromatic
     showRoots: true,
-    hintLevel: 1,
-    stayInPosition: true,
     strictOctave: false,
     board: 'auto', // auto | vertical | horizontal
     levels: { drums: 0.8, bass: 0.75, keys: 0.7 },
-    mute: { drums: false, bass: false, keys: false },
     swing: -1,
     tempoAdj: 0,
     brightness: 0.6,
@@ -73,7 +66,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     micRoute: 'raw', // how the mic opens on iPhone: raw | nudge | pair | voice, chosen by the speaker test (09k)
     unlockAll: false,
     wakeLock: true,
-    openMode: false,
     countIn: true,
     metronomeCall: false,
     fretSound: true,
@@ -144,7 +136,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       logTimer = null;
     }
     if (logCache) {
-      if (!set('log', logCache) && storageOK === false) CT.storageWarning = true;
+      set('log', logCache);
     }
   }
   function logReplace(arr) {
@@ -293,5 +285,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     exportCSV,
     wipe
   });
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

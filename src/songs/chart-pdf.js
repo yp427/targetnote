@@ -1,4 +1,3 @@
-'use strict';
 // Lead sheet PDF in the look of the Real Book: hand-lettered title, style at the top left, composer at the top
 // right, treble staves with clef and key signature, beat slashes in place of a melody, handwritten chord symbols,
 // boxed section letters, repeats, endings, segno and coda. Drawn on a canvas (Letter page) with Petaluma Script

@@ -1,4 +1,3 @@
-'use strict';
 // Home screen Lead Sheets tile: treble staff with the first two bars of "Satin Doll"
 // (Ellington/Strayhorn, C major, melody only). Notes checked against independent transcriptions (abc and LilyPond
 // lead sheets). Glyph outlines from the Bravura font (SIL Open Font License),

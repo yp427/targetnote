@@ -27,7 +27,6 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
         band.open({
           style: 'funk',
           levels: { drums: 1, bass: 1, keys: 1 },
-          mute: st.mute,
           brightness: st.brightness,
           reverb: 1,
           vinyl: true,

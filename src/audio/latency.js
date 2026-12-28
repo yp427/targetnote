@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 // Audio delay between the app, the speaker and the mic. With echo cancellation on, iOS adds delay on both sides.
 (function () {
   // What is heard now left the app this many seconds ago. The screen follows it, not ctx.currentTime.

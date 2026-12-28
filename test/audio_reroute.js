@@ -31,7 +31,6 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     A.band.open({
       style: 'jazz',
       levels: st.levels,
-      mute: st.mute,
       brightness: st.brightness,
       reverb: st.reverb,
       vinyl: false,

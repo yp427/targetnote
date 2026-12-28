@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   // Splash sound: Yash's own phone recording of the arpeggio (Eb Bb D F Bb), denoised, light room reverb, and a
   // 2 s fade baked in (assets/splash.mp3, about 43 KB, 3.5 s). Notes at 0, 0.21, 0.40, 0.625, 0.865 s from the
@@ -8,8 +6,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
   // about 70%), so it starts LEAD s before the first note: the pick starts moving as note 1 sounds and settles
   // about 1 s after the last note.
   const URL = 'splash.mp3',
-    LEAD = 0.24,
-    AT = [0, 0.21, 0.4, 0.625, 0.865];
+    LEAD = 0.24;
   const st = { buf: null, off: 0, p: null };
   function loadSplash(ctx) {
     if (st.p) return st.p;
@@ -64,6 +61,5 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     src.start(at, st.off + (at - (t0 - 0.03)));
     return true;
   }
-  Object.assign(CT, { splashArp, loadSplash, splashReady: () => !!st.buf, SPLASH_AT: AT, SPLASH_LEAD: LEAD });
-  if (typeof module !== 'undefined') module.exports = CT;
+  Object.assign(CT, { splashArp, loadSplash, SPLASH_LEAD: LEAD });
 })();

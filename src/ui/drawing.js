@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -409,5 +407,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     fmtDate,
     isLandscape
   };
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

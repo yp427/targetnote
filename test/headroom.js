@@ -131,7 +131,6 @@ function wav(path, L, R, sr) {
               band.open({
                 style,
                 levels: P.levels || st.levels,
-                mute: st.mute,
                 brightness: st.brightness,
                 reverb: P.reverb || st.reverb,
                 vinyl: true,

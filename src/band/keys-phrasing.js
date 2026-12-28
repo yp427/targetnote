@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 // Comping phrasing for keys in jazz, lo-fi and R&B, and the locked funk groove (keys, guitar, bass, drums).
 // Yash (2026-12-14): keys were always ringing out. He wants staccato rhythms mixed with longer held chords,
 // and funk crisp, precise and not busy. Each bar the keys pick one gesture: stabs, a held chord, a mix of

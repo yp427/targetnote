@@ -1,4 +1,3 @@
-'use strict';
 // Playing a lead sheet: the band follows the song's form (repeats, endings, D.S./D.C., coda) bar by bar.
 // In practice mode beat 1 of every bar (or of every other bar) is a landing: a chord tone to sound on that
 // beat, heard through the mic. Lead sheet practice is Guitar only. The landing window and the
@@ -205,7 +204,6 @@
       band.open({
         style: this.o.style,
         levels: st.levels,
-        mute: st.mute,
         brightness: st.brightness,
         reverb: st.reverb,
         vinyl: st.vinyl,

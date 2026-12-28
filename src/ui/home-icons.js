@@ -1,4 +1,3 @@
-'use strict';
 // Home screen pathway tile icons. Guitar: vector trace of the electric guitar silhouette Yash
 // supplied (cut-outs show the tile background). Phone: modern phone, fretboard section on screen
 // showing a CAGED E shape on the top 4 strings in the degree colours. Theme colours only.

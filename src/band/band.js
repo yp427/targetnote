@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   const mod = (n, m) => ((n % m) + m) % m;
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -775,10 +773,8 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       }
       return b;
     }
-    // cfg: {style, levels:{drums,bass,keys}, mute:{...}, brightness, reverb, vinyl, keysGain (mic duck 0..1)}
+    // cfg: {style, levels:{drums,bass,keys}, brightness, reverb, vinyl, keysGain (mic duck 0..1)}
     open(cfg) {
-      // instruments are switched per style now (CT.styleOpts), so the old global mutes no longer apply
-      cfg = Object.assign({}, cfg, { mute: { drums: false, bass: false, keys: false } });
       const c = this.ctx;
       this.cfg = cfg;
       const st = STYLES[cfg.style];
@@ -798,12 +794,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       master.connect(comp);
       comp.connect(unmake);
       unmake.connect(safeOut(c));
-      const mk = (lvl, muted) => {
-        const g = c.createGain();
-        g.gain.value = muted ? 0 : lvl;
-        g.connect(master);
-        return g;
-      };
       // drums and bass lose only the sub-bass under about 40 Hz (below the lowest bass note): it adds level
       // and woofer excursion in a car without being heard as pitch
       const sub = () => {
@@ -821,16 +811,16 @@ var CT = typeof CT !== 'undefined' ? CT : {};
         sh.connect(master);
         return f;
       };
-      const mkS = (lvl, muted) => {
+      const mkS = lvl => {
         const g = c.createGain();
-        g.gain.value = muted ? 0 : lvl;
+        g.gain.value = lvl;
         g.connect(sub());
         return g;
       };
-      this.drums = mkS(cfg.levels.drums, cfg.mute.drums);
-      this.bass = mkS(cfg.levels.bass, cfg.mute.bass);
+      this.drums = mkS(cfg.levels.drums);
+      this.bass = mkS(cfg.levels.bass);
       const keysLevel = c.createGain();
-      keysLevel.gain.value = cfg.mute.keys ? 0 : cfg.levels.keys * (cfg.keysGain == null ? 1 : cfg.keysGain);
+      keysLevel.gain.value = cfg.levels.keys * (cfg.keysGain == null ? 1 : cfg.keysGain);
       keysLevel.connect(master);
       this.keysLevel = keysLevel;
       const lp = c.createBiquadFilter();
@@ -926,7 +916,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
         this.drums.connect(ds);
         ds.connect(room);
         this.roomIn = c.createGain();
-        this.roomIn.gain.value = cfg.mute.drums ? 0 : cfg.levels.drums;
+        this.roomIn.gain.value = cfg.levels.drums;
         this.roomIn.connect(room);
         const bs = c.createGain();
         bs.gain.value = 0.35;
@@ -1016,10 +1006,6 @@ var CT = typeof CT !== 'undefined' ? CT : {};
         } catch (e) {}
       }, 400);
       this.master = null;
-    }
-    setKeysGain(g) {
-      this.keysGain = g;
-      this.applyMix();
     }
     // per-style mix (drums, bass, rhythm instrument) from the options pop-up, on top of the global levels
     applyMix(now) {
@@ -1628,7 +1614,7 @@ var CT = typeof CT !== 'undefined' ? CT : {};
       const spb = info.spb;
       if (feel === 'double') {
         fn(Object.assign({}, info, { spb: spb / 2, half1: true }));
-        fn(Object.assign({}, info, { spb: spb / 2, t0: info.t0 + 2 * spb, barIn: 1, half2: true }));
+        fn(Object.assign({}, info, { spb: spb / 2, t0: info.t0 + 2 * spb, barIn: 1 }));
       } else if (feel === 'half') {
         if (this.feelBar % 2 === 0) fn(Object.assign({}, info, { spb: spb * 2 }));
       } else fn(info);
@@ -2383,5 +2369,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     chordName,
     RUNG_TEMPO_OFFSET
   });
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

@@ -280,5 +280,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     chordTonesInWindow,
     movePlacement
   });
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

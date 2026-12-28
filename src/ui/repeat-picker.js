@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 // Times through a song (Yash, 2026-12-14, after his chart app's Repeats sheet): a big number, minus,
 // reset and plus round buttons, 1 to 10, default 3, and a Loop switch that plays until stopped.
 // p = data-act prefix: p-reps-step (data-v ±1), p-reps-reset, p-loop

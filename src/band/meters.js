@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 // Time signatures for playback (Yash, 2026-12-14): the band pop-up can play drills and lead sheets in 2/4,
 // 3/4, 4/4, 5/4, 5/8, 6/8, 7/8 or 12/8 without editing the song. Drills share one setting ('auto' is 4/4).
 // Lead sheets play in the time signature written on the chart; a different choice is saved on that song only
@@ -308,5 +306,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
   };
 
   Object.assign(CT, { METERS, METER_IDS: IDS, meterFor, meterSetting: setting, remapSegs });
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

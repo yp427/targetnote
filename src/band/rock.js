@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 // Rock Dreams (Yash, 2026-12-14): straight ahead, no real syncopation. Kick on 1 and 3, snare on 2 and 4,
 // hi-hat eighths. Bass and comping stay on the beat; the "dreams" part is the wash: long chords, ringing
 // broken chords and a wetter room than the other straight styles.
@@ -186,5 +184,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
     const cell = base.map(h => Object.assign({}, h, { v: (h.v || 1) * (0.93 + Math.random() * 0.1) }));
     return this.comp(info, [], 0.006, 0.33, { roll: 0.012, jit: 0.005, cell });
   };
-  if (typeof module !== 'undefined') module.exports = CT;
 })();

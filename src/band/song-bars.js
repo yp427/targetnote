@@ -1,5 +1,3 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 // The band over a lead sheet: bars of any length, several chords in a bar, slash bass notes and no-chord bars.
 // Whole 4-beat bars with one chord go through the normal scheduleBar. Anything else plays each chord's slice
 // of the usual one-bar patterns, cut off where the next chord starts (a time gate around the instrument calls).
@@ -295,5 +293,4 @@ var CT = typeof CT !== 'undefined' ? CT : {};
   };
   CT.bandChord = bandChord;
   CT.tonicChord = tonicChord;
-  if (typeof module !== 'undefined') module.exports = CT;
 })();
