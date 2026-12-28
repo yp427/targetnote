@@ -385,7 +385,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     // ---- mic notes
     onNote(n) {
       if (this.status !== 'running') return;
-      this.notes.push(n); if (this.notes.length > 80) this.notes.shift();
+      this.notes.push(n); if (this.notes.length > 400) this.notes.shift();
       this.view.detected = { name: CT.noteName(n.midi), midi: n.midi, cents: n.cents, t: nowMs() };
       const p = this.prompt;
       if (this.land && this.land.running) { this.emit(); return; }

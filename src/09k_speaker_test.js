@@ -52,7 +52,7 @@
     const route = ROUTES[T.i];
     T.log.push({ route, heard: (main ? 'speaker' : 'earpiece') + (T.silent ? ', mic silent' : '') });
     T.played = false;
-    if (main && !T.silent) { save(route); T.done = 'ok'; }
+    if (main && !T.silent) { if (route !== T.before) A.settings.micOffsetMs = 0; save(route); T.done = 'ok'; }
     else if (++T.i >= ROUTES.length) { save(T.before); T.done = 'none'; }
     draw();
   }

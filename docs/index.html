@@ -1854,7 +1854,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     fail(msg) { if (this.onFail) this.onFail(msg); }
     // gate actually used: calibrated gate scaled by the sensitivity setting, raised only for backing bleed
-    effGate() { const st = this.getSettings(); return Math.max(st.gate * (SENS[st.micSens] || 1), this.minGate); }
+    effGate() { const st = this.getSettings(); return Math.max(st.gate * (SENS[st.micSens] || 1), this.minGate, Math.min(st.gate, (st.noiseRms || 0) * 1.4)); }
     refreshGate() { if (this.tracker) this.tracker.setGate(this.effGate()); }
     setMinGate(g) { this.minGate = g; this.refreshGate(); }
     onNote(f) { this.listeners.push(f); return () => { this.listeners = this.listeners.filter(x => x !== f); }; }
@@ -1964,6 +1964,34 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function micOff() { active = false; if (pill) { pill.remove(); pill = null; } }
 
   CT.speaker = { micOn, micOff, info: () => ({ supported: supported(), last, labels }), pick: pickSpeaker };
+})();
+
+'use strict';
+var CT = (typeof CT !== 'undefined') ? CT : {};
+// Audio delay between the app, the speaker and the mic. With echo cancellation on, iOS adds delay on both sides.
+(function () {
+  // What is heard now left the app this many seconds ago. The screen follows it, not ctx.currentTime.
+  function outDelay(ctx) { const d = ctx && ctx.outputLatency; return d > 0 ? Math.min(0.5, d) : 0; }
+  // Beats after a landing before it is judged (s): the window closes at 0.6 of a beat, and a note played at the
+  // edge still needs its measured offset and the pitch tracker's time to arrive.
+  function judgeAfter(spb, st) { return Math.max(0.75 * spb, 0.6 * spb + 0.15 + Math.max(0, (st && st.micOffsetMs) || 0) / 1000); }
+  // Why landings were missed: ls [{ t, spb, pcs, ok }], notes [{ t, midi }]
+  function missReport(ls, notes) {
+    const r = { n: 0, none: 0, late: 0, other: 0, lateMs: 0 }, lates = [];
+    ls.forEach(l => {
+      if (l.ok) return; r.n++;
+      const near = notes.filter(n => n.t > l.t - 0.35 * l.spb && n.t < l.t + 2 * l.spb);
+      const right = near.find(n => l.pcs.indexOf(((n.midi % 12) + 12) % 12) >= 0);
+      if (right) { r.late++; lates.push((right.t - l.t) * 1000); } else if (near.length) r.other++; else r.none++;
+    });
+    lates.sort((a, b) => a - b); if (lates.length) r.lateMs = Math.round(lates[lates.length >> 1]);
+    return r;
+  }
+  function missText(r) {
+    if (!r || !r.n) return '';
+    return [r.none && r.none + ' not heard', r.late && r.late + ' late, about ' + r.lateMs + ' ms', r.other && r.other + ' other note'].filter(Boolean).join(' · ');
+  }
+  Object.assign(CT, { outDelay, heardTime: ctx => ctx.currentTime - outDelay(ctx), judgeAfter, missReport, missText });
 })();
 
 'use strict';
@@ -4489,7 +4517,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     // ---- mic notes
     onNote(n) {
       if (this.status !== 'running') return;
-      this.notes.push(n); if (this.notes.length > 80) this.notes.shift();
+      this.notes.push(n); if (this.notes.length > 400) this.notes.shift();
       this.view.detected = { name: CT.noteName(n.midi), midi: n.midi, cents: n.cents, t: nowMs() };
       const p = this.prompt;
       if (this.land && this.land.running) { this.emit(); return; }
@@ -4712,13 +4740,21 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       L.nextBarT = ctx.currentTime + 0.35; L.countIn = this.settings.countIn; L.barCounter = 0; L.loopStartBar = 0; L.loopBarIdx = 0;
       L.curLoop = this.buildLoopFor(L.loopIdx);
       if (!L.curLoop) { this.view.notice = 'No usable positions for this setup.'; L.running = false; return this.emit(); }
-      L.nextLoop = L.loopIdx + 1 < L.loopsBudget ? this.buildLoopFor(L.loopIdx + 1) : null; this.clockSync();
+      this.landMarkLast(L.curLoop); L.nextLoop = this.landMore(L.curLoop) ? this.buildLoopFor(L.loopIdx + 1) : null; this.clockSync();
       this.view.kind = L.jam ? 'jam' : 'land'; this.view.phase = 'land'; this.view.pl = L.curLoop.pl;
       this.view.land = { tempo: L.tempo, rung: L.rung, plan: L.spec.plan };
       if (this.landTimer) clearInterval(this.landTimer);
       this.landTimer = setInterval(() => this.landTick(), 25);
       this.emit();
     },
+    // Whether this loop finishes the set: known as it starts, so the staff never shows bars that won't be played
+    landMarkLast(loop) {
+      const L = this.land, ss = this.segState[this.segIdx];
+      if (!this.seg.count || L.jam) return;
+      const due = L.events.filter(e => e.state === 'pending' || e.state === 'ask').length;
+      loop.last = L.loopIdx >= 2 && ss.n + due + loop.landings.length >= this.seg.count;
+    },
+    landMore(loop) { const L = this.land; return !(loop && loop.last) && L.loopIdx + 1 < L.loopsBudget; },
     landPause() {
       const L = this.land; if (!L) return;
       L.running = false; if (this.landTimer) clearInterval(this.landTimer); this.landTimer = null;
@@ -4745,7 +4781,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         if (ev.state === 'pending' && now >= ev.evalAt) this.landEvaluate(ev);
       }
       // advance view
-      const cur = this.landCurrentBar(now);
+      const cur = this.landCurrentBar(CT.heardTime(ctx));
       this.view.land.cur = cur ? { loopIdx: cur.loopIdx, bar: cur.barInLoop, countIn: cur.countIn, chordIdx: cur.chordIdx } : null;
       if (L.ending && !L.events.some(e => e.state === 'pending') && now > L.endAt) { this.landFinishSegment(); }
     },
@@ -4756,21 +4792,21 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const spb = L.spb, t0 = L.nextBarT;
       if (L.countIn) {
         band.loopBar({ t0, spb, chord: L.curLoop.chords[0], countIn: true, meter: L.meter });
-        if (CT.countIn) CT.countIn.start({ t0, spb, meter: L.meter, clock: () => ctx.currentTime, alive: () => this.land === L && L.running });
+        if (CT.countIn) CT.countIn.start({ t0, spb, meter: L.meter, clock: () => CT.heardTime(ctx), alive: () => this.land === L && L.running });
         L.countInT = t0; L.bars.push({ t0, countIn: true, loopIdx: L.loopIdx, barInLoop: -1 });
         L.countIn = false; L.nextBarT = t0 + L.barLen; return;
       }
       const loop = L.curLoop, b = L.loopBarIdx;
       L.swing = CT.swingFor(this.cfg.style);   // the shuffle option is heard from the next bar
       (loop.barT = loop.barT || [])[b] = t0;
-      if (b === 0) { loop.startT = t0; if (!L.nextLoop && L.loopIdx + 1 < L.loopsBudget) L.nextLoop = this.buildLoopFor(L.loopIdx + 1); }
+      if (b === 0) { loop.startT = t0; this.landMarkLast(loop); if (loop.last) L.nextLoop = null; else if (!L.nextLoop && this.landMore(loop)) L.nextLoop = this.buildLoopFor(L.loopIdx + 1); }
       // find chord for this bar
       let ci = 0; for (let i = 0; i < loop.chords.length; i++) if (b >= loop.chords[i].startBar) ci = i;
       const chord = loop.chords[ci];
       let nextChord;
       if (b + 1 < loop.bars) { const nb = b + 1; let nci = 0; for (let i = 0; i < loop.chords.length; i++) if (nb >= loop.chords[i].startBar) nci = i; nextChord = loop.chords[nci]; }
       else {
-        if (!L.nextLoop && L.loopIdx + 1 < L.loopsBudget) L.nextLoop = this.buildLoopFor(L.loopIdx + 1);
+        if (!L.nextLoop && this.landMore(loop)) L.nextLoop = this.buildLoopFor(L.loopIdx + 1);
         nextChord = L.nextLoop ? L.nextLoop.chords[0] : loop.chords[0];
       }
       // landing event at chord start
@@ -4778,7 +4814,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (landing && !L.jam) {
         const target = L.spec.plan === 'fixed' ? landing.deg : landing.deg;
         const idealB = t0, offFrac = CT.swingFrac(L.swing, spb), idealA = t0 - spb * (1 - offFrac);
-        const ev = { t: t0, idealA, deg: target, chord, loopIdx: L.loopIdx, bar: b, state: 'pending', pl: loop.pl, evalAt: t0 + spb * 0.75, mode: st.timing, spb, plan: L.spec.plan, key: loop.pl.key, q: loop.pl.q, revealAt: L.spec.plan === 'live' ? t0 - 2 * spb : -1 };
+        const ev = { t: t0, idealA, deg: target, chord, loopIdx: L.loopIdx, bar: b, state: 'pending', pl: loop.pl, evalAt: t0 + CT.judgeAfter(spb, st), mode: st.timing, spb, plan: L.spec.plan, key: loop.pl.key, q: loop.pl.q, revealAt: L.spec.plan === 'live' ? t0 - 2 * spb : -1 };
         ev.pcs = [degPC(chord.root, target, chord)];
         L.events.push(ev);
       }
@@ -4792,8 +4828,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
         // loop complete
         this.segState[this.segIdx].loops = L.loopIdx + 1;
         L.loopIdx++; L.loopBarIdx = 0; L.prevLoop = L.curLoop;
-        if (L.loopIdx >= L.loopsBudget || (this.budgetDone() && L.loopIdx >= 3 && !L.jam) || (L.jam && this.budgetDone())) {
-          L.ending = true; L.endAt = L.nextBarT + 0.2; return;
+        if (loop.last || L.loopIdx >= L.loopsBudget || (this.budgetDone() && L.loopIdx >= 3 && !L.jam) || (L.jam && this.budgetDone())) {
+          L.ending = true; L.endAt = L.nextBarT + 0.2 + CT.outDelay(ctx); return;
         }
         L.curLoop = L.nextLoop || this.buildLoopFor(L.loopIdx); L.nextLoop = null;
         if (!L.curLoop) { L.ending = true; L.endAt = L.nextBarT; }
@@ -4813,7 +4849,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     },
     landSnapshot() {
       const L = this.land, ctx = this.env.ctx; if (!L) return null;
-      const now = ctx.currentTime, cur = this.landCurrentBar(now), spb = L.spb;
+      const now = CT.heardTime(ctx), cur = this.landCurrentBar(now), spb = L.spb;
       const beat = cur ? clamp((now - cur.t0) / spb, 0, L.meter.beats - 0.001) : null;
       const loops = [L.prevLoop, L.curLoop, L.nextLoop].filter(Boolean), targets = [];
       // when each bar starts: as scheduled, or counted on from the last scheduled bar at the current length
@@ -4891,6 +4927,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     },
     landFinishSegment() {
       const L = this.land; if (!L || L.finishing) return; L.finishing = true;
+      const ls = L.events.filter(e => e.result).map(e => ({ t: e.t, spb: e.spb, pcs: e.pcs, ok: e.result.ok }));
+      this.missText = this.inputMode === 'mic' ? CT.missText(CT.missReport(ls, this.notes)) : '';
       this.landStop(); this.endSegment();
     }
   });
@@ -5776,13 +5814,23 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     if (el) { el.remove(); el = null; }
   }
 
+  // Over a guitar staff the card would hide the first chord and target: sit under the staff, or in the empty
+  // panel beside it in landscape. Elsewhere it stays centred.
+  function place() {
+    const staff = document.querySelector('#staffwrap, #sgstaff'), panel = document.querySelector('#landpanel, #sgpanel'), card = el.firstChild;
+    if (!staff || !panel || !staff.offsetParent) { card.style.position = ''; return; }
+    const S = staff.getBoundingClientRect(), P = panel.getBoundingClientRect(), C = card.getBoundingClientRect(), beside = P.right <= S.left + 1 || P.left >= S.right - 1;
+    const x = beside ? (P.left + P.right) / 2 : innerWidth / 2, y = beside ? (P.top + P.bottom) / 2 : Math.min(S.bottom + 16 + C.height / 2, innerHeight - C.height / 2 - 8);
+    Object.assign(card.style, { position: 'absolute', left: x - C.width / 2 + 'px', top: y - C.height / 2 + 'px' });
+  }
+
   function frame() {
     raf = 0; const r = run; if (!r) return;
     const now = r.clock();
     if (!r.alive() || now >= r.end || now == null) { stop(); return; }
     let k = -1; r.times.forEach((t, i) => { if (now >= r.t0 + t - 0.01) k = i; });
     if (!el) { el = document.createElement('div'); el.className = 'cntin'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    if (k !== r.k) { r.k = k; el.innerHTML = `<div class="cntcard">${html(r.times.length, k)}</div>`; el.setAttribute('aria-label', k < 0 ? 'Count-in' : 'Count ' + (k + 1)); }
+    if (k !== r.k) { r.k = k; el.innerHTML = `<div class="cntcard">${html(r.times.length, k)}</div>`; el.setAttribute('aria-label', k < 0 ? 'Count-in' : 'Count ' + (k + 1)); place(); }
     raf = requestAnimationFrame(frame);
   }
 
@@ -6146,7 +6194,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     h += `${head('Listening', 'listening')}<div class="card">${micReady() ? '' : `<div class="notice">${MIC_NOTE}</div>`}
       <button class="btn block" data-act="calibrate">Calibrate microphone</button><div class="small" style="margin-top:8px">${st.calibrated ? 'Calibrated. Use headphones for the backing track so the mic hears only your guitar.' : 'Run the calibration once, with the guitar plugged in or the phone near the guitar.'}</div>
       <div class="field"><label>Mic sensitivity</label>${seg('set', 'micSens', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High'], ['max', 'Max']], st.micSens)}</div><div class="small">Raise it if soft notes are missed. Lower it if the mic picks up notes you did not play.</div>
-      ${range('micOffsetMs', 'Timing offset', -150, 250, 5, RANGEFMT.micOffsetMs)}
+      ${range('micOffsetMs', 'Timing offset', -150, 500, 5, RANGEFMT.micOffsetMs)}
       <div class="field"><label>Backing keys while the mic is on</label>${seg('set', 'keysWithMic', [['on', 'Full'], ['quiet', 'Quiet'], ['off', 'Muted']], st.keysWithMic)}</div>
       ${sw('strictOctave', 'Strict octave', 'Landings must fall within the position pitch range. Sweeps always need exact octaves.')}</div>`;
     h += `${head('Practice', 'practice')}<div class="card"><div class="field" style="margin-top:0"><label>Default chord quality</label>${seg('set', 'quality', [['major', 'Major'], ['minor', 'Minor'], ['mix', 'Mix']], st.quality)}</div>
@@ -6493,6 +6541,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const ptsTile = ev.timed ? `<div class="rpts"><span>${I('target', 18)}</span><b>${Math.round(ev.pts * 10) / 10}<small>/${ev.tot}</small></b><small>notes</small></div>` : `<div><span>${I('target', 18)}</span><b>${ev.n}</b><small>${land ? 'landings' : 'prompts'}</small></div>`;
       h += `<div class="rstats">${ptsTile}<div><span>${I(land ? 'metro' : 'clock', 18)}</span><b>${spd}</b><small>${land ? 'off the beat' : 'per note'}</small></div><div><span class="fl">${I('flame', 18)}</span><b>${S.streak || 0}</b><small>day streak</small></div></div>`;
       const crs = main.credits; if (ev.timed && crs) h += `<div class="card rcred">${[['full', 'check'], ['half', 'half'], ['zero', 'x']].map(([k, ic]) => `<span class="cr-${k}" data-k="${k}">${I(ic, 18)}<b>${crs[k]}</b></span>`).join('')}</div>`;
+      if (land && s.missText) h += `<div class="card small"><b>Missed</b> ${esc(s.missText)}</div>`;
       // per-shape accuracy
       const atts = CT.log.all().filter(r => r.s === s.id), byU = {};
       atts.forEach(r => { if (!r.u || r.u === 'ALL') return; const b = byU[r.u] = byU[r.u] || { ok: 0, n: 0 }; if (r.pts != null) { b.ok += r.pts; b.n += r.n || 1; } else if (r.d === 'find') { b.ok += r.n; b.n += r.n + (r.e || 0); } else { b.ok += r.c ? 1 : 0; b.n += 1; } });
@@ -6514,7 +6563,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
 
   // ------------------------------------------------------------------ calibration
-  const GATE_MIN = 0.0015, GATE_MAX = 0.05;
+  const GATE_MIN = 0.0008, GATE_MAX = 0.05;
   function gateText() { return 'Note gate ' + (A.settings.gate * 1000).toFixed(1) + '.'; }
   function gateMark(id) { const m = $(id); if (m) m.style.left = CT.levelPct(A.mic.effGate()) + '%'; }
   // Each check releases the mic when the last one running is done, so later playback leaves iOS call mode
@@ -6578,10 +6627,11 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     el.textContent = 'Click, click… play a note on each one.';
     setTimeout(() => {
       off(); calDone(); const diffs = [];
-      notes.forEach(n => { let best = null; clicks.slice(4).forEach(c => { if (best == null || Math.abs(n - c) < Math.abs(n - best)) best = c; }); if (best != null && Math.abs(n - best) < spb * 0.45) diffs.push((n - best) * 1000); });
+      // a delayed mic makes notes read late, never early, so allow more room after the click than before it
+      notes.forEach(n => { const c = clicks.slice(4).find(c => n - c > -0.25 * spb && n - c <= 0.7 * spb); if (c != null) diffs.push((n - c) * 1000); });
       if (diffs.length < 4) { el.textContent = 'Not enough notes heard. Try again, a little louder.'; return; }
       diffs.sort((a, b) => a - b); const med = diffs[Math.floor(diffs.length / 2)];
-      A.settings.micOffsetMs = Math.round(Math.max(-150, Math.min(250, med))); CT.saveSettings(A.settings);
+      A.settings.micOffsetMs = Math.round(Math.max(-150, Math.min(500, med))); CT.saveSettings(A.settings);
       A.cal.timing = 'You average ' + Math.round(med) + ' ms ' + (med >= 0 ? 'behind' : 'ahead of') + ' the click. Offset set to ' + A.settings.micOffsetMs + ' ms.'; el.textContent = A.cal.timing;
     }, (1.2 + 12 * spb + 0.8) * 1000);
   }
@@ -7063,7 +7113,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       this.hasCountIn = st.countIn !== false;
       this.countInT = ctx.currentTime + 0.3; this.base = this.countInT + (this.hasCountIn ? cb * this.spb : 0);
       if (this.hasCountIn) env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb, meter: this.items[this.k0] && this.items[this.k0].meter });
-      if (this.hasCountIn && CT.countIn) CT.countIn.start({ t0: this.countInT, spb: this.spb, beats: cb, meter: this.items[this.k0] && this.items[this.k0].meter, clock: () => ctx.currentTime, alive: () => this.status === 'running' });
+      if (this.hasCountIn && CT.countIn) CT.countIn.start({ t0: this.countInT, spb: this.spb, beats: cb, meter: this.items[this.k0] && this.items[this.k0].meter, clock: () => CT.heardTime(ctx), alive: () => this.status === 'running' });
       this.lands.forEach(l => { if (l.k >= this.k0 && l.state !== 'done') { l.state = 'pending'; l.result = null; } });
       this.status = 'running'; this.swing = CT.swingFor(o.style);
       this.clockOff = performance.now() - ctx.currentTime * 1000;
@@ -7105,7 +7155,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       let guard = 0;
       if (this.o.loop && this.next >= this.items.length - 1) { this.o.loopReps = (this.o.loopReps || 1) + 1; this.update(); }
       while (this.next < this.items.length && this.timeOf(this.next) - now < 0.45 && guard++ < 4) this.scheduleItem(this.next++);
-      for (const l of this.lands) if (l.state === 'pending' && l.k >= this.k0 && now >= this.tOfBeat(l.beat) + this.spb * 0.75) this.evaluate(l);
+      for (const l of this.lands) if (l.state === 'pending' && l.k >= this.k0 && now >= this.tOfBeat(l.beat) + CT.judgeAfter(this.spb, this.st)) this.evaluate(l);
       const end = this.ending ? this.tOfBeat(this.endBeat) + this.ringSec : this.timeOf(this.items.length);
       if (this.next >= this.items.length && now > end + 0.25) this.finish();
     }
@@ -7128,7 +7178,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     // where the music is now: item index, beat in it, whether the count-in is playing
     where(now) {
-      if (now == null) now = this.env.ctx.currentTime;
+      if (now == null) now = CT.heardTime(this.env.ctx);
       if (this.base == null) return { k: this.k0 || 0, beat: 0, countIn: true, now };
       if (now < this.base) return { k: this.k0, beat: (now - this.countInT) / this.spb, countIn: true, now };
       const beats = (now - this.base) / this.spb + this.cum[this.k0];
@@ -7141,7 +7191,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     onNote(n) {
       if (this.status !== 'running') return;
-      this.notes.push(n); if (this.notes.length > 100) this.notes.shift();
+      this.notes.push(n); if (this.notes.length > 400) this.notes.shift();
       this.view.heard = { midi: n.midi, t: performance.now() };
       this.emit();
     }
@@ -7188,7 +7238,8 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       const byDeg = {}; done.forEach(l => { const b = byDeg[l.deg] = byDeg[l.deg] || { n: 0, ok: 0 }; b.n++; if (l.result.ok) b.ok++; });
       const byChord = {}; done.forEach(l => { const b = byChord[l.name] = byChord[l.name] || { n: 0, ok: 0 }; b.n++; if (l.result.ok) b.ok++; });
       const onTime = ok.filter(l => Math.abs(l.result.off) <= 170).length;
-      return { n: done.length, ok: ok.length, acc: done.length ? ok.length / done.length : 0, med, onTime, byDeg, byChord, unscored: this.inputMode === 'off' && !done.length };
+      const why = this.inputMode === 'mic' ? CT.missText(CT.missReport(done.map(l => ({ t: this.tOfBeat(l.beat), spb: this.spb, pcs: l.pcs, ok: l.result.ok })), this.notes)) : '';
+      return { why, n: done.length, ok: ok.length, acc: done.length ? ok.length / done.length : 0, med, onTime, byDeg, byChord, unscored: this.inputMode === 'off' && !done.length };
     }
     emit() { if (this.env.onChange) this.env.onChange(this); }
   }
@@ -7716,7 +7767,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     return { bars, marks, t0, end, spb, now, sig };
   }
   function framePractice(run) {
-    const now = run.env.ctx.currentTime;
+    const now = CT.heardTime(run.env.ctx);
     const wrap = $('#sgstaff'), strip = $('#sgstrip');
     if (wrap && strip && run.base != null && run.status === 'running') {
       const B = Math.max(28, Math.min(46, wrap.clientWidth / 12)); G.staffB0 = B; const d = staffData(run, now);
@@ -7728,7 +7779,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
   function drawPracticeSig() {
     const run = G.run; if (!run || G.view !== 'practice') return;
-    const now = run.env.ctx.currentTime, w = run.where(now), nt = run.nextLanding(now), st = A.settings;
+    const now = CT.heardTime(run.env.ctx), w = run.where(now), nt = run.nextLanding(now), st = A.settings;
     const fb = run.view.feedback && performance.now() - run.view.feedback.t < 2200 ? run.view.feedback : null;
     const hidden = nt && run.o.plan === 'live' && now < run.tOfBeat(nt.beat) - 2 * run.spb;
     const itw = run.items[w.k], SL = itw && itw.meter ? itw.meter.slashes : Array.from({ length: Math.ceil(itw ? itw.beats : 4) }, (_, i) => i);
@@ -7769,6 +7820,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     else {
       h += `<div class="rring">${K.ring(r.acc, 170, 14, col, 0.9, `<div class="rbig">${Math.round(r.acc * 100)}%</div><span class="rstat">${r.ok}/${r.n} LANDED</span>`)}</div>`;
       h += `<div class="grid4"><div class="stat"><div class="l">On time (within 170 ms)</div><div class="big-n">${r.ok ? Math.round(r.onTime / r.ok * 100) + '%' : '–'}</div></div><div class="stat"><div class="l">Median timing</div><div class="big-n">${r.med == null ? '–' : r.med + ' ms'}</div></div></div>`;
+      if (r.why) h += `<div class="card small"><b>Missed</b> ${esc(r.why)}</div>`;
       h += `<h2>By target</h2><div class="card">${Object.keys(r.byDeg).map(d => `<div class="row sgrr">${K.glyph(d, 'major', 30)}<div class="grow meter"><i style="width:${Math.round(r.byDeg[d].ok / r.byDeg[d].n * 100)}%"></i></div><b>${r.byDeg[d].ok}/${r.byDeg[d].n}</b></div>`).join('')}</div>`;
       const weak = Object.keys(r.byChord).map(c => Object.assign({ c }, r.byChord[c])).filter(x => x.ok < x.n).sort((a, b) => a.ok / a.n - b.ok / b.n).slice(0, 6);
       if (weak.length) h += `<h2>Chords to work on</h2><div class="card">${weak.map(x => `<div class="row sgrr"><b class="grow">${esc(x.c)}</b><span class="small">${x.ok}/${x.n}</span></div>`).join('')}</div>`;
@@ -8626,7 +8678,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     const route = ROUTES[T.i];
     T.log.push({ route, heard: (main ? 'speaker' : 'earpiece') + (T.silent ? ', mic silent' : '') });
     T.played = false;
-    if (main && !T.silent) { save(route); T.done = 'ok'; }
+    if (main && !T.silent) { if (route !== T.before) A.settings.micOffsetMs = 0; save(route); T.done = 'ok'; }
     else if (++T.i >= ROUTES.length) { save(T.before); T.done = 'none'; }
     draw();
   }

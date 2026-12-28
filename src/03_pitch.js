@@ -147,7 +147,7 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     fail(msg) { if (this.onFail) this.onFail(msg); }
     // gate actually used: calibrated gate scaled by the sensitivity setting, raised only for backing bleed
-    effGate() { const st = this.getSettings(); return Math.max(st.gate * (SENS[st.micSens] || 1), this.minGate); }
+    effGate() { const st = this.getSettings(); return Math.max(st.gate * (SENS[st.micSens] || 1), this.minGate, Math.min(st.gate, (st.noiseRms || 0) * 1.4)); }
     refreshGate() { if (this.tracker) this.tracker.setGate(this.effGate()); }
     setMinGate(g) { this.minGate = g; this.refreshGate(); }
     onNote(f) { this.listeners.push(f); return () => { this.listeners = this.listeners.filter(x => x !== f); }; }

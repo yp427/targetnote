@@ -97,7 +97,7 @@
       this.hasCountIn = st.countIn !== false;
       this.countInT = ctx.currentTime + 0.3; this.base = this.countInT + (this.hasCountIn ? cb * this.spb : 0);
       if (this.hasCountIn) env.band.songBar({ countIn: true, t0: this.countInT, spb: this.spb, beats: cb, meter: this.items[this.k0] && this.items[this.k0].meter });
-      if (this.hasCountIn && CT.countIn) CT.countIn.start({ t0: this.countInT, spb: this.spb, beats: cb, meter: this.items[this.k0] && this.items[this.k0].meter, clock: () => ctx.currentTime, alive: () => this.status === 'running' });
+      if (this.hasCountIn && CT.countIn) CT.countIn.start({ t0: this.countInT, spb: this.spb, beats: cb, meter: this.items[this.k0] && this.items[this.k0].meter, clock: () => CT.heardTime(ctx), alive: () => this.status === 'running' });
       this.lands.forEach(l => { if (l.k >= this.k0 && l.state !== 'done') { l.state = 'pending'; l.result = null; } });
       this.status = 'running'; this.swing = CT.swingFor(o.style);
       this.clockOff = performance.now() - ctx.currentTime * 1000;
@@ -139,7 +139,7 @@
       let guard = 0;
       if (this.o.loop && this.next >= this.items.length - 1) { this.o.loopReps = (this.o.loopReps || 1) + 1; this.update(); }
       while (this.next < this.items.length && this.timeOf(this.next) - now < 0.45 && guard++ < 4) this.scheduleItem(this.next++);
-      for (const l of this.lands) if (l.state === 'pending' && l.k >= this.k0 && now >= this.tOfBeat(l.beat) + this.spb * 0.75) this.evaluate(l);
+      for (const l of this.lands) if (l.state === 'pending' && l.k >= this.k0 && now >= this.tOfBeat(l.beat) + CT.judgeAfter(this.spb, this.st)) this.evaluate(l);
       const end = this.ending ? this.tOfBeat(this.endBeat) + this.ringSec : this.timeOf(this.items.length);
       if (this.next >= this.items.length && now > end + 0.25) this.finish();
     }
@@ -162,7 +162,7 @@
     }
     // where the music is now: item index, beat in it, whether the count-in is playing
     where(now) {
-      if (now == null) now = this.env.ctx.currentTime;
+      if (now == null) now = CT.heardTime(this.env.ctx);
       if (this.base == null) return { k: this.k0 || 0, beat: 0, countIn: true, now };
       if (now < this.base) return { k: this.k0, beat: (now - this.countInT) / this.spb, countIn: true, now };
       const beats = (now - this.base) / this.spb + this.cum[this.k0];
@@ -175,7 +175,7 @@
     }
     onNote(n) {
       if (this.status !== 'running') return;
-      this.notes.push(n); if (this.notes.length > 100) this.notes.shift();
+      this.notes.push(n); if (this.notes.length > 400) this.notes.shift();
       this.view.heard = { midi: n.midi, t: performance.now() };
       this.emit();
     }
@@ -222,7 +222,8 @@
       const byDeg = {}; done.forEach(l => { const b = byDeg[l.deg] = byDeg[l.deg] || { n: 0, ok: 0 }; b.n++; if (l.result.ok) b.ok++; });
       const byChord = {}; done.forEach(l => { const b = byChord[l.name] = byChord[l.name] || { n: 0, ok: 0 }; b.n++; if (l.result.ok) b.ok++; });
       const onTime = ok.filter(l => Math.abs(l.result.off) <= 170).length;
-      return { n: done.length, ok: ok.length, acc: done.length ? ok.length / done.length : 0, med, onTime, byDeg, byChord, unscored: this.inputMode === 'off' && !done.length };
+      const why = this.inputMode === 'mic' ? CT.missText(CT.missReport(done.map(l => ({ t: this.tOfBeat(l.beat), spb: this.spb, pcs: l.pcs, ok: l.result.ok })), this.notes)) : '';
+      return { why, n: done.length, ok: ok.length, acc: done.length ? ok.length / done.length : 0, med, onTime, byDeg, byChord, unscored: this.inputMode === 'off' && !done.length };
     }
     emit() { if (this.env.onChange) this.env.onChange(this); }
   }
