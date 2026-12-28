@@ -142,12 +142,12 @@
       for (let b = 0; b < beats; b++) this.click(T(b), b === 0);
       return;
     }
+    if (this.style.jazz) return this.jazzBar(info);
     const segs = info.segs,
       whole = beats === 4 && segs.length === 1;
     const first = segs.find(s => s.chord) || null;
     const o = (this.opts = this.readOpts());
     this.markPhrase(info.t0, beats * spb);
-    if (this.style.id === 'jazz') this.jazzSetup(Object.assign({}, info, { chord: first ? first.chord : null }));
     if (this.style.id === 'funk') this.funkSetup();
     this.compCell = null;
     const nextOf = k => {
@@ -225,8 +225,8 @@
     if (!this.master || !ch) return;
     const o = this.opts || this.readOpts(),
       id = this.style.id,
-      soft = !!this.brushes || id === 'bossa';
-    if (o.drums) {
+      soft = !!this.br || id === 'bossa';
+    if (o.drums && !this.style.noDrums) {
       // mallet-style swell over the last beat or two, bandpass rising so it opens into the hit
       const s0 = Math.max(t - Math.min(2 * spb, 1.3), c.currentTime + 0.02),
         sw = t - s0;
@@ -245,7 +245,7 @@
         bp.connect(g);
         g.connect(this.drums);
       }
-      if (id === 'jazz' || id === 'bossa') this.jazzKick(t, 0.55);
+      if (this.style.jazz || id === 'bossa') this.jazzKick(t, 0.55);
       else this.kick(t, 0.7);
       this.ride(t, 0.85, soft);
       // the cymbal left ringing: dark filtered noise with a slow exponential tail
@@ -284,7 +284,9 @@
     }
     if (o.bass) {
       const b = asBass(ch);
-      this.roundBass(t, 28 + mod(b.root - 4, 12), ring, 0.8, ring * 0.9, 0.6);
+      const m = 28 + mod(b.root - 4, 12);
+      if (this.style.jazz) this.upright(t, m, ring * 0.6, 0.8, { rel: 0.4 });
+      else this.roundBass(t, m, ring, 0.8, ring * 0.9, 0.6);
     }
     if (o.comp !== 'none') {
       this.compCell = null;

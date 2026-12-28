@@ -60,15 +60,17 @@
   const songOf = sh => (sh && sh.song && CT.songs && CT.songs.get(sh.song)) || null;
   function meterOf(sh) {
     const song = songOf(sh);
-    if (!song) return { choice: CT.meterSetting(), M: CT.meterFor(null) };
+    const style = sh && sh.style;
+    if (!song) return { choice: CT.meterSetting(), M: CT.meterFor(null, null, style) };
     const r = CT.songs.resolveBars(CT.songs.parseChart(song.music))[0];
-    return { choice: song.meter || 'auto', M: CT.meterFor(r ? r.ts : '44', song.meter) };
+    return { choice: song.meter || 'auto', M: CT.meterFor(r ? r.ts : '44', song.meter, style) };
   }
 
   function html(sh, api) {
     const id = sh.style,
       S = CT.STYLES[id],
       o = CT.styleOpts(id),
+      keysName = S.jazz ? 'Piano' : 'Keys',
       playing = api.demoOn();
     let h = `<div class="sheet so"><div class="so-head"><h3>${S.name}</h3><button class="iconbtn${playing ? ' on' : ''}" data-act="so-play" aria-label="${playing ? 'Stop preview' : 'Preview'}">${IC[playing ? 'stop' : 'play']}</button><button class="iconbtn" data-act="close-sheet" aria-label="Close">${IC.close}</button></div>`;
     if (sh.where !== 'session')
@@ -87,13 +89,16 @@
         <button class="so-reset${o.bpm != null && o.bpm !== def ? '' : ' hide'}" data-act="so-bpm-reset" aria-label="Back to ${def} bpm">${IC.reset}<span>${def}</span></button></div>
         <input type="range" data-act="so-bpm" min="${lo}" max="${hi}" step="1" value="${Math.min(hi, Math.max(lo, bpm))}">`;
     }
-    h += `<div class="so-lab">Feel</div><div class="so-tiles c3">${FEELS.map(f => tile('so-set', `data-k="feel" data-v="${f[0]}"`, f[0], f[1], o.feel === f[0])).join('')}</div>`;
+    const feels = FEELS.filter(f => !S.feels || S.feels.includes(f[0]));
+    if (feels.length)
+      h += `<div class="so-lab">Feel</div><div class="so-tiles c3">${feels.map(f => tile('so-set', `data-k="feel" data-v="${f[0]}"`, f[0], f[1], o.feel === f[0])).join('')}</div>`;
     // shuffle: a switch; when it is on, the amount slider shows under it. Meters in eighths have no
     // shuffle, so there the switch shows off and can't be turned on.
     const { choice: ms, M } = meterOf(sh),
       noShuf = M.unit === 8,
-      shufOn = o.shuffle && !noShuf;
-    h += `<div class="switch so-shuf${noShuf ? ' dis' : ''}" data-act="${noShuf ? 'so-noop' : 'so-shuf'}" aria-disabled="${noShuf}"><div>Shuffle</div><div class="tg${shufOn ? ' on' : ''}"></div></div>`;
+      shufOn = o.shuffle && !noShuf && !S.noShuffle;
+    if (!S.noShuffle)
+      h += `<div class="switch so-shuf${noShuf ? ' dis' : ''}" data-act="${noShuf ? 'so-noop' : 'so-shuf'}" aria-disabled="${noShuf}"><div>Shuffle</div><div class="tg${shufOn ? ' on' : ''}"></div></div>`;
     if (shufOn)
       h += `<label class="so-vol so-shufamt"><span>Light</span><input type="range" data-act="so-shuf-amt" min="0.05" max="1" step="0.05" value="${o.shufAmt}" aria-label="Shuffle amount"><b>Heavy</b></label>`;
     // arpeggios: same pattern, a switch and then a slider with four stops
@@ -103,15 +108,22 @@
       if (aOn)
         h += `<label class="so-vol so-shufamt"><span>Less</span><input type="range" data-act="so-arp-amt" min="0.05" max="1" step="0.05" value="${o.arpAmt}" aria-label="How often the comping is arpeggios"><b>Always</b></label>`;
     }
-    h += `<div class="so-lab">Band</div><div class="so-tiles c3">${tile('so-tog', 'data-k="drums"', 'drums', 'Drums', o.drums, o.drums ? '' : ' x')}${tile('so-tog', 'data-k="bass"', 'bass', 'Bass', o.bass, o.bass ? '' : ' x')}<div></div></div>`;
-    h += `<div class="so-lab">Comping</div><div class="so-tiles c3">${COMPS.map(c => tile('so-set', `data-k="comp" data-v="${c[0]}"`, c[0] === 'none' ? 'off' : c[0], c[1], o.comp === c[0])).join('')}</div>`;
+    h += `<div class="so-lab">Band</div><div class="so-tiles c3">${S.noDrums ? '' : tile('so-tog', 'data-k="drums"', 'drums', 'Drums', o.drums, o.drums ? '' : ' x')}${tile('so-tog', 'data-k="bass"', 'bass', 'Bass', o.bass, o.bass ? '' : ' x')}<div></div></div>`;
+    h += `<div class="so-lab">Comping</div><div class="so-tiles c3">${COMPS.filter(c => !S.comps || S.comps.includes(c[0]))
+      .map(c =>
+        tile('so-set', `data-k="comp" data-v="${c[0]}"`, c[0] === 'none' ? 'off' : c[0], c[0] === 'keys' ? keysName : c[1], o.comp === c[0])
+      )
+      .join('')}</div>`;
+    if (o.comp !== 'none')
+      h += `<label class="so-vol so-shufamt so-compamt"><span>Sparse</span><input type="range" data-act="so-comp-amt" min="0" max="1" step="0.05" value="${o.compAmt}" aria-label="How busy the comping is"><b>Busy</b></label>`;
     const cy = CT.CYMBALS[id];
-    h += `<div class="so-lab">${id === 'jazz' ? 'Cymbals' : 'Timekeeping'}</div><div class="so-tiles c${cy.length}${o.drums ? '' : ' dim'}">${cy.map(c => tile('so-set', `data-k="cymbal" data-v="${c[0]}"`, CYM_ICON[c[0]], c[1], o.cymbal === c[0])).join('')}</div>`;
+    if (cy.length)
+      h += `<div class="so-lab">${S.jazz ? 'Cymbals' : 'Timekeeping'}</div><div class="so-tiles c${Math.max(3, cy.length)}${o.drums ? '' : ' dim'}">${cy.map(c => tile('so-set', `data-k="cymbal" data-v="${c[0]}"`, CYM_ICON[c[0]], c[1], o.cymbal === c[0])).join('')}</div>`;
     const MIX = [
       ['vDrums', 'Drums'],
       ['vBass', 'Bass'],
-      ['vComp', o.comp === 'guitar' ? 'Guitar' : 'Keys']
-    ];
+      ['vComp', o.comp === 'guitar' ? 'Guitar' : keysName]
+    ].filter(m => !(S.noDrums && m[0] === 'vDrums'));
     h += `<div class="so-lab">Mix</div><div class="so-mix">${MIX.map(([k, lab]) => `<label class="so-vol"><span>${lab}</span><input type="range" data-act="so-vol" data-k="${k}" min="0" max="1.5" step="0.05" value="${o[k]}" aria-label="${lab} volume"><b>${Math.round(o[k] * 100)}%</b></label>`).join('')}</div>`;
     // time signature for playback: Auto plays a song as written and drills in 4/4
     h += `<div class="so-lab so-labrow"><span>Time signature</span><button class="so-reset${ms === 'auto' ? ' hide' : ''}" data-act="so-meter" data-v="auto" aria-label="Back to Auto">${IC.reset}<span>Auto</span></button></div>
@@ -140,7 +152,7 @@
       }
     } else if (act === 'so-set') {
       CT.setStyleOpt(id, d.k, d.v);
-      if (d.k === 'comp' && d.v === 'guitar' && api.warmGuitar) api.warmGuitar();
+      if (d.k === 'comp' && api.warmBand) api.warmBand();
     } else if (act === 'so-tog') CT.setStyleOpt(id, d.k, !CT.styleOpts(id)[d.k]);
     else if (act === 'so-restore') CT.resetStyleOpts(id);
     else if (act === 'so-bpm-reset') {
@@ -209,10 +221,10 @@
       if (rs) rs.disabled = !CT.styleOptsChanged(sh.style);
       return true;
     }
-    if (el.dataset.act === 'so-arp-amt') {
+    if (el.dataset.act === 'so-arp-amt' || el.dataset.act === 'so-comp-amt') {
       const sh = api.sheet();
       if (!sh) return true;
-      CT.setStyleOpt(sh.style, 'arpAmt', Math.round(parseFloat(el.value) * 20) / 20);
+      CT.setStyleOpt(sh.style, el.dataset.act === 'so-arp-amt' ? 'arpAmt' : 'compAmt', Math.round(parseFloat(el.value) * 20) / 20);
       const rs = document.querySelector('[data-act="so-restore"]');
       if (rs) rs.disabled = !CT.styleOptsChanged(sh.style);
       return true;
@@ -240,10 +252,10 @@
   function summary(id, bpm, songId) {
     const o = CT.styleOpts(id);
     const parts = [IC[o.feel]];
-    if (o.drums) parts.push(IC.drums);
+    if (o.drums && !CT.STYLES[id].noDrums) parts.push(IC.drums);
     if (o.bass) parts.push(IC.bass);
     if (o.comp !== 'none') parts.push(IC[o.comp]);
-    const ms = meterOf({ song: songId }).choice;
+    const ms = meterOf({ song: songId, style: id }).choice;
     return `<button class="so-sum" data-act="style-opts">${bpm ? `<b>${bpm}</b><span class="small">bpm</span>` : ''}${ms !== 'auto' ? `<b class="so-sum-m">${ms}</b>` : ''}<span class="so-ics">${parts.join('')}</span><span class="so-gear">${IC.gear}</span></button>`;
   }
 

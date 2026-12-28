@@ -49,7 +49,7 @@
       // each bar plays in the time signature on the chart. A choice in the band pop-up for this song turns
       // every bar into one bar of that meter, chord changes kept in place.
       this.items.forEach(it => {
-        const M = CT.meterFor(it.ts, o.meter);
+        const M = CT.meterFor(it.ts, o.meter, o.style);
         if (!o.meter && M.id === '4/4') return;
         it.segs = CT.remapSegs(it.segs, it.beats, M);
         it.beats = M.beats;

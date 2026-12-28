@@ -1,5 +1,5 @@
 // Chords play as written (Yash, 2026-12-16): keys voicings, guitar shells and arpeggio tops hold only the tones
-// the chord symbol names (Gm7 never sounds as Gm9). Also: lo-fi has arpeggios on at the slider's default amount.
+// the chord symbol names (Gm7 never sounds as Gm9). The jazz styles are checked in jazz-styles.js. Also: lo-fi has arpeggios on at the slider's default amount.
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 (async () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
@@ -33,7 +33,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       '7b13': [0, 4, 8, 10]
     };
     const ctx = new OfflineAudioContext(2, 44100, 44100);
-    for (const st of ['jazz', 'lofi', 'bossa', 'rnb']) {
+    for (const st of ['lofi', 'bossa', 'rnb']) {
       const b = new CT.Band(ctx);
       b.style = { id: st };
       b.opts = { comp: 'guitar' };

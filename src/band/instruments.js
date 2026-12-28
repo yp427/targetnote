@@ -5,10 +5,10 @@
 
   Object.assign(CT.Band.prototype, {
     bassNote(t, midi, dur, v, style) {
-      // round bass for every style; ring = how long the note takes to fade, bright = pluck amount
+      if (this.style.jazz) return this.upright(t, midi, dur, v);
+      // round bass for every other style; ring = how long the note takes to fade, bright = pluck amount
       if (this.isPhraseTop(t, 0.03)) v = Math.min(1, v * 1.12); // the 1 of each 4-bar phrase is firm
       const P = {
-        jazz: { ring: 0.5, bright: 1 },
         lofi: { ring: 0.9, bright: 0.6 },
         rnb: { ring: 1.2, bright: 0.4 },
         funk: { ring: 0.3, bright: 1.3 },
@@ -112,9 +112,10 @@
     },
 
     chordHit(t, chord, dur, vel, o) {
+      if (this.style.jazz) return this.jazzChord(t, chord, dur, vel, o);
       o = o || {};
       if (this.opts && this.opts.comp === 'guitar' && CT.gtrSamples && CT.gtrSamples())
-        return this.strum(t, o.shell || this.shellVoicing(chord, dur), dur, vel, o);
+        return this.strum(t, this.shellVoicing(chord, dur), dur, vel, o);
       const notes = voicing(chord, this.prevVoicing, this.cfg.variety === 0 ? this.form : null);
       this.prevVoicing = notes;
       // Yash (2026-12-14): rolling every chord sounds forced. Most hits land together (a few ms of human

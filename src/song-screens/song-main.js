@@ -161,6 +161,8 @@
   function open(view, id) {
     G.view = view;
     if (id != null) G.id = id;
+    const song = view === 'lib' ? null : S.get(G.id);
+    if (song) CT.loadRecorded(CT.recordedFor(songView(song).style)).catch(() => {}); // ready before Play is tapped
     G.keepScroll = false;
     draw();
   }

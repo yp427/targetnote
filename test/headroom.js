@@ -27,13 +27,16 @@ function wav(path, L, R, sr) {
   h.writeUInt32LE(pcm.length, 40);
   fs.writeFileSync(path, Buffer.concat([h, pcm]));
 }
-(async () => {
+const ALL = ['jazz', 'ballad', 'waltz', 'modern', 'gypsy', 'afro', 'lofi', 'rnb', 'funk', 'bossa'];
+// measures one group of styles in its own browser
+async function measure(STY) {
   const browser = await chromium.launch();
   const page = await (await browser.newContext()).newPage();
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.goto('http://localhost:8765/index.html');
   await page.evaluate(() => CT.loadGuitar(new OfflineAudioContext(1, 1, 44100)));
+  await page.evaluate(() => CT.loadRecorded(Object.keys(CT.RECORDED)));
   await page.evaluate(() => {
     // 4x oversampled peak with a 48-tap windowed sinc per phase (close to ITU-R BS.1770 true peak)
     const TAPS = 48,
@@ -94,7 +97,6 @@ function wav(path, L, R, sr) {
       return { peak: db(pk), tp: db(tp), rms: db(Math.sqrt(sum / d.length)), low: db(lowPk), clip };
     };
   });
-  const STY = ['jazz', 'lofi', 'rnb', 'funk', 'bossa'];
   const PARTS = {
     mix: {},
     drums: { bass: false, comp: 'none' },
@@ -195,7 +197,13 @@ function wav(path, L, R, sr) {
             row.clip ? 'CLIP ' + row.clip : ''
           );
         }
-  if (outJson) fs.writeFileSync(outJson, JSON.stringify(res, null, 1));
-  console.log('ERRORS', errs.length ? errs.join('\n') : 'none');
   await browser.close();
+  return { res, errs };
+}
+(async () => {
+  const groups = [0, 1, 2].map(k => ALL.filter((_, i) => i % 3 === k));
+  const done = await Promise.all(groups.map(measure));
+  if (outJson) fs.writeFileSync(outJson, JSON.stringify([].concat(...done.map(d => d.res)), null, 1));
+  const errs = [].concat(...done.map(d => d.errs));
+  console.log('ERRORS', errs.length ? errs.join('\n') : 'none');
 })();

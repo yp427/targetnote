@@ -20,12 +20,18 @@
   const s16b = (n, sw, spb) => Math.floor(n / 2) * 0.5 + (n % 2 ? 0.5 * swingFrac(sw, spb) : 0);
 
   const STYLES = {
+    // The jazz styles play recorded instruments (audio/recorded.js) over the synthesized kit. The Rhodes settings
+    // below (lp, trem, wet) only sound while the recordings download. drumGain: the kit against the quiet band.
+    // feels, comps, noShuffle: what the options pop-up leaves out.
     jazz: {
       id: 'jazz',
-      name: 'Jazz',
+      name: 'Down the Middle',
+      jazz: true,
+      recorded: ['bass', 'piano'],
       base: 62,
       step: 7,
       swing: 1.0,
+      drumGain: 1.35,
       lp: 2500,
       trem: 0.18,
       tremRate: 4.2,
@@ -33,7 +39,108 @@
       wet: 0.4,
       room: 0.26,
       vinyl: false,
-      desc: 'Swing ride, walking bass, Rhodes comping'
+      desc: 'Swinging ride, walking bass, short piano chords'
+    },
+    ballad: {
+      id: 'ballad',
+      name: 'Ballad',
+      jazz: true,
+      recorded: ['bass', 'piano'],
+      feels: ['four', 'double'],
+      base: 54,
+      step: 4,
+      swing: 0.76,
+      drumGain: 1.75,
+      mix: { gtr: 0.38 }, // the ballad's bass and drums are quiet, so the guitar sits lower too
+      lp: 2500,
+      trem: 0.18,
+      tremRate: 4.2,
+      wobble: 0,
+      wet: 0.4,
+      room: 0.26,
+      vinyl: false,
+      desc: 'Brushes, half-note bass, held chords with room between them'
+    },
+    waltz: {
+      id: 'waltz',
+      name: 'Jazz Waltz',
+      jazz: true,
+      recorded: ['bass', 'piano'],
+      feels: [],
+      base: 84,
+      step: 12,
+      swing: 1.0,
+      meter: '3/4',
+      drumGain: 1.35,
+      lp: 2500,
+      trem: 0.18,
+      tremRate: 4.2,
+      wobble: 0,
+      wet: 0.4,
+      room: 0.26,
+      vinyl: false,
+      desc: 'Three in a bar, light on the downbeat'
+    },
+    modern: {
+      id: 'modern',
+      name: 'Modern Straight',
+      jazz: true,
+      recorded: ['bass', 'piano'],
+      feels: [],
+      noShuffle: true,
+      base: 84,
+      step: 10,
+      swing: 0,
+      drumGain: 1.35,
+      lp: 2500,
+      trem: 0.18,
+      tremRate: 4.2,
+      wobble: 0,
+      wet: 0.4,
+      room: 0.26,
+      vinyl: false,
+      desc: 'Even eighths, open fourths, a bass line that builds'
+    },
+    gypsy: {
+      id: 'gypsy',
+      name: 'Gypsy Shuffle',
+      jazz: true,
+      recorded: ['bass', 'steel'],
+      feels: [],
+      base: 120,
+      step: 14,
+      swing: 1.0,
+      noDrums: true,
+      comps: ['guitar', 'none'],
+      mix: { hall: 1.0, wet: 0.35, bass: 0.95, gtr: 0.4, gtrRoom: 0.32, gtrHall: 0.16, steel: true },
+      lp: 2500,
+      trem: 0.18,
+      tremRate: 4.2,
+      wobble: 0,
+      wet: 0.4,
+      room: 0.26,
+      vinyl: false,
+      desc: 'Two acoustic guitars and a bass, no drums'
+    },
+    afro: {
+      id: 'afro',
+      name: 'Afro 12/8',
+      jazz: true,
+      recorded: ['bass', 'piano', 'perc'],
+      feels: [],
+      noShuffle: true,
+      base: 72,
+      step: 8,
+      swing: 0.78,
+      drumGain: 1.35,
+      lp: 2500,
+      trem: 0.18,
+      tremRate: 4.2,
+      wobble: 0,
+      wet: 0.4,
+      room: 0.26,
+      vinyl: false,
+      desc: 'Bell and congas in triplets, piano across the beat'
     },
     lofi: {
       id: 'lofi',
@@ -112,6 +219,12 @@
     }
   };
 
+  // the recordings a style needs with its current options (names in audio/recorded-notes.js)
+  function recordedFor(id) {
+    const need = (STYLES[id] || {}).recorded;
+    if (!need) return [];
+    return CT.styleOpts(id).comp === 'guitar' ? need.map(x => (x === 'piano' ? 'archtop' : x)) : need;
+  }
   const RUNG_TEMPO_OFFSET = { 1: 0, 2: -4, 3: -4, 4: -6 };
 
   function tempoFor(styleId, rung, tier, adj) {
@@ -119,5 +232,5 @@
     return Math.round(s.base + (RUNG_TEMPO_OFFSET[rung] || 0) + tier * s.step + (adj || 0));
   }
 
-  Object.assign(CT, { swingFrac, sw8, s16b, STYLES, RUNG_TEMPO_OFFSET, tempoFor });
+  Object.assign(CT, { swingFrac, sw8, s16b, STYLES, RUNG_TEMPO_OFFSET, tempoFor, recordedFor });
 })();

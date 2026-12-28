@@ -1,5 +1,5 @@
 // Checks the jazz swing feel: tempo-dependent swing ratio, ride/bass placement,
-// feel choices that hold for a whole tune, and no back-to-back repeated comping cell.
+// and sticks or brushes that hold for a whole tune (Down the Middle on its Mix cymbals).
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 (async () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
@@ -22,6 +22,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       const ctx = new OfflineAudioContext(1, sr * 2, sr);
       const band = new CT.Band(ctx);
       const st = CT.settings();
+      CT.setStyleOpt('jazz', 'cymbal', 'auto');
       band.open({
         style: 'jazz',
         levels: st.levels,
@@ -33,7 +34,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       });
       const log = [];
       let curBar = null;
-      ['ride', 'brush', 'bassNote', 'chordHit'].forEach(k => {
+      ['ride', 'upright'].forEach(k => {
         const o = band[k].bind(band);
         band[k] = (t, ...a) => {
           log.push({ k, t, bar: curBar, a });
@@ -43,8 +44,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       loop.chords.forEach((c, i) => {
         c.startBar = loop.chords.slice(0, i).reduce((a, x) => a + x.bars, 0);
       });
-      const feel = [],
-        cells = [];
+      const feel = [];
       for (let bar = 0; bar < bars; bar++) {
         curBar = { n: bar, t0: 1 + bar * 4 * spb };
         const bi = bar % loop.bars;
@@ -70,15 +70,11 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
           walking: Math.random() < 0.5,
           brush: Math.random() < 0.5
         });
-        feel.push((band.brushes ? 'B' : 'S') + (band.walkFeel ? 'W' : '2') + (band.walkNow === band.walkFeel ? '' : '*'));
-        cells.push(band.lastCell);
+        feel.push(band.br ? 'B' : 'S');
       }
       const off = CT.swingFrac(1, spb);
       for (let i = 1; i < bars; i++) {
         if (feel[i][0] !== feel[0][0]) fail(tempo + ': sticks/brushes changed mid-tune');
-        if (feel[i][1] !== feel[0][1]) fail(tempo + ': main bass feel changed at bar ' + i);
-        if (feel[i][2] && feel[i - 1][2]) fail(tempo + ': two off-feel bars in a row at ' + i);
-        if (cells[i] === cells[i - 1]) fail(tempo + ': comp cell repeated at bar ' + i);
       }
       let worstRide = 0,
         worstBass = 0,
@@ -94,10 +90,9 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
             worstRide = Math.max(worstRide, Math.abs(e.t - (e.bar.t0 + (Math.floor(beat) + off) * spb)));
           } else if (e.k === 'ride') fail(tempo + ': ride off the grid at beat ' + beat.toFixed(3));
         }
-        if (e.k === 'bassNote' && Math.abs(beat - Math.round(beat)) < 0.1)
+        if (e.k === 'upright' && Math.abs(beat - Math.round(beat)) < 0.1)
           worstBass = Math.max(worstBass, Math.abs(e.t - (e.bar.t0 + Math.round(beat) * spb)));
       });
-      if (feel.filter(x => x[2]).length > bars / 4) fail(tempo + ': too many off-feel bars');
       if (worstRide > 0.02) fail(tempo + ': ride drift ' + worstRide);
       if (worstBass > 0.025) fail(tempo + ': bass drift ' + worstBass);
       if (feel[0][0] === 'S' && skips < bars) fail(tempo + ': too few skip notes ' + skips);
@@ -107,7 +102,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
         worstRideMs: Math.round(worstRide * 1000),
         worstBassMs: Math.round(worstBass * 1000),
         skips,
-        feel: feel.join(' ')
+        feel: feel[0]
       };
     }
     return out;

@@ -1,12 +1,20 @@
 // Per-style backing options. Each style has its own defaults; the user's changes are stored
 // per style, so restoring one style leaves the others alone. Tempo is stored and restored separately.
 (function () {
+  const KIT = [
+    ['ride', 'Ride'],
+    ['brushes', 'Brushes'],
+    ['hat24', 'Hat 2 & 4']
+  ];
   const CYMBALS = {
-    jazz: [
-      ['auto', 'Mix'],
+    jazz: [['auto', 'Mix']].concat(KIT),
+    ballad: KIT,
+    waltz: KIT,
+    modern: KIT,
+    gypsy: [],
+    afro: [
       ['ride', 'Ride'],
-      ['brushes', 'Brushes'],
-      ['hat24', 'Hat 2 & 4']
+      ['none', 'Bell only']
     ],
     lofi: [
       ['hat', 'Hi-hat'],
@@ -37,11 +45,28 @@
     ]
   };
   // shuffle: swung eighths on or off, shufAmt how far (0 straight to 1 the full tempo-scaled triplet feel).
-  // Yash (2026-12-14): on for jazz only by default. Each other style has its own
+  // compAmt: the comping slider, 0 sparse to 1 busy.
+  // Yash (2026-12-14): shuffle is on by default for swung jazz only. Each other style has its own
   // starting amount for when shuffle is switched on.
-  const BASE = { feel: 'four', drums: true, bass: true, comp: 'keys', vDrums: 1, vBass: 1, vComp: 1, shuffle: false, shufAmt: 0.7 };
+  const BASE = {
+    feel: 'four',
+    drums: true,
+    bass: true,
+    comp: 'keys',
+    compAmt: 0.5,
+    vDrums: 1,
+    vBass: 1,
+    vComp: 1,
+    shuffle: false,
+    shufAmt: 0.7
+  };
   const STYLE_DEFAULTS = {
-    jazz: Object.assign({}, BASE, { cymbal: 'auto', shuffle: true, shufAmt: 1 }),
+    jazz: Object.assign({}, BASE, { cymbal: 'ride', shuffle: true, shufAmt: 1 }),
+    ballad: Object.assign({}, BASE, { cymbal: 'brushes', shuffle: true, shufAmt: 0.75 }),
+    waltz: Object.assign({}, BASE, { cymbal: 'ride', shuffle: true, shufAmt: 1 }),
+    modern: Object.assign({}, BASE, { cymbal: 'ride' }),
+    gypsy: Object.assign({}, BASE, { cymbal: null, comp: 'guitar', shuffle: true, shufAmt: 1 }),
+    afro: Object.assign({}, BASE, { cymbal: 'ride', shuffle: true, shufAmt: 0.8 }),
     lofi: Object.assign({}, BASE, { cymbal: 'hat', shufAmt: 0.45, arp: 'on' }),
     rnb: Object.assign({}, BASE, { cymbal: 'shaker' }),
     funk: Object.assign({}, BASE, { cymbal: 'hat' }),
@@ -56,7 +81,7 @@
     d.arp = d.arp ? 'on' : 'off';
     d.arpAmt = id === 'bossa' ? 0.4 : 0.35;
   });
-  const KEYS = ['arp', 'arpAmt', 'feel', 'drums', 'bass', 'comp', 'cymbal', 'vDrums', 'vBass', 'vComp', 'shuffle', 'shufAmt'];
+  const KEYS = ['arp', 'arpAmt', 'feel', 'drums', 'bass', 'comp', 'compAmt', 'cymbal', 'vDrums', 'vBass', 'vComp', 'shuffle', 'shufAmt'];
   let cache = null;
   function all() {
     if (!cache) {

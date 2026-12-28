@@ -245,6 +245,7 @@
 
       song.band = d.v;
       S.save(song);
+      CT.loadRecorded(CT.recordedFor(d.v)).catch(() => {});
       liveUpdate();
       UI.draw();
     },

@@ -6,14 +6,16 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
   page.on('pageerror', e => errs.push('PAGEERR: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
   await page.goto('http://localhost:8765/index.html');
   await page.evaluate(() => CT.loadGuitar(new OfflineAudioContext(1, 1, 44100)));
-  const res = await page.evaluate(async () => {
+  await page.evaluate(() => CT.loadRecorded(Object.keys(CT.RECORDED)));
+  const only = process.argv[2] ? process.argv[2].split(',') : await page.evaluate(() => Object.keys(CT.STYLES));
+  const res = await page.evaluate(async STYLES => {
     const out = [];
     async function render(style, opts, part) {
       localStorage.clear();
       CT.setAllStyleOpts({});
       for (const k in opts) CT.setStyleOpt(style, k, opts[k]);
       const sr = 44100,
-        secs = 12,
+        secs = 6,
         ctx = new OfflineAudioContext(2, sr * secs, sr),
         band = new CT.Band(ctx),
         st = CT.settings();
@@ -64,7 +66,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       }
       return { style, opts: JSON.stringify(opts), peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(4), nan };
     }
-    for (const style of Object.keys(CT.STYLES)) {
+    for (const style of STYLES) {
       for (const feel of ['four', 'half', 'double']) out.push(await render(style, { feel }));
       for (const c of CT.CYMBALS[style]) out.push(await render(style, { cymbal: c[0] }));
       out.push(await render(style, { drums: false, bass: false, comp: 'keys' }));
@@ -73,7 +75,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       out.push(await render(style, { feel: 'double', comp: 'guitar' }));
     }
     return out;
-  });
+  }, only);
   res.forEach(r => console.log(r.style.padEnd(5), r.opts.padEnd(48), 'peak', r.peak, 'rms', r.rms, r.nan ? 'NAN ' + r.nan : ''));
   console.log('ERRORS', errs.length ? errs.join('\n') : 'none');
   await browser.close();

@@ -1,4 +1,4 @@
-// Comping phrasing for keys in jazz, lo-fi and R&B, and the locked funk groove (keys, guitar, bass, drums).
+// Comping phrasing for keys in lo-fi and R&B, and the locked funk groove (keys, guitar, bass, drums).
 // Yash (2026-12-14): staccato rhythms mixed with longer held chords, so the keys aren't always ringing out,
 // and funk crisp, precise and not busy. Each bar the keys pick one gesture: stabs, a held chord, a mix of
 // the two, or a rest. Funk picks one pattern per 4-bar phrase and repeats it exactly.
@@ -8,54 +8,7 @@
 
   // gesture cells per style; d is in beats, a stab is about a quarter of a beat and gets the fast damper
   function cells(id, off) {
-    const O = id === 'jazz' ? 0.5 + (off - 0.5) * 0.85 : off,
-      S = 0.22;
-    if (id === 'jazz')
-      return {
-        stab: [
-          [
-            { b: 0, d: S, v: 0.9 },
-            { b: 1 + O, d: S, v: 1.05 }
-          ],
-          [
-            { b: O, d: S, v: 1.05 },
-            { b: 2, d: S, v: 0.95 }
-          ],
-          [
-            { b: 1, d: S, v: 0.95 },
-            { b: 2 + O, d: S, v: 1.05 }
-          ],
-          [
-            { b: 1 + O, d: S, v: 1.0 },
-            { b: 3 + O, d: 0.3, v: 1.05, next: true }
-          ],
-          [{ b: 3 + O, d: 0.3, v: 1.05, next: true }]
-        ],
-        hold: [[{ b: 0, d: 3.5, v: 0.8 }], [{ b: 1 + O, d: 2.3, v: 0.9 }], [{ b: O, d: 3.0, v: 0.9, roll: 0.004 }]],
-        mix: [
-          [
-            { b: 0, d: S, v: 0.9 },
-            { b: 1 + O, d: 2.2, v: 0.95 }
-          ],
-          [
-            { b: 0, d: 1.8, v: 0.85 },
-            { b: 2 + O, d: S, v: 1.05 },
-            { b: 3 + O, d: 0.3, v: 1.0, next: true }
-          ],
-          [
-            { b: 1, d: S, v: 0.95 },
-            { b: 2 + O, d: 1.4, v: 0.95 }
-          ],
-          [
-            { b: 0, d: 2.5, v: 0.85 },
-            { b: 3 + O, d: 0.3, v: 1.05, next: true }
-          ]
-        ],
-        W: { stab: 3, hold: 2, mix: 3, rest: 1 },
-        lag: 0.014,
-        vel: 0.36,
-        roll: 0.009
-      };
+    const O = off;
     if (id === 'lofi')
       return {
         stab: [
@@ -143,10 +96,6 @@
     const id = this.style.id,
       C = cells(id, off);
     const o = { roll: C.roll, sustainAtt: id === 'rnb' ? 0.09 : undefined };
-    if (id === 'jazz') {
-      o.jit = 0.008;
-      o.drift = () => this.drift('keys', 0.003);
-    }
     if (info.sustain) return this.comp(info, [], C.lag, C.vel, o);
     let kind;
     if (this.cfg.variety === 0) kind = ['mix', 'stab', 'hold', 'mix'][(this.barNo || 0) % 4];

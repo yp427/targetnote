@@ -8,11 +8,12 @@ from glob import glob
 SCRIPTS = '''
 core/util core/theory core/store
 songs/chord-symbols songs/chart-format songs/play-order songs/chart-sharing songs/song-library songs/stock-songs
-audio/mic audio/speaker audio/latency audio/output
+audio/mic audio/speaker audio/latency audio/output audio/recorded-notes audio/recorded
 band/chords band/styles band/progressions band/ride-sample
 band/band band/drum-voices band/instruments band/drum-patterns band/bass-lines band/comping band/bossa
 band/band-options audio/guitar-samples audio/fret-sound audio/splash-sound
 band/song-bars band/keys-phrasing band/rock band/meters band/arpeggios
+band/recorded-mix band/voicings band/jazz-phrases band/jazz-players band/upright band/jazz band/jazz-straight
 pathway/steps pathway/scoring pathway/mastery pathway/stats
 practice/metronome practice/session practice/prompts practice/answers practice/landings
 ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit
@@ -126,6 +127,7 @@ def build_page():
 def copy_assets(out):
     """Files served beside index.html."""
     files = ['sw.js', 'manifest.webmanifest', 'assets/splash.mp3', 'assets/guitar.mp3']
+    files += glob('assets/band-*.mp3')
     files += [f for f in glob('icons/*') if f.endswith(('.png', '.svg'))]
     for f in files:
         shutil.copy(f, out)
