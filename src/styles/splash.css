@@ -28,6 +28,10 @@ html.splash #splash {
 .spl-guitar > :is(svg, canvas) {
   position: absolute;
 }
+/* a layer of its own, so that the plucked strings over it don't redraw its soft shadows */
+.spl-base {
+  will-change: transform;
+}
 .spl-late {
   opacity: 0;
   will-change: opacity;

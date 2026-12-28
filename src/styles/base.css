@@ -101,6 +101,13 @@ button {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* a solid shape: a little larger than the line icons, with the same room under it */
+#tabs button svg.pickico {
+  width: 25px;
+  height: 24px;
+  margin: -1px 0;
+  overflow: visible;
+}
 #tabs button.on {
   color: var(--acc);
 }

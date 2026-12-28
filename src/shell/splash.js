@@ -199,22 +199,25 @@
     cv.width = W;
     cv.height = H;
     cv.style.cssText = 'display:block;width:' + W / dpr + 'px;height:' + H / dpr + 'px;margin:' + -PAD * cw + 'px';
-    cx.setTransform(sc, 0, 0, sc, pad - vb[0] * sc, pad - vb[1] * sc);
     var N = W * H;
     /* one path of the pick: its coverage per pixel, and its colour */
     function layer(path) {
       var css = getComputedStyle(path),
-        shape = new Path2D(path.getAttribute('d'));
-      cx.clearRect(vb[0] - vb[2], vb[1] - vb[3], 3 * vb[2], 3 * vb[3]);
-      cx.fillStyle = css.fill;
-      cx.fill(shape);
+        shape = new Path2D(path.getAttribute('d')),
+        own = document.createElement('canvas'),
+        c = own.getContext('2d');
+      own.width = W;
+      own.height = H;
+      c.setTransform(sc, 0, 0, sc, pad - vb[0] * sc, pad - vb[1] * sc);
+      c.fillStyle = css.fill;
+      c.fill(shape);
       if (css.stroke !== 'none') {
-        cx.strokeStyle = css.stroke;
-        cx.lineWidth = parseFloat(css.strokeWidth);
-        cx.lineJoin = 'round';
-        cx.stroke(shape);
+        c.strokeStyle = css.stroke;
+        c.lineWidth = parseFloat(css.strokeWidth);
+        c.lineJoin = 'round';
+        c.stroke(shape);
       }
-      var d = cx.getImageData(0, 0, W, H).data,
+      var d = c.getImageData(0, 0, W, H).data,
         a = new Uint8ClampedArray(N),
         m = 0;
       for (var i = 0; i < N; i++) {
@@ -225,7 +228,6 @@
     }
     var bars = layer(svg.querySelector('.spl-bars')),
       under = layer(svg.querySelector('.spl-paper'));
-    cx.setTransform(1, 0, 0, 1, 0, 0);
     var A0 = under.a,
       B0 = bars.a,
       P = under.rgb,
