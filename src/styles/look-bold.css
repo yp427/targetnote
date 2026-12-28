@@ -24,11 +24,11 @@ html[data-look='bold'] :is(.card, .lvtile, .sttile, .howc, .sglist, .sheet, .seg
 }
 html[data-look='bold'] .boardwrap > svg:not(.staffcard) { --bad: #ffd9cc }
 
-/* the page: strings run down every screen and end at the bridge in the menu */
+/* the page: strings run down every screen to the menu */
 html[data-look='bold'] :is(body, #topedge) { background: var(--bg) }
 html[data-look='bold'] :is(#app, #songroot) { background: var(--art) 0 0/100% 100% no-repeat, var(--bg) }
 html[data-look='bold'] .sess { background: var(--drill) 0 0/100% 100% no-repeat, var(--bg) }
-html[data-look='bold'] #tabs { --dim: #d9c49c; --acc: #fff6e0; border: 0; background: var(--bridge) 0 0/100% 26px no-repeat, linear-gradient(transparent 10px, #17120f 10px); padding-top: 21px; position: relative }
+html[data-look='bold'] #tabs { --dim: #d9c49c; --acc: #fff6e0; border: 0; background: #17120f }
 html[data-look='bold'] #tabs button { font: 900 12.5px/1 var(--cut); letter-spacing: 0.02em; position: relative; gap: 9px; padding: 9px 0 8px }
 html[data-look='bold'] #tabs button svg { position: relative }
 
@@ -61,10 +61,10 @@ html[data-look='bold'] :is(.btn.primary, .card.hero .btn.primary) { font: 900 20
 html[data-look='bold'] .btn.primary.primary.sm { font-size: 15px }
 
 /* torn edges, kept for the big sheets */
-html[data-look='bold'] .card.hero { background: var(--rip-card) 0 100%/100% 20px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 0/100% calc(100% - 19.5px) no-repeat; box-shadow: none; border-radius: 3px 2px 0 0; padding-bottom: 32px; margin-bottom: 2px }
-html[data-look='bold'] .lsheet { background: var(--rip-card) 0 100%/100% 20px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 0/100% calc(100% - 19.5px) no-repeat; box-shadow: none; --bg: var(--pap); --text2: #17120f; padding: 16px 8px 30px; margin: 4px 0 }
-html[data-look='bold'] .sheet { background: var(--rip-sheet) 0 0/100% 26px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 25.5px/100% calc(100% - 25.5px) no-repeat; border: 0; border-radius: 0; padding-top: 38px }
-html[data-look='bold'] .sgbar { background: var(--rip-bar) 0 0/100% 22px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 21.5px/100% calc(100% - 21.5px) no-repeat; border: 0; border-radius: 0; padding-top: 24px }
+html[data-look='bold'] .card.hero { background: var(--rip-card) 0 100%/100% 26px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 0/100% calc(100% - 25.5px) no-repeat; box-shadow: none; border-radius: 3px 2px 0 0; padding-bottom: 38px; margin-bottom: 0 }
+html[data-look='bold'] .lsheet { background: var(--rip-card) 0 100%/100% 26px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 0/100% calc(100% - 25.5px) no-repeat; box-shadow: none; --bg: var(--pap); --text2: #17120f; padding: 16px 8px 30px; margin: 4px 0 }
+html[data-look='bold'] .sheet { background: var(--rip-sheet) 0 0/100% 32px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 31.5px/100% calc(100% - 31.5px) no-repeat; border: 0; border-radius: 0; padding-top: 44px }
+html[data-look='bold'] .sgbar { background: var(--rip-bar) 0 0/100% 28px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 27.5px/100% calc(100% - 27.5px) no-repeat; border: 0; border-radius: 0; padding-top: 24px }
 
 /* chosen */
 html[data-look='bold'] :is(.seg button.on, .ptoggle button.on, .so-tile.on, .so-st.on, .so .iconbtn.on) { background: var(--sec); color: #fff6e0 }

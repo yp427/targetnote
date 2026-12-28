@@ -16,7 +16,7 @@ html[data-look='bold'] .field > label { margin: 0 0 10px }
 
 /* practice pages */
 html[data-look='bold'] .postrack { margin: 0 0 20px; padding: 4px 2px }
-html[data-look='bold'] .card.hero { padding: 22px 20px 42px }
+html[data-look='bold'] .card.hero { padding: 22px 20px 46px }
 html[data-look='bold'] .herotop { gap: 16px }
 html[data-look='bold'] .card.hero { position: relative }
 html[data-look='bold'] .card.hero > .herotop > .xbtn { position: absolute; top: 12px; right: 10px }
@@ -39,11 +39,11 @@ html[data-look='bold'] .card:has(> .step) { padding: 4px 20px !important }
 html[data-look='bold'] .grid4 { margin-top: 14px }
 
 /* the menu */
-html[data-look='bold'] #tabs { padding-top: 24px }
+html[data-look='bold'] #tabs { padding-top: 8px }
 html[data-look='bold'] #tabs button { gap: 14px; padding: 9px 0 12px }
 
 /* pop-up sheets */
-html[data-look='bold'] .sheet { padding: 48px 20px calc(24px + var(--safe-b)) }
+html[data-look='bold'] .sheet { padding: 52px 20px calc(24px + var(--safe-b)) }
 html[data-look='bold'] .so-lab { margin: 28px 0 12px }
 html[data-look='bold'] .so-tile { padding: 13px 4px 11px; gap: 7px }
 
@@ -54,7 +54,7 @@ html[data-look='bold'] .sgsearch { padding: 2px 16px; margin: 0 0 14px }
 html[data-look='bold'] .sgrow.sw .sgsw { padding-left: 18px }
 html[data-look='bold'] .sgrow.sw .sgsw .sgopen { padding: 15px 0 }
 html[data-look='bold'] .sghead { padding: 10px 6px 16px }
-html[data-look='bold'] .lsheet { padding: 24px 14px 44px }
+html[data-look='bold'] .lsheet { padding: 24px 14px 48px }
 html[data-look='bold'] .sgbar { padding: 30px 16px calc(var(--safe-b) + 10px) }
 html[data-look='bold'] .sgbrow button { padding-top: 14px; padding-bottom: 14px }
 

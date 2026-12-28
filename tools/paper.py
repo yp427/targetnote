@@ -3,36 +3,48 @@ import math, random, base64
 INK, CREAM, GOLD, BLUE, PURP = '#17120f', '#f7e7c6', '#f2a71b', '#3d9fd6', '#a983dd'
 ORANGE, TEAL, PINK, WOOD, BRASS = '#f05a28', '#12766f', '#f7b0bf', '#3b2118', '#c08f45'
 HOMETEAL = '#1f9288'
-CORE, CORE2 = '#fff9ec', '#e6d6b8'
+CORE, CORE2, CREASE = '#fffaf0', '#eee2ca', '#a8926c'
 
 
-def noise(n, rnd, octaves, falloff=.55):
+def ragged(n, rnd, steps):
+    """Straight runs of uneven length between random heights, added up over a few sizes. Values stay within about 1."""
     out = [0.0] * n
-    amp = 1.0
-    for step in octaves:
-        k = [rnd.uniform(-1, 1) for _ in range(n // step + 3)]
-        for i in range(n):
-            a, t = divmod(i, step)
-            t /= step
-            t = t * t * (3 - 2 * t) if step > 3 else t
-            out[i] += amp * (k[a] * (1 - t) + k[a + 1] * t)
-        amp *= falloff
+    for step, amp in steps:
+        i, v = 0, rnd.uniform(-1, 1)
+        while i < n:
+            run, to = max(1, round(step * rnd.uniform(.45, 1.7))), rnd.uniform(-1, 1)
+            for k in range(min(run, n - i)):
+                out[i + k] += amp * (v + (to - v) * k / run)
+            i, v = i + run, to
     return out
 
 
-def tear(w, y, seed, amp=5, core=6, dx=1.6, slope=0):
-    """Paper edge and the ragged white core that shows below it: two lists of points."""
+def flaps(n, rnd):
+    """How far the white inside of the sheet shows: almost nothing, with wide lopsided flaps here and there."""
+    out = [.16] * n
+    i = rnd.randint(-20, 14)
+    while i < n:
+        run, high, peak = rnd.randint(22, 74), rnd.uniform(.35, 1.15), rnd.uniform(.25, .75)
+        for k in range(run):
+            if 0 <= i + k < n:
+                t = k / run
+                out[i + k] += high * min(t / peak, (1 - t) / (1 - peak)) ** .7
+        i += run + rnd.randint(2, 38)
+    return out
+
+
+def tear(w, y, seed, amp=5, core=6, dx=1, slope=0):
+    """Where the coloured face of the sheet ends, and the rough edge of the white inside below it: two lists of points."""
     r = random.Random(seed)
     n = int(w / dx) + 2
-    big, small, wid = noise(n, r, [70, 26, 9]), noise(n, r, [5, 2, 1], .7), noise(n, r, [34, 13, 5], .7)
-    fuzz = noise(n, r, [3, 1], .8)
+    face, white = ragged(n, r, [(64, .62), (21, .3), (7, .14)]), flaps(n, r)
+    nick, rough = ragged(n, r, [(3, .45), (1, .3)]), ragged(n, r, [(9, .5), (3, .5), (1, .4)])
     a, b = [], []
     for i in range(n):
         x = i * dx
-        ya = y + slope * (x / w - .5) + amp * big[i] + 1.0 * small[i]
-        wd = max(.8, core * (.62 + .75 * wid[i])) + .7 * fuzz[i]
+        ya = y + slope * (x / w - .5) + amp * face[i] + .8 * nick[i]
         a.append((x, ya))
-        b.append((x, ya + max(.5, wd)))
+        b.append((x, ya + max(.35, core * white[i] + .9 * rough[i])))
     # square ends, so that a mirrored copy joins without a gap; the sheet ends past its core, so no core shows at the join
     return tuple([(-e, p[0][1])] + p + [(w + e, p[-1][1])] for p, e in ((a, 7), (b, 3)))
 
@@ -42,25 +54,34 @@ def pts(p):
 
 
 def torn(w, y, seed, fill, top=-5, amp=5, core=6, slope=0, up=False, h=None, shadow=.22):
-    """A sheet torn along its lower edge (or its upper edge with up=True), over whatever is already drawn."""
+    """A sheet torn along its lower edge (or its upper edge with up=True), over whatever is already drawn.
+    The shadow is the first element. It is soft, and deeper where the edge curls away from the page."""
+    d = -1 if up else 1
+    a, b = tear(w, 0 if up else y, seed, amp, core, slope=slope)
     if up:
-        a, b = tear(w, 0, seed, amp, core, slope=slope)
         a, b = [(x, y - v) for x, v in a], [(x, y - v) for x, v in b]
-        end = h + 5
-    else:
-        a, b = tear(w, y, seed, amp, core, slope=slope)
-        end = top
+    end = h + 5 if up else top
     close, over = (f'L{w + e} {end}L{-e} {end}z' for e in (3, 7))
     r = random.Random(seed + 1)
-    mid = [(x, v + (bv - v) * (.35 + .3 * r.random())) for (_, v), (x, bv) in zip(a, b)]
-    sh = 3
-    fib = ''
-    for x, v in b[::3]:
-        if r.random() < .55:
-            fib += f'M{x:.1f} {v - (0 if not up else 0):.1f}l{r.uniform(-2.5, 2.5):.1f} {r.uniform(.8, 2.6) * (-1 if up else 1):.1f}'
-    s = f'<path d="M{pts([(x, v + sh) for x, v in b])}{close}" fill="#000" opacity="{shadow}"/>' if not up else f'<path d="M{pts([(x, v - 2) for x, v in b])}{close}" fill="#000" opacity="{shadow * .8}"/>'
-    return (s + f'<path d="M{pts(b)}{close}" fill="{CORE}"/><path d="{fib}" stroke="{CORE}" stroke-width=".7" fill="none"/>'
-            f'<path d="M{pts(mid)}{close}" fill="{CORE2}" opacity=".6"/><path d="M{pts(a)}{over}" fill="{fill}"/>')
+    lift = ragged(len(b), r, [(58, 1), (24, .4)])
+    drop = [(x, v + (max(.6, 2.6 + 2 * k) if not up else -.7)) for (x, v), k in zip(b, lift)]
+    drop = drop[::4] + drop[-1:]  # blurred, so fewer points will do
+    # inside the wide flaps the white layer splits again: a second ragged ply, and a crease here and there
+    split, wob = r.uniform(.4, .6), ragged(len(b), r, [(16, .2), (4, .12), (1, .06)])
+    ply = [(x, v + (bv - v) * min(.95, max(.1, split + k))) for (_, v), (x, bv), k in zip(a, b, wob)]
+    crease = hair = ''
+    on = False
+    for (x, v), (_, av), (_, bv) in zip(ply, a, b):
+        wide_here = abs(bv - av) > core * .55
+        if wide_here:
+            crease += f'{"L" if on else "M"}{x:.1f} {v:.1f}'
+        on = wide_here and r.random() > .07
+        if r.random() < .16:
+            hair += f'M{x:.1f} {bv - .3 * d:.1f}l{r.uniform(-1.1, 1.1):.1f} {r.uniform(.5, 1.5) * d:.1f}'
+    return (f'<path d="M{pts(drop)}{close}" fill="#000" filter="url(#ts)" opacity="{shadow}"/><filter id="ts" x="-5%" width="110%" y="-20%" height="140%"><feGaussianBlur stdDeviation="1.5"/></filter>'
+            f'<path d="M{pts(b)}{close}" fill="{CORE}"/><path d="{hair}" stroke="{CORE}" stroke-width=".4" fill="none"/>'
+            f'<path d="M{pts(ply)}{close}" fill="{CORE2}" opacity=".45"/><path d="{crease}" stroke="{CREASE}" stroke-width=".5" opacity=".55" fill="none"/>'
+            f'<path d="M{pts([(x, v + .7 * d) for x, v in a])}{over}" fill="{CREASE}" opacity=".5"/><path d="M{pts(a)}{over}" fill="{fill}"/>')
 
 
 def svg(w, h, body, par='none'):
@@ -196,8 +217,8 @@ def drill(kind):
     return s
 
 
-def strip(fill, seed, h, y, up=False, amp=2.4, core=3.6, w=390):
-    return uri(svg(w, h, torn(w, y, seed, fill, amp=amp, core=core, up=up, h=h, shadow=.2)))
+def strip(fill, seed, h, y, up=False, amp=4, core=6, w=390):
+    return uri(svg(w, h, torn(w, y, seed, fill, amp=amp, core=core, up=up, h=h, shadow=.34)))
 
 
 v = {
@@ -207,10 +228,9 @@ v = {
     '--drill-tap': uri(svg(390, 844, drill('tap') + grain(390, 844))),
     '--drill-play': uri(svg(390, 844, drill('play') + grain(390, 844))),
     '--drill-songs': uri(svg(390, 844, drill('songs') + grain(390, 844))),
-    '--rip-card': strip(CREAM, 71, 20, 9),
-    '--rip-sheet': strip(CREAM, 72, 26, 16, up=True, amp=3.4, core=5),
-    '--rip-bar': strip(CREAM, 73, 22, 14, up=True, amp=2.6, core=4),
-    '--bridge': uri(svg(390, 26, f'<path d="M0 9L130 6L262 8L390 5V30H0z" fill="{INK}"/>' + quad(160, 2, 362, 9, 81, CREAM, 1, 0) + ''.join(blob(x, 17.5, 4.6, 82 + i, CREAM, 8, .07, shadow=False) for i, x in enumerate(SX)))),
+    '--rip-card': strip(CREAM, 71, 26, 10, amp=3.6, core=5.5),
+    '--rip-sheet': strip(CREAM, 72, 32, 20, up=True, amp=5, core=7),
+    '--rip-bar': strip(CREAM, 73, 28, 18, up=True, amp=4, core=6),
     '--rosette': uri(svg(200, 200, rosette(100, 100, 68, 92, 30) + '<clipPath id="r"><circle cx="100" cy="100" r="95"/></clipPath><g clip-path="url(#r)">' + strings(-5, 205, CREAM, xs=[62 + i * 15.2 for i in range(6)], k=.55, op=.9) + '</g>')),
 }
 with open('src/styles/look-bold-art.css', 'w') as f:
