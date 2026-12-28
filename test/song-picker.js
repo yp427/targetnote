@@ -134,6 +134,22 @@ const ok = (c, m) => {
   await page.click('.spkfield');
   await page.press('#spkq', 'Escape');
   ok(await ev(() => document.getElementById('spkroot').hidden), 'escape closes');
+  // hidden playlists: their songs show only under their own chip, which is grayed out
+  await ev(() =>
+    CT.songs
+      .listsOf(A.free.song)
+      .concat(CT.songs.listByName('Gig'))
+      .forEach(p => CT.songs.setListHidden(p.id, true))
+  );
+  await page.click('.spkfield');
+  ok(!/Satin Doll|Blue Bossa/.test(await page.textContent('#spklist')), 'hidden songs left out of recent and all');
+  await page.fill('#spkq', 'satin doll');
+  ok(/No songs match/.test(await page.textContent('#spklist')), 'hidden songs left out of search');
+  await page.click('.spkchips .chip.off >> text=Gig');
+  ok(/Satin Doll/.test(await page.textContent('#spklist')), 'hidden playlist chip shows its songs');
+  await shot('06-hidden');
+  await page.click('[data-act=spk-scope][data-v=all]');
+  await page.press('#spkq', 'Escape');
   // the pick drives the song run
   await page.click('[data-act=free-start]');
   await page.waitForTimeout(1500);

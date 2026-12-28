@@ -344,6 +344,53 @@ const ok = (c, m) => {
   await page.click('[data-act=sg-undodel]');
   st = await ev(() => CT.songs.lists().length + '/' + CT.songs.all().length);
   ok(st === '4/5', 'undo list ' + st);
+  // hide a playlist from its swipe buttons: it stays in Playlists, grayed out, and its songs leave Songs
+  // unless a playlist that shows has them too
+  const tapHide = async () => {
+    const b = await page.locator('.sgrow.open .sghide').boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await page.waitForTimeout(80);
+  };
+  const titles = () => ev(() => [...document.querySelectorAll('#songroot .sgrow .grow b')].map(b => b.textContent));
+  await tab('songs');
+  await page.click('[data-act=sg-sort][data-v=title]');
+  const before = await titles();
+  const only = await ev(() =>
+    CT.songs
+      .listSongs(CT.songs.listByName('Practice List').id)
+      .filter(s => CT.songs.listsOf(s.id).length === 1)
+      .map(s => s.title)
+  );
+  ok(only.length > 0 && only.length < 3, 'one shared and one unshared song in the fixture ' + only);
+  await tab('lists');
+  await swipe('.sgrow:has-text("Practice List")');
+  await shot('13-hide-swipe');
+  await tapHide();
+  await shot('13-hidden-playlist');
+  ok((await titles()).includes('Practice List'), 'hidden playlist still listed');
+  ok(await ev(() => /Practice List/.test(document.querySelector('.sgrow.off').textContent)), 'hidden playlist grayed out');
+  await tab('songs');
+  await shot('13-songs-without-hidden');
+  let now = await titles();
+  ok(now.join('|') === before.filter(t => !only.includes(t)).join('|'), 'songs with a hidden playlist ' + now);
+  // Select all leaves the hidden songs alone
+  await page.click('[data-act=sg-pick]');
+  await page.click('[data-act=sg-pickall]');
+  ok(await ev(n => CT.songState.picked.length === n, now.length), 'select all skips hidden songs');
+  await page.click('[data-act=sg-pickx]');
+  // kept after a reload; the playlist opens as usual, and its menu can unhide it
+  await page.reload();
+  await page.waitForTimeout(400);
+  await page.click('[data-act=sg-lib]');
+  ok((await ev(() => CT.songs.visibleSongs().length)) === now.length, 'hidden after reload');
+  await tab('lists');
+  await page.click('[data-act=sg-pl] >> text=Practice List');
+  ok((await titles()).length === 3, 'hidden playlist opens');
+  await page.click('[data-act=sg-plmenu]');
+  await page.click('.sgmenu [data-act=sg-plhide]');
+  await tab('songs');
+  now = await titles();
+  ok(now.join('|') === before.join('|'), 'songs after unhide ' + now);
   // bulk export as a targetnote file, then read it back
   await tab('songs');
   await page.click('[data-act=sg-pick]');

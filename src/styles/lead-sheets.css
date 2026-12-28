@@ -93,7 +93,7 @@
 .sgrow b {
   font-size: 16px;
 }
-/* swipe to delete */
+/* swipe to delete or hide */
 .sgrow.sw {
   position: relative;
   padding: 0;
@@ -112,19 +112,38 @@
 .sgrow.sw .sgsw .sgopen {
   padding: 12px 0;
 }
-.sgdel {
+.sgacts {
   position: absolute;
   right: 0;
   top: 0;
   bottom: 0;
+  display: flex;
+}
+.sgacts button {
   width: 88px;
-  background: var(--bad);
-  color: #fff;
   font-weight: 700;
   font-size: 14px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
+}
+.sgacts .sgdel {
+  background: var(--bad);
+  color: #fff;
+}
+.sgacts .sghide {
+  width: 76px;
+  background: var(--panel2);
+  color: var(--text);
+}
+/* a hidden playlist: grayed out, icon included */
+.sgrow.off .sgopen {
+  opacity: 0.45;
+}
+.sgrow.off .sgplic {
+  color: var(--dim);
 }
 .sgplic {
   color: var(--acc);

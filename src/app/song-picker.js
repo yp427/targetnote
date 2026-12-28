@@ -1,5 +1,5 @@
 // Open mode song picker: a field that opens a full-screen search over the lead sheet library.
-// Matches title and composer, scopes to a playlist, keeps recent picks, and draws at most CAP rows
+// Matches title and composer, scopes to a playlist (songs of hidden playlists show only there), keeps recent picks, and draws at most CAP rows
 // so a library of thousands stays fast.
 (function () {
   const S = CT.songs,
@@ -29,15 +29,18 @@
         c = norm(s.composer);
       return { s, t, tw: ' ' + t, c, all: t + ' | ' + c };
     });
+    P.shown = new Set(S.visibleSongs().map(s => s.id));
     P.byId = new Map(P.idx.map(x => [x.s.id, x]));
     P.lists = S.lists()
-      .map(p => ({ id: p.id, name: p.name, ids: new Set(p.ids) }))
-      .filter(p => p.ids.size);
+      .map(p => ({ id: p.id, name: p.name, hidden: p.hidden, ids: new Set(p.ids) }))
+      .filter(p => p.ids.size)
+      .sort((a, b) => a.hidden - b.hidden);
   }
   // every typed word must appear; title starts rank first, then title word starts, title anywhere, composer only
   function search(q) {
     const sc = P.lists.find(p => p.id === P.scope),
-      pool = sc ? P.idx.filter(x => sc.ids.has(x.s.id)) : P.idx;
+      ids = sc ? sc.ids : P.shown,
+      pool = P.idx.filter(x => ids.has(x.s.id));
     const nq = norm(q);
     if (!nq) return pool;
     const toks = nq.split(' '),
@@ -66,7 +69,7 @@
     if (!P.q.trim() && P.scope === 'all') {
       const rec = recent()
         .map(id => P.byId.get(id))
-        .filter(Boolean)
+        .filter(x => x && P.shown.has(x.s.id))
         .slice(0, 5);
       if (rec.length)
         h += `<div class="spkh">Recent</div><div class="sglist">${rec.map(x => row(x, x.s.id === cur)).join('')}</div><div class="spkh">All songs</div>`;
@@ -84,9 +87,9 @@
   }
   function chipsHTML() {
     if (!P.lists.length) return '';
-    const c = (id, label) =>
-      `<button class="chip${P.scope === id ? ' on' : ''}" data-act="spk-scope" data-v="${esc(id)}">${esc(label)}</button>`;
-    return `<div class="sgsort spkchips">${c('all', 'All songs')}${P.lists.map(p => c(p.id, p.name)).join('')}</div>`;
+    const c = (id, label, off) =>
+      `<button class="chip${P.scope === id ? ' on' : ''}${off ? ' off' : ''}" data-act="spk-scope" data-v="${esc(id)}">${esc(label)}</button>`;
+    return `<div class="sgsort spkchips">${c('all', 'All songs')}${P.lists.map(p => c(p.id, p.name, p.hidden)).join('')}</div>`;
   }
   function rootEl() {
     let r = $('#spkroot');
