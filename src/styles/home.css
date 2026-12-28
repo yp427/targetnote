@@ -1,7 +1,4 @@
 /* title */
-.title .logo {
-  gap: 7px;
-}
 .landing .ptile:active b {
   transform: scale(0.96);
 }

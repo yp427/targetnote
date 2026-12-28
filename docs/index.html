@@ -1072,13 +1072,6 @@ select {
     transition: none !important;
   }
 }
-.title {
-  padding: 28px 2px 6px;
-}
-.title h1 {
-  font-size: 34px;
-  margin: 14px 0 6px;
-}
 .logo {
   display: flex;
   gap: 8px;
@@ -1350,9 +1343,6 @@ select {
 }
 
 /* title */
-.title .logo {
-  gap: 7px;
-}
 .landing .ptile:active b {
   transform: scale(0.96);
 }
@@ -2284,16 +2274,6 @@ h2 .ic {
 }
 #app:not(:has(#tabs[hidden])) #view {
   padding-top: 10px;
-}
-.title h1.tlogo {
-  margin: 6px 0 10px;
-  line-height: 0;
-  color: var(--text);
-}
-.title h1.tlogo svg {
-  height: 44px;
-  width: auto;
-  max-width: 100%;
 }
 
 /* CAGED shape diagram under the chord and shape chips */
@@ -4341,12 +4321,8 @@ html[data-look='bold'] .themefield {
 html[data-sec='home'] :is(#brand, #topedge) { visibility: hidden }
 .homeart { position: absolute; inset: 0; width: 100%; height: 100% }
 html:not([data-look='simple']) .homeart.quiet, html[data-look='simple'] .homeart:not(.quiet) { display: none }
-.landing .title { position: absolute; left: calc(24px + var(--safe-l)); top: calc(var(--safe-t) + 22px); z-index: 1; padding: 0; pointer-events: none }
-.landing .title h1.tlogo { margin: 0 }
-.landing .title h1.tlogo svg { width: 150px; height: auto }
 .landing .ptile { position: absolute; left: 0; width: 100%; padding: 0 calc(24px + var(--safe-r)) 0 calc(24px + var(--safe-l)); display: flex; align-items: center; text-align: left }
-/* room for the logo under a notch or island: Tap moves down with it */
-.landing .ptile[data-v='screen'] { top: 0; height: 34.6%; padding-top: calc(var(--safe-t) * 1.4) }
+.landing .ptile[data-v='screen'] { top: 0; height: 34.6% }
 .landing .ptile[data-v='guitar'] { top: 34.6%; height: 32.7% }
 .landing .ptile.wide { top: 67.3%; height: 32.7% }
 html .landing .card.pausedc { position: absolute; left: 14px; right: 14px; bottom: calc(var(--safe-b) + 14px); z-index: 2; margin: 0; padding: 12px 16px }
@@ -4358,8 +4334,6 @@ html[data-sec='home'] #app { max-width: none }
   .homeart .wide { display: inline }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .landing .title { top: calc(var(--safe-t) + 10px) }
-  .landing .title h1.tlogo svg { width: 110px }
   html .landing .card.pausedc { left: auto; right: calc(var(--safe-r) + 14px); width: min(400px, 52vw) }
 }
 /* short upright phones: the Songbook name moves up to clear the paused card */
@@ -4525,7 +4499,6 @@ html[data-look='bold'] .sgfab { background: #17120f; color: #f7e7c6; border-radi
 
 /* home */
 html[data-look='bold'] .landing { background: #f7b0bf }
-html[data-look='bold'] .landing .tlogo { color: #17120f }
 html[data-look='bold'] .landing .ptile b { font: 900 max(min(33px, 8.5vw), 3.9vh)/1 var(--cut); color: #17120f }
 
 html[data-look='bold'] :is(.staffwrap, .staffcard) { --sv-string: #5f4d38 }
@@ -15702,12 +15675,12 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
   const MIC_NOTE = 'The mic needs the app opened from its https address. Without it the backing still plays, unscored.';
 
   function titleHTML() {
-    let h = `<div class="title"><h1 class="tlogo">${brandSVG()}</h1></div>`;
+    let h = '';
     const act = CT.activeStore.get();
     if (act) h += pausedCard(act);
     const tile = k => `<button class="ptile" data-act="pick-path" data-v="${k}"><b>${PATHS[k].name}</b></button>`;
     h += `<div class="ptiles">${tile('screen')}${tile('guitar')}</div><button class="ptile wide" data-act="sg-lib"><b>Songbook</b></button>`;
-    return `<div class="landing">${CT.homeArt}${h}</div>`;
+    return `<div class="landing" role="group" aria-label="targetnote">${CT.homeArt}${h}</div>`;
   }
 
   function pausedCard(act) {
@@ -15830,12 +15803,6 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
   }
 
   const howHTML = path => `<h2>How it works</h2>${CT.kit.howStrip(path)}${CT.kit.legend()}`;
-
-  // Brand lockup (mark + wordmark), inlined once in #brand by build.py.
-  function brandSVG() {
-    const el = document.querySelector('#brand svg');
-    return el ? el.outerHTML : 'targetnote';
-  }
 
   Object.assign(A.actions, {
     'pick-path'(d) {

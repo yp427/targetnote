@@ -60,13 +60,3 @@
 #app:not(:has(#tabs[hidden])) #view {
   padding-top: 10px;
 }
-.title h1.tlogo {
-  margin: 6px 0 10px;
-  line-height: 0;
-  color: var(--text);
-}
-.title h1.tlogo svg {
-  height: 44px;
-  width: auto;
-  max-width: 100%;
-}
