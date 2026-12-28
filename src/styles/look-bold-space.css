@@ -21,7 +21,8 @@ html[data-look='bold'] .herotop { gap: 16px }
 html[data-look='bold'] .card.hero { position: relative }
 html[data-look='bold'] .card.hero > .herotop > .xbtn { position: absolute; top: 12px; right: 10px }
 html[data-look='bold'] .herot { margin: 5px 0 10px }
-html[data-look='bold'] .pills { gap: 8px }
+html[data-look='bold'] .pills { gap: 18px }
+html[data-look='bold'] .card.hero .ipill { padding-left: 0; padding-right: 0 }
 html[data-look='bold'] .ctlrow { gap: 12px; margin: 22px 0 16px }
 html[data-look='bold'] .ctlrow :is(.seg, .stepper) { height: 54px }
 html[data-look='bold'] .ctlrow .seg button { padding: 0 4px }
@@ -37,7 +38,7 @@ html[data-look='bold'] .step { padding-top: 16px; padding-bottom: 16px }
 html[data-look='bold'] .card:has(> .step) { padding: 4px 20px !important }
 html[data-look='bold'] .grid4 { margin-top: 14px }
 
-/* the menu: the pick keeps clear of the name under it */
+/* the menu */
 html[data-look='bold'] #tabs { padding-top: 24px }
 html[data-look='bold'] #tabs button { gap: 14px; padding: 9px 0 12px }
 

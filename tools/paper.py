@@ -211,7 +211,6 @@ v = {
     '--rip-sheet': strip(CREAM, 72, 26, 16, up=True, amp=3.4, core=5),
     '--rip-bar': strip(CREAM, 73, 22, 14, up=True, amp=2.6, core=4),
     '--bridge': uri(svg(390, 26, f'<path d="M0 9L130 6L262 8L390 5V30H0z" fill="{INK}"/>' + quad(160, 2, 362, 9, 81, CREAM, 1, 0) + ''.join(blob(x, 17.5, 4.6, 82 + i, CREAM, 8, .07, shadow=False) for i, x in enumerate(SX)))),
-    '--pick': uri(svg(48, 46, '<path d="M5 9C13 1 35 0 43 8C47 13 42 25 37 33C33 40 28 45 24 45C19 45 14 39 10 32C5 24 1 14 5 9z" fill="#f7e7c6"/>')),
     '--rosette': uri(svg(200, 200, rosette(100, 100, 68, 92, 30) + '<clipPath id="r"><circle cx="100" cy="100" r="95"/></clipPath><g clip-path="url(#r)">' + strings(-5, 205, CREAM, xs=[62 + i * 15.2 for i in range(6)], k=.55, op=.9) + '</g>')),
 }
 with open('src/styles/look-bold-art.css', 'w') as f:
