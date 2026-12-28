@@ -1,9 +1,8 @@
 // Splash sound: Yash's own phone recording of the arpeggio (Eb Bb D F Bb), denoised, light room reverb, and a
 // 2 s fade baked in (assets/splash.mp3, about 43 KB, 3.5 s). Notes at 0, 0.21, 0.40, 0.625, 0.865 s from the
 // first one; the chord rings to 2.3 s, then fades over 2 s, so it carries on under the main screen.
-// The ripple (RUN in shell/splash.js, 3200 ms) only bends the pick from about 7% to 75% of its run (strong motion to
-// about 70%), so it starts LEAD s before the first note: the pick starts moving as note 1 sounds and settles
-// about 1 s after the last note.
+// The strings and the ripple (NOTES in shell/splash.js) follow these note times. They start LEAD s before the first note,
+// so change both files together.
 (function () {
   const URL = 'splash.mp3',
     LEAD = 0.24;

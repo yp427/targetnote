@@ -101,10 +101,14 @@ def blob(x, y, r, seed, fill, n=11, j=.045, label='', lc=INK, shadow=True):
     return s
 
 
+def disc(cx, cy, r, seed):
+    return f'<circle cx="{cx + 2}" cy="{cy + 4}" r="{r}" fill="#000" opacity=".22"/>' + blob(cx, cy, r, seed, INK, 26, .008, shadow=False)
+
+
 def rosette(cx, cy, r0, r1, n=34, seed=3, cols=(CREAM, ORANGE, GOLD), hole='#0c1917'):
     """Sound hole with a ring of inlaid paper chips."""
     q = random.Random(seed)
-    s = f'<circle cx="{cx + 2}" cy="{cy + 4}" r="{r1 + 5}" fill="#000" opacity=".22"/>' + blob(cx, cy, r1 + 5, seed, INK, 26, .008, shadow=False)
+    s = disc(cx, cy, r1 + 5, seed)
     for i in range(n):
         a, b = 2 * math.pi * (i + .07) / n, 2 * math.pi * (i + .93) / n
         a += q.uniform(-.012, .012)
@@ -216,21 +220,28 @@ def drill(kind):
 
 def splash():
     """The launch splash: the home screen guitar in the same units, so that it can move to its place there (shell/splash.js).
-    First what shows from the start, with a plain black circle for the sound hole and paper on both sides.
+    First what shows from the start, with a plain black disc as wide as the sound hole and its ring, and paper on both sides.
     Then what fades in at the end: the ring, the chord and the bridge."""
     cx = sum(HX) / 6
     body, neck = home_tears()
     tiles = lambda i: ''.join(f'<use href="#{i}" transform="{t}"/>' for t in ('translate(-1560)', 'translate(-780) scale(-1 1)', 'translate(-780)', 'scale(-1 1)', 'translate(780) scale(-1 1)', 'translate(780)'))
+
+    def sheet(i, t):
+        """One torn sheet and its mirror images. The shadows are one shape, so they don't add up where the images meet."""
+        shadow, paper = t.split('/>', 1)
+        return f'<g opacity=".22"><g id="s{i}s">{shadow.replace(' opacity="0.22"', '')}/></g>{tiles(f"s{i}s")}</g><g id="s{i}">{paper}</g>{tiles(f"s{i}")}'
+
     s = f'<rect x="-1560" y="-400" width="2730" height="1700" fill="{PINK}"/>'
-    s += f'<g id="sb">{body}</g>{tiles("sb")}' + blob(cx, 432, 63, 12, INK, 24, .01, shadow=False)
-    s += f'<g id="sn">{neck}</g>{tiles("sn")}' + home_neck('sc', 386)
+    s += f'{sheet("b", body)}' + disc(cx, 432, 89, 3)
+    s += f'{sheet("n", neck)}' + home_neck('sc', 386)
     _, edge = tear(390, 568, 5, 6, 9, slope=-12)
-    s += f'<clipPath id="st"><path d="M{pts(edge)}L396 -5L-4 -5z"/></clipPath><g clip-path="url(#st)">' + strings(-5, 580, CREAM, HX, .3, .85) + '</g>'
-    late = '<clipPath id="se"><path d="M384 -5H404V300H384z"/></clipPath><g clip-path="url(#se)">' + home_neck('sd') + '</g>' + rosette(cx, 432, 63, 84, 30)
+    # the strings apart: shell/splash.js plucks them on a canvas made from this drawing
+    lines = f'<clipPath id="st"><path d="M{pts(edge)}L396 -5L-4 -5z"/></clipPath><g clip-path="url(#st)">' + strings(-5, 580, CREAM, HX, .3, .85) + '</g>'
+    late = '<clipPath id="se"><path d="M384 -5H404V300H384z"/></clipPath><g clip-path="url(#se)">' + home_neck('sd') + '</g>' + rosette(cx, 432, 63, 84, 30).replace(disc(cx, 432, 89, 3), '')
     late += f'<clipPath id="sr"><circle cx="{cx}" cy="432" r="89"/></clipPath><g clip-path="url(#sr)">' + strings(340, 524, CREAM, HX, .3, .85) + '</g>' + home_dots()
     late += f'<clipPath id="su"><path d="M{pts(edge)}L396 760L-4 760z"/></clipPath><g clip-path="url(#su)">' + home_bridge() + strings(550, 570, CREAM, HX, .3, .85) + '</g>'
     one = lambda cls, body: svg(390, 844, body, 'none').replace('<svg ', f'<svg class="{cls}" ', 1)
-    return one('spl-base', s) + one('spl-late', late)
+    return one('spl-base', s) + one('spl-strings', lines) + one('spl-late', late)
 
 
 def strip(fill, seed, h, y, up=False, amp=2.4, core=3.6, w=390):

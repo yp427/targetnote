@@ -25,7 +25,7 @@ html.splash #splash {
   transform-origin: 0 0;
   will-change: transform;
 }
-.spl-guitar > svg {
+.spl-guitar > :is(svg, canvas) {
   position: absolute;
 }
 .spl-late {
@@ -34,7 +34,7 @@ html.splash #splash {
 }
 .spl-mark {
   position: absolute;
-  width: 14.4vh;
+  width: 20.4vh;
   transform: translate(-50%, -50%);
   will-change: transform, opacity;
 }
@@ -51,10 +51,6 @@ html.splash #splash {
   display: block;
   width: 100%;
   height: auto;
-}
-.spl-mark :is(svg, canvas) {
-  overflow: visible;
-  filter: drop-shadow(0 0.5vh 0 rgba(0, 0, 0, 0.32));
 }
 /* the bars in ink on a pick cut from gold paper */
 .spl-bars,
@@ -126,25 +122,25 @@ html.splash #splash {
 @media (prefers-reduced-motion: no-preference) {
   #splash.out {
     opacity: 0;
-    transition: opacity 0.35s cubic-bezier(0.23, 1, 0.32, 1) 0.85s;
+    transition: opacity 0.5s ease 1.5s;
   }
   #splash.out .spl-guitar {
-    transition: transform 0.85s cubic-bezier(0.77, 0, 0.175, 1);
+    transition: transform 1.5s cubic-bezier(0.65, 0, 0.35, 1);
   }
   #splash.out .spl-mark {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.95);
     transition:
-      opacity 0.35s ease 0.1s,
-      transform 0.35s ease 0.1s;
+      opacity 0.55s ease 0.1s,
+      transform 0.55s ease 0.1s;
   }
   #splash.out .spl-name {
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transition: opacity 0.5s ease;
   }
   #splash.out .spl-late {
     opacity: 1;
-    transition: opacity 0.35s ease 0.55s;
+    transition: opacity 0.65s ease 0.95s;
   }
 }
 @media (prefers-reduced-motion: reduce) {
