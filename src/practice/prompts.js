@@ -262,7 +262,7 @@
       v.feedback = null;
       v.selfGrade = false;
       v.listening = false;
-      v.detected = v.detected || null;
+      v.detected = null; // the note heard for the last prompt
       v.revealed = false;
       v.resolved = false;
       const q = pl.q,
