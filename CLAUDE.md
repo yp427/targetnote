@@ -3,7 +3,8 @@
 Read this before opening source files, then open only the files the task needs. Each file starts with a comment that says what it does.
 Design rules: DESIGN.md (read when the task touches the pathway, scoring or drills).
 
-## Never read (generated or binary)
+## Never read by default
+- `.claude/skills/`: motion guidance (`emil-design-eng`, and `apple-design` for swipes and gestures). Open one only when Yash asks for motion work.
 - `docs/`, `dist/`: build output of `src/`. Rebuild them, don't read or diff them.
 - `assets/*.mp3`, `assets/fonts/`, `icons/*.png`.
 - When diffing a branch, start with `git diff --stat`, then `git diff A...B -- src/<file>`.
