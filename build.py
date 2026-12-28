@@ -1,4 +1,5 @@
 """Builds the single-page app: everything in src/ becomes one index.html, written to dist/ (tests) and docs/ (GitHub Pages)."""
+import hashlib
 import os
 import re
 import shutil
@@ -19,7 +20,7 @@ ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit
 ui/band-options-sheet ui/home-staff ui/home-icons ui/repeat-picker ui/count-in
 app/state app/theme app/controls app/audio-engine app/fit-screen app/start-session
 app/home-screen app/open-screen app/log-screen app/settings-screen app/sheets
-app/landing-panel app/session-screen app/results-screen app/calibration app/open-band-options app/splash app/main
+app/landing-panel app/session-screen app/results-screen app/calibration app/open-band-options app/splash app/updates app/main
 songs/chart-drawing songs/song-player songs/chart-pdf songs/forum-browser
 song-screens/song-state song-screens/swipe-rows song-screens/song-playback song-screens/song-list
 song-screens/chart-editor song-screens/song-practice song-screens/song-files song-screens/song-main
@@ -102,7 +103,8 @@ def build_page():
     page = read('src/shell/template.html')
     for placeholder, content in parts.items():
         page = page.replace(placeholder, content)
-    return page
+    version = hashlib.sha256(page.encode()).hexdigest()[:12]
+    return page.replace('/*VERSION*/', version), version
 
 
 def copy_assets(out):
@@ -116,8 +118,9 @@ def copy_assets(out):
         shutil.copy(f, f'{out}/fonts')
 
 
-page = build_page()
+page, version = build_page()
 for out in OUTPUTS:
     write(f'{out}/index.html', page)
+    write(f'{out}/version.txt', version + '\n')
     copy_assets(out)
 print(f'built {len(page) // 1024} KB')
