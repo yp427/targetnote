@@ -59,10 +59,10 @@ def pts(p):
 
 def torn(w, y, seed, fill, top=-5, amp=5, core=6, slope=0, up=False, h=None, shadow=.22):
     """A sheet torn along its lower edge (or its upper edge with up=True), over whatever is already drawn.
-    The shadow is the first element. It is soft, and deeper where the edge curls away from the page."""
+    The shadow is the first element. It is soft, and deeper where the edge curls away from the page. An upper edge has almost none."""
     d = -1 if up else 1
-    # the paper is dyed right through: its inside is a lighter shade of the face, and creases are a darker one
-    inside, under, dark = mix(fill, '#ffffff', .3), mix(fill, '#ffffff', .15), mix(fill, '#4a2000', .38) if fill == CREAM else mix(fill, '#000000', .38)
+    # the paper is dyed right through: its inside is a lighter shade of the face, with no line between them
+    inside, under = mix(fill, '#ffffff', .3), mix(fill, '#ffffff', .15)
     a, b = tear(w, 0 if up else y, seed, amp, core, slope=slope)
     if up:
         a, b = [(x, y - v) for x, v in a], [(x, y - v) for x, v in b]
@@ -70,24 +70,15 @@ def torn(w, y, seed, fill, top=-5, amp=5, core=6, slope=0, up=False, h=None, sha
     close, over = (f'L{w + e} {end}L{-e} {end}z' for e in (3, 7))
     r = random.Random(seed + 1)
     lift = ragged(len(b), r, [(58, 1), (24, .4)])
-    drop = [(x, v + (max(.6, 2.6 + 2 * k) if not up else -.7)) for (x, v), k in zip(b, lift)]
+    drop = [(x, v + (max(.6, 2.6 + 2 * k) if not up else 1.5)) for (x, v), k in zip(b, lift)]
     drop = drop[::4] + drop[-1:]  # blurred, so fewer points will do
-    # inside the wide flaps the inside splits again: a second ragged ply, and a crease here and there
+    # the inside splits again into two ragged plies
     split, wob = r.uniform(.4, .6), ragged(len(b), r, [(16, .2), (4, .12), (1, .06)])
     ply = [(x, v + (bv - v) * min(.95, max(.1, split + k))) for (_, v), (x, bv), k in zip(a, b, wob)]
-    crease = hair = ''
-    on = False
-    for (x, v), (_, av), (_, bv) in zip(ply, a, b):
-        wide_here = abs(bv - av) > core * .55
-        if wide_here:
-            crease += f'{"L" if on else "M"}{x:.1f} {v:.1f}'
-        on = wide_here and r.random() > .07
-        if r.random() < .16:
-            hair += f'M{x:.1f} {bv - .3 * d:.1f}l{r.uniform(-1.1, 1.1):.1f} {r.uniform(.5, 1.5) * d:.1f}'
+    hair = ''.join(f'M{x:.1f} {v - .3 * d:.1f}l{r.uniform(-1.1, 1.1):.1f} {r.uniform(.5, 1.5) * d:.1f}' for x, v in b if r.random() < .16)
     return (f'<path d="M{pts(drop)}{close}" fill="#000" filter="url(#ts)" opacity="{shadow}"/><filter id="ts" x="-5%" width="110%" y="-20%" height="140%"><feGaussianBlur stdDeviation="1.5"/></filter>'
             f'<path d="M{pts(b)}{close}" fill="{inside}"/><path d="{hair}" stroke="{inside}" stroke-width=".4" fill="none"/>'
-            f'<path d="M{pts(ply)}{close}" fill="{under}" opacity=".8"/><path d="{crease}" stroke="{dark}" stroke-width=".5" opacity=".55" fill="none"/>'
-            f'<path d="M{pts([(x, v + .7 * d) for x, v in a])}{over}" fill="{dark}" opacity=".5"/><path d="M{pts(a)}{over}" fill="{fill}"/>')
+            f'<path d="M{pts(ply)}{close}" fill="{under}" opacity=".8"/><path d="M{pts(a)}{over}" fill="{fill}"/>')
 
 
 def svg(w, h, body, par='none'):
@@ -224,7 +215,7 @@ def drill(kind):
 
 
 def strip(fill, seed, h, y, up=False, amp=4, core=6, w=390):
-    return uri(svg(w, h, torn(w, y, seed, fill, amp=amp, core=core, up=up, h=h, shadow=.34)))
+    return uri(svg(w, h, torn(w, y, seed, fill, amp=amp, core=core, up=up, h=h, shadow=.2)))
 
 
 v = {
