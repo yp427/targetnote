@@ -127,6 +127,8 @@
       if (e.target.dataset && e.target.dataset.act) CT.styleUI.change(e.target, styleAPI);
     });
     document.addEventListener('pointerdown', onPointer, { passive: false });
+    // iOS Safari shows :active styles only on pages that listen for touches
+    document.addEventListener('touchstart', () => {}, { passive: true });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && A.session && A.session.status === 'running') A.session.pause();
     });

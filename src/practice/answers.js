@@ -149,7 +149,6 @@
       const ms = Math.round(nowMs() - p.t0),
         ok = deg === p.tone.deg;
       const r = { d: 'name', g: p.tone.deg, c: ok ? 1 : 0, ms, e: ok ? 0 : 1, n: 1, p: ok ? undefined : deg };
-      this.view.answered = deg;
       if (p.timed) {
         p.pend.push(r);
         const cr = this.screenCredit(ms);

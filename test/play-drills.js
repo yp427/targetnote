@@ -108,6 +108,24 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     A.endSession();
     return { recs, mic };
   });
+  // 3b. the note heard for one prompt is not shown on the next (the fake mic beeps, so it is unplugged here)
+  R.heard = await page.evaluate(async () => {
+    const onNote = A.mic.onNote;
+    A.mic.onNote = () => () => {};
+    await startFree({ drill: 'call', unit: 'A', quality: 'major', degs: ['R'] }, 20);
+    await wait(400);
+    const text = () => document.querySelector('.heard').textContent;
+    inject(pcMidi((A.session.prompt.targetPCs[0] + 1) % 12, 55));
+    const played = text();
+    await wait(1500);
+    const next = text(),
+      no = A.session.view.promptNo;
+    A.mic.onNote = onNote;
+    A.session.cancel(false);
+    A.endSession();
+    return { played, next, no };
+  });
+  if (!R.heard.played || R.heard.next || R.heard.no !== 2) console.log('FAIL the last note heard stays on the next prompt');
   // 4. 7th (opt-in) and Mixed position on a guitar drill
   R.seventh = await page.evaluate(async () => {
     await startFree({ drill: 'call', unit: 'ALL', quality: 'minor', degs: ['7'] }, 20);
