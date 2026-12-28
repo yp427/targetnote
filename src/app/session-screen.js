@@ -156,7 +156,7 @@
     const dmode = A.settings.shapeDiagram || 'always';
     const diagram =
       v.pl && !land && dmode !== 'off'
-        ? `<div class="cagedwrap${dmode === 'after' && !v.resolved ? ' hold' : ''}">${U.cagedDiagram(v.pl)}</div>`
+        ? `<div class="cagedwrap${dmode === 'after' && !v.resolved ? ' hold' : ''}">${U.cagedDiagram(v.pl, A.settings.look === 'simple' ? null : { wide: Math.min(innerWidth, 560) / 1.45 })}</div>`
         : '';
     let ov = '';
     if (v.status === 'paused')

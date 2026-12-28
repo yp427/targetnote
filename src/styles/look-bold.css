@@ -1,0 +1,135 @@
+/* Bold look: cut and torn paper on a guitar. The page art and torn edges are images from look-bold-art.css. */
+html[data-look='bold'] {
+  --cut: 'Titan One', 'Arial Black', -apple-system, sans-serif;
+  --pap: #f7e7c6; --pap2: #ead2a0; --k: #17120f;
+  --R: #f2a71b; --T: #3d9fd6; --F: #a983dd; --S: #ee7fa6; --ink: #17120f;
+  --shC: #d8321f; --shA: #2f62c9; --shG: #0f827c; --shE: #2c8a3f; --shD: #b67a00;
+  --r: 3px; --scrim: rgba(23, 18, 15, 0.62); --badbg: #f3b9a6; --warnbg: #f7d489; --qbg: #f7e7c6; --qink: #17120f;
+  --bg: #f05a28; --bg2: #d94a1a; --gt: #17120f; --gd: #3a1507; --sec: #b0310a; --tint: #f8c79b; --art: var(--art-tap); --drill: var(--drill-tap);
+  color-scheme: light;
+}
+html[data-look='bold'][data-sec='play'] { --bg: #12766f; --bg2: #0c5d58; --gt: #fff6e0; --gd: #e6efdc; --sec: #0f6b65; --tint: #b9d6bd; --art: var(--art-play); --drill: var(--drill-play) }
+html[data-look='bold'][data-sec='songs'] { --bg: #f7b0bf; --bg2: #ee93a8; --gt: #17120f; --gd: #4e2430; --sec: #a4234c; --tint: #f5c3bd; --art: var(--art-songs); --drill: var(--drill-songs) }
+html[data-look='bold'][data-look] {
+  --text: var(--gt); --text2: var(--gt); --dim: var(--gd); --dim2: var(--gd); --panel: var(--pap); --panel2: var(--pap2); --line: #cdb27a;
+  --acc: var(--gt); --accd: var(--tint); --accb: transparent; --accs: var(--tint); --onacc: var(--pap); --good: var(--gt); --bad: var(--gt);
+  --tabbg: #17120f; --ovbg: var(--bg); --herobg: var(--pap); --herobd: transparent; --curbg: var(--tint); --curbd: var(--sec); --cnbg: #f7d489; --cnbd: #b67a00; --lvoff: #cdb27a;
+  --sv-board: #3b2118; --sv-edge: transparent; --sv-nut: #f7e7c6; --sv-fret: #c08f45; --sv-inlay: #a87f4a; --sv-string: #f3dfb4; --sv-label: #e2c48f;
+  --sv-staff: #8f7a55; --sv-slash: #17120f; --sv-slashdim: #a8925f; --sv-hidden: #7a6644; --sv-spark: #dfc68f;
+  --sv-cinlay: #dfc68f; --sv-cfret: #bfa56f; --sv-cstring: #5f4d38; --sv-croot: #f7e7c6; --sv-rootbg: rgba(242, 167, 27, 0.25); --sv-badbg: rgba(214, 48, 30, 0.6);
+}
+/* whatever sits on cream paper reads in ink */
+html[data-look='bold'] :is(.card, .lvtile, .sttile, .howc, .sglist, .sheet, .seg, .chip, .iconbtn, .stepper, .micstrip, .ipill, .stat, .so-tile, .so-st, .ptoggle, .btn, .sgsearch, .microw, .cchip, .sgpills, .sgbar, .sgmenu, .sgselbar, .pdegs, .staffcard, .staffwrap, .lsheet, .toast) {
+  --text: #17120f; --text2: #3a2c1f; --dim: #5f4d38; --dim2: #5f4d38; --acc: var(--sec); --good: #0f6b65; --bad: #b81d1c; color: var(--text);
+}
+html[data-look='bold'] .boardwrap > svg:not(.staffcard) { --bad: #ffd9cc }
+
+/* the page: strings run down every screen and end at the bridge in the menu */
+html[data-look='bold'] :is(body, #topedge) { background: var(--bg) }
+html[data-look='bold'] :is(#app, #songroot) { background: var(--art) 0 0/100% 100% no-repeat, var(--bg) }
+html[data-look='bold'] .sess { background: var(--drill) 0 0/100% 100% no-repeat, var(--bg) }
+html[data-look='bold'] #tabs { --dim: #d9c49c; --acc: #fff6e0; border: 0; background: var(--bridge) 0 0/100% 26px no-repeat, linear-gradient(transparent 10px, #17120f 10px); padding-top: 21px; position: relative }
+html[data-look='bold'] #tabs button { font: 900 12.5px/1 var(--cut); letter-spacing: 0.02em; position: relative; gap: 9px; padding: 9px 0 8px }
+html[data-look='bold'] #tabs button svg { position: relative }
+html[data-look='bold'] #tabs button.on svg { color: #17120f }
+html[data-look='bold'] #tabs button.on::before { content: ''; position: absolute; left: 50%; top: 0; width: 48px; height: 43px; margin-left: -23px; background: var(--pick) 50%/100% 100% no-repeat; transform: rotate(-7deg) }
+
+/* type */
+html[data-look='bold'] :is(h1, .sgtop h1) { font: 900 30px/1 var(--cut); letter-spacing: 0 }
+html[data-look='bold'] .hhead h1 { font-size: 26px }
+html[data-look='bold'] h2 { font: 900 18px/1.1 var(--cut); text-transform: none; letter-spacing: 0.01em; color: var(--text) }
+html[data-look='bold'] :is(.herot, .sheet h3) { font: 900 19px/1.1 var(--cut); letter-spacing: 0 }
+html[data-look='bold'] .sheet h3 { font-size: 24px }
+html[data-look='bold'] .so-lab { font: 900 16px/1.1 var(--cut); text-transform: none; letter-spacing: 0.01em; color: var(--text) }
+html[data-look='bold'] .sgt b { font: 900 22px/1.1 var(--cut) }
+html[data-look='bold'] .caps { text-transform: none; letter-spacing: 0; font-weight: 700 }
+html[data-look='bold'] .stepper .v span { letter-spacing: 0; font-size: 12px; text-transform: lowercase }
+html[data-look='bold'] :is(.gl, .rmark) { font-family: var(--cut); font-weight: 900; font-size: calc(var(--s) * 0.5); border-radius: 47% 53% 49% 51%/52% 47% 53% 48% }
+html[data-look='bold'] .gl.cur { box-shadow: none }
+html[data-look='bold'] .gl.next { opacity: 0.55 }
+
+/* paper pieces: straight cuts, a small shadow, the little ones a touch off square */
+html[data-look='bold'] :is(.card, .lvtile, .sttile, .howc, .stat, .sglist, .sgmenu, .staffwrap, .lsheet, .micstrip, .microw, .sgsearch, .ptoggle, .iconbtn, .sgpills, .cchip, .chip, .btn) { border: 0; border-radius: 3px 2px 4px 2px/2px 4px 2px 3px; box-shadow: 0 2px 0 rgba(23, 18, 15, 0.26) }
+html[data-look='bold'] .card { padding: 15px }
+html[data-look='bold'] :is(.stepper, .seg, .ipill, .so-tile, .so-st, .heat .c, .seg button, .ptoggle button) { border: 0; border-radius: 3px 2px 4px 2px/2px 4px 2px 3px }
+html[data-look='bold'] :is(.card, .sheet, .sgbar) :is(.btn, .iconbtn, .chip) { box-shadow: none }
+html[data-look='bold'] :is(.lvtile, .sttile, .howc, .chip, .so-tile, .stat):nth-child(odd) { transform: rotate(-0.55deg) }
+html[data-look='bold'] :is(.lvtile, .sttile, .howc, .chip, .so-tile, .stat):nth-child(even) { transform: rotate(0.45deg) }
+html[data-look='bold'] :is(.lvtile, .sttile, .chip):nth-child(3n) { transform: rotate(0.9deg) }
+html[data-look='bold'] .cchip:first-child { transform: rotate(-1.2deg) }
+html[data-look='bold'] .cchip:last-child { transform: rotate(0.8deg) }
+html[data-look='bold'] :is(.seg, .ptoggle) button.on { clip-path: polygon(0 3%, 99% 0, 100% 97%, 1% 100%) }
+html[data-look='bold'] :is(.btn.primary, .card.hero .btn.primary) { font: 900 20px/1 var(--cut); letter-spacing: 0.01em; background: #17120f; color: #f7e7c6; clip-path: polygon(0 4%, 99.4% 0, 100% 95%, 0.8% 100%) }
+html[data-look='bold'] .btn.primary.primary.sm { font-size: 15px }
+
+/* torn edges, kept for the big sheets */
+html[data-look='bold'] .card.hero { background: var(--rip-card) 0 100%/100% 20px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 0/100% calc(100% - 19.5px) no-repeat; box-shadow: none; border-radius: 3px 2px 0 0; padding-bottom: 32px; margin-bottom: 2px }
+html[data-look='bold'] .lsheet { background: var(--rip-card) 0 100%/100% 20px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 0/100% calc(100% - 19.5px) no-repeat; box-shadow: none; --bg: var(--pap); --text2: #17120f; padding: 16px 8px 30px; margin: 4px 0 }
+html[data-look='bold'] .sheet { background: var(--rip-sheet) 0 0/100% 26px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 25.5px/100% calc(100% - 25.5px) no-repeat; border: 0; border-radius: 0; padding-top: 38px }
+html[data-look='bold'] .sgbar { background: var(--rip-bar) 0 0/100% 22px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 21.5px/100% calc(100% - 21.5px) no-repeat; border: 0; border-radius: 0; padding-top: 24px }
+
+/* chosen */
+html[data-look='bold'] :is(.seg button.on, .ptoggle button.on, .so-tile.on, .so-st.on, .so .iconbtn.on) { background: var(--sec); color: #fff6e0 }
+html[data-look='bold'] .chip.on { background: #17120f; color: #f7e7c6 }
+html[data-look='bold'] :is(.lvtile, .sttile).cur { background: #17120f; --text: #f7e7c6; --dim: #e2cfa5; --acc: #f7e7c6; --line: #6b5a45; color: #f7e7c6 }
+html[data-look='bold'] :is(.lvtile, .sttile).lock { opacity: 1; box-shadow: none; background: color-mix(in srgb, var(--pap) 58%, var(--bg)) }
+html[data-look='bold'] :is(.lvtile.lock .glseq, .sttile.lock .stpic) { opacity: 0.55 }
+html[data-look='bold'] :is(.card.hero .stepper, .card.hero .seg, .card.hero .ipill, .sheet .seg, .card .seg, .card .btn:not(.primary), .iconbtn, .sgpills) { background: var(--pap2) }
+html[data-look='bold'] .sgbar .iconbtn { background: none }
+html[data-look='bold'] .chip { background: var(--pap) }
+html[data-look='bold'] .chip.on { background: #17120f }
+html[data-look='bold'] .sgsearch { background: var(--pap) }
+html[data-look='bold'] .chip span[class^='dg-'] { color: #17120f; padding: 3px 8px; margin: -3px -2px; border-radius: 47% 53% 49% 51% }
+html[data-look='bold'] .chip .dg-R { background: var(--R) }
+html[data-look='bold'] .chip .dg-3 { background: var(--T) }
+html[data-look='bold'] .chip .dg-5 { background: var(--F) }
+html[data-look='bold'] .chip .dg-7 { background: var(--S) }
+html[data-look='bold'] .heat .h { font-size: 12px; font-weight: 700; color: #5f4d38 }
+html[data-look='bold'] .tg.on { background: var(--sec) }
+html[data-look='bold'] .tg.on::after { background: #fff6e0 }
+html[data-look='bold'] .glegend { color: var(--gt) }
+
+/* position track */
+html[data-look='bold'] .pnode .ring { background: var(--pap); border-radius: 50%; --acc: var(--sec); --line: #d9bf86 }
+html[data-look='bold'] .pnode :is(span, .ring span) { color: #17120f; font-weight: 800 }
+html[data-look='bold'] .pnode.on .ring { box-shadow: none; background: #17120f; --acc: #f2a71b; --line: #4a3d30 }
+html[data-look='bold'] .pnode.on .ring span { color: #f7e7c6 }
+html[data-look='bold'] .pnode.lock { opacity: 0.62 }
+html[data-look='bold'] .pline { background: var(--gt); opacity: 0.5 }
+
+/* a drill: the neck is wood, and the target sits in the sound hole */
+html[data-look='bold'] .boardwrap svg rect { rx: 4px }
+html[data-look='bold'] .boardwrap > svg:not(.staffcard) { filter: drop-shadow(0 3px 0 rgba(23, 18, 15, 0.3)) }
+html[data-look='bold'] .boardwrap svg.staffcard { background: var(--pap); box-shadow: 0 2px 0 rgba(23, 18, 15, 0.26) }
+html[data-look='bold'] .staffwrap { background: var(--pap) }
+/* the shape diagram is a length of neck that runs across the whole screen */
+html[data-look='bold'] .sess .cagedwrap { background: #3b2118; margin: 0 calc(-16px / var(--z, 1)) 16px; padding: 10px 0 5px; overflow: hidden; box-shadow: 0 3px 0 rgba(23, 18, 15, 0.3); --shC: #ff7a5c; --shA: #7fb0ff; --shG: #3fcabd; --shE: #72cf7c; --shD: #f5bd45; --sv-croot: #3b2118; --sv-cstring: #f3dfb4; --sv-cfret: #c08f45; --sv-cinlay: #a87f4a; --sv-slash: #f7e7c6 }
+html[data-look='bold'] .sess .cagedwrap svg.caged { overflow: visible; width: 100%; height: 130px; flex: none }
+html[data-look='bold'] .sess .btn:not(.primary) { background: var(--pap) }
+html[data-look='bold'] .gbtn { border: 3px solid transparent }
+html[data-look='bold'] .gbtn:active { border-color: var(--text) }
+html[data-look='bold'] .goal:has(#tring) { position: relative; z-index: 0; margin-top: 30px; margin-bottom: 26px }
+html[data-look='bold'] .goal:has(#tring)::before { content: ''; position: absolute; left: 50%; top: 50%; width: 196px; height: 196px; margin: -98px; background: var(--rosette) 50%/100% no-repeat; z-index: -1 }
+html[data-look='bold'] .goal #tring { --line: rgba(247, 231, 198, 0.22) }
+
+html[data-look='bold'] .sgfab { background: #17120f; color: #f7e7c6; border-radius: 47% 53% 49% 51%/52% 47% 53% 48%; width: 64px; height: 64px; box-shadow: 0 3px 0 rgba(23, 18, 15, 0.3) }
+
+/* home */
+html[data-look='bold'] .landing { background: #f7b0bf }
+html[data-look='bold'] .landing .tlogo { color: #17120f }
+html[data-look='bold'] .landing .ptile b { font: 900 max(min(33px, 8.5vw), 3.9vh)/1 var(--cut); color: #17120f }
+
+html[data-look='bold'] :is(.staffwrap, .staffcard) { --sv-string: #5f4d38 }
+/* sliders: a string with a cut dot on it */
+html[data-look='bold'] input[type='range'] { -webkit-appearance: none; appearance: none; background: linear-gradient(#a8855a, #a8855a) 50%/100% 4px no-repeat; height: 28px }
+html[data-look='bold'] input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; background: var(--sec); border-radius: 47% 53% 49% 51%/52% 47% 53% 48%; box-shadow: 0 2px 0 rgba(23, 18, 15, 0.3) }
+html[data-look='bold'] [class*='mic'] .btn { box-shadow: none }
+html[data-look='bold'] .sess .ov { background: var(--drill) 0 0/100% 100% no-repeat, var(--bg) }
+html[data-look='bold'] .res .rstats div { border: 0; border-radius: 3px 2px 4px 2px; box-shadow: 0 2px 0 rgba(23, 18, 15, 0.26); --text: #17120f; --dim: #5f4d38; color: #17120f }
+html[data-look='bold'] .res .rstats div:nth-child(odd) { transform: rotate(-0.6deg) }
+html[data-look='bold'] .pico:not(.big) { border: 0; border-radius: 47% 53% 49% 51%/52% 47% 53% 48%; background: var(--pap); color: #17120f }
+@media (max-height: 520px) and (orientation: landscape) {
+  html[data-look='bold'] .sess .cagedwrap { margin-left: 0; margin-right: 0 }
+  html[data-look='bold'] .goal:has(#tring) { margin-top: 0; margin-bottom: 0 }
+  html[data-look='bold'] .goal:has(#tring)::before { width: 172px; height: 172px; margin: -86px }
+}

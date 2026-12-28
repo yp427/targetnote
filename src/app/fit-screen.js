@@ -12,6 +12,7 @@
     const nz = Math.max(minZ, (z * (h - need - 2)) / h);
     if (nz >= z - 0.004) return false;
     el.style.zoom = nz.toFixed(3);
+    el.style.setProperty('--z', nz.toFixed(3)); // lets a full-width part undo the zoom on its margins
     return true;
   }
 
@@ -20,6 +21,7 @@
       pr = root && root.querySelector('.prompt');
     if (!pr) return;
     pr.style.zoom = '';
+    pr.style.removeProperty('--z');
     const wide = getComputedStyle(root).display === 'grid',
       lcol = root.querySelector('.lcol'),
       bw = $('#boardbox');

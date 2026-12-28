@@ -48,7 +48,7 @@
   function symUnits(c) {
     if (!c) return 2;
     const p = S.chordParts(c);
-    return 0.66 + (p.acc ? 0.34 : 0) + p.qual.length * 0.36 + (p.bass ? 0.3 + p.bass.length * 0.34 : 0);
+    return (0.66 + (p.acc ? 0.34 : 0) + p.qual.length * 0.36 + (p.bass ? 0.3 + p.bass.length * 0.34 : 0)) * 1.22;
   }
   const barline = (type, side) => {
     // s single, d double, rs repeat start, re repeat end, z final

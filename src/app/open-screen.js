@@ -63,7 +63,7 @@
           f.song = songs.length ? (CT.songs.sortSongs(CT.songs.visibleSongs(), 'title')[0] || songs[0]).id : null;
         h += songs.length
           ? `<div class="field"><label>Song</label>${CT.songPick.field(f.song)}</div><div class="field"><label>Times through</label>${CT.reps.html('free', f.songReps || CT.reps.DEF, !!f.songLoop, true)}</div>`
-          : `<div class="notice">No songs yet. Add charts in Lead sheets on the title screen.</div><button class="btn block" data-act="sg-lib">Open Lead sheets</button>`;
+          : `<div class="notice">No songs yet. Add charts in Songbook on the title screen.</div><button class="btn block" data-act="sg-lib">Open Songbook</button>`;
       }
       h += `<div class="field"><label>Targets</label>${seg(
         'free-set',

@@ -102,7 +102,7 @@
     const picked = new Set(G.picked);
     if (!pl && !G.picking) h = head();
     else {
-      h = bar + top(pl ? esc(pl.name) : 'Lead sheets', pl ? 'sg-pl' : 'sg-close');
+      h = bar + top(pl ? esc(pl.name) : 'Songbook', pl ? 'sg-pl' : 'sg-close');
       if (G.picking)
         h += `<button class="btn sm ghost" data-act="sg-pickall">${shown.length && shown.every(s => picked.has(s.id)) ? 'None' : 'All'}</button>`;
       else

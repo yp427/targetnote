@@ -1,0 +1,77 @@
+/* Bold look: the room around things. Paper pieces have heavy edges, so they need more air than the simple look. */
+html[data-look='bold'] #view { padding: calc(var(--safe-t) + 18px) 20px 36px }
+html[data-look='bold'] .hhead { margin-bottom: 20px }
+html[data-look='bold'] h1 { margin: 6px 0 10px }
+html[data-look='bold'] h2 { margin: 36px 0 14px }
+html[data-look='bold'] .card { padding: 20px; margin-bottom: 14px }
+html[data-look='bold'] :is(.grid4, .lvgrid, .stgrid, .howstrip, .so-tiles, .rstats, .chips) { gap: 12px }
+
+/* section switch, segments, chips */
+html[data-look='bold'] .ptoggle { padding: 5px; gap: 5px }
+html[data-look='bold'] .seg { padding: 5px; gap: 5px }
+html[data-look='bold'] .seg button { padding: 10px 8px }
+html[data-look='bold'] .chip { padding: 10px 15px }
+html[data-look='bold'] .field { margin: 22px 0 }
+html[data-look='bold'] .field > label { margin: 0 0 10px }
+
+/* practice pages */
+html[data-look='bold'] .postrack { margin: 0 0 20px; padding: 4px 2px }
+html[data-look='bold'] .card.hero { padding: 22px 20px 42px }
+html[data-look='bold'] .herotop { gap: 16px }
+html[data-look='bold'] .card.hero { position: relative }
+html[data-look='bold'] .card.hero > .herotop > .xbtn { position: absolute; top: 12px; right: 10px }
+html[data-look='bold'] .herot { margin: 5px 0 10px }
+html[data-look='bold'] .pills { gap: 8px }
+html[data-look='bold'] .ctlrow { gap: 12px; margin: 22px 0 16px }
+html[data-look='bold'] .ctlrow :is(.seg, .stepper) { height: 54px }
+html[data-look='bold'] .ctlrow .seg button { padding: 0 4px }
+html[data-look='bold'] .micstrip { padding: 14px 16px; margin: 14px 0 6px }
+html[data-look='bold'] .lvtile { padding: 16px 4px 13px; gap: 11px }
+html[data-look='bold'] .sttile { padding: 16px 6px 14px; gap: 9px }
+html[data-look='bold'] .howc { padding: 12px 9px 14px; gap: 12px }
+html[data-look='bold'] :is(.howpic, .howboard) { height: 104px }
+html[data-look='bold'] .stat { padding: 16px }
+html[data-look='bold'] .stat .d { margin-top: 4px }
+html[data-look='bold'] .step { padding-top: 16px; padding-bottom: 16px }
+
+html[data-look='bold'] .card:has(> .step) { padding: 4px 20px !important }
+html[data-look='bold'] .grid4 { margin-top: 14px }
+
+/* the menu: the pick keeps clear of the name under it */
+html[data-look='bold'] #tabs { padding-top: 24px }
+html[data-look='bold'] #tabs button { gap: 14px; padding: 9px 0 12px }
+
+/* pop-up sheets */
+html[data-look='bold'] .sheet { padding: 48px 20px calc(24px + var(--safe-b)) }
+html[data-look='bold'] .so-lab { margin: 28px 0 12px }
+html[data-look='bold'] .so-tile { padding: 13px 4px 11px; gap: 7px }
+
+/* songbook */
+html[data-look='bold'] .sgsort { gap: 6px; padding: 6px 0 16px }
+html[data-look='bold'] .sgsort .chip { padding: 8px 10px }
+html[data-look='bold'] .sgsearch { padding: 2px 16px; margin: 0 0 14px }
+html[data-look='bold'] .sgrow.sw .sgsw { padding-left: 18px }
+html[data-look='bold'] .sgrow.sw .sgsw .sgopen { padding: 15px 0 }
+html[data-look='bold'] .sghead { padding: 10px 6px 16px }
+html[data-look='bold'] .lsheet { padding: 24px 14px 44px }
+html[data-look='bold'] .sgbar { padding: 30px 16px calc(var(--safe-b) + 10px) }
+html[data-look='bold'] .sgbrow button { padding-top: 14px; padding-bottom: 14px }
+
+/* drills: the fit step shrinks this block when a screen is too short for it */
+html[data-look='bold'] .cchips { gap: 12px; margin: 4px 0 18px }
+html[data-look='bold'] .goal { margin-top: 14px }
+html[data-look='bold'] .goal:has(#tring) { margin-top: 56px; margin-bottom: 48px }
+html[data-look='bold'] .res .rstats div { padding: 14px }
+html[data-look='bold'] .rcred { padding: 16px }
+@media (max-height: 520px) and (orientation: landscape) {
+  html[data-look='bold'] .goal:has(#tring) { margin-top: 0; margin-bottom: 0 }
+}
+/* results never scroll, so a short screen keeps them tight to leave the buttons full size */
+@media (max-height: 700px) {
+  html[data-look='bold'] #view:has(> .res) { padding: calc(var(--safe-t) + 12px) 16px 16px }
+  html[data-look='bold'] .res .card { padding: 10px 14px; margin-bottom: 8px }
+  html[data-look='bold'] .res .rstats { gap: 8px }
+  html[data-look='bold'] .res .rstats div { padding: 9px }
+}
+html[data-look='bold'] .card :is(.btn, .heat) + :is(p, .small) { margin-top: 14px }
+html[data-look='bold'] .howstrip + * { margin-top: 18px }
