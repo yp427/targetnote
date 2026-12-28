@@ -1,6 +1,6 @@
+// Per-style backing options. Each style has its own defaults; the user's changes are stored
+// per style, so restoring one style leaves the others alone. Tempo is stored and restored separately.
 (function () {
-  // Per-style backing options. Each style has its own defaults; the user's changes are stored
-  // per style, so restoring one style leaves the others alone. Tempo is stored and restored separately.
   const CYMBALS = {
     jazz: [
       ['auto', 'Mix'],

@@ -59,32 +59,27 @@
 
     // Comping, calmer: each bar is one gesture, chosen so the same kind rarely comes twice running.
     // stab: one or two short, decisive chords on the off-beats. hold: one full chord that rings.
-    // arp: a broken chord that rings over itself. rest: nothing. Plenty of rests leave room for the player.
+    // rest: nothing. Plenty of rests leave room for the player. Broken chords come from the Arpeggios option.
     bossaComp(info) {
       if (info.sustain) return this.comp(info, [], 0.006, 0.34, { roll: 0.02, sustainAtt: 0.04 });
-      // arpeggio bars now come from the Arpeggios option (04i_arp.js); bossa defaults to Mix
-      const W = this.cfg.variety === 0 ? { stab: 3, hold: 3, arp: 0, rest: 3 } : { stab: 3, hold: 2.5, arp: 0, rest: 3 };
+      const W = this.cfg.variety === 0 ? { stab: 3, hold: 3, rest: 3 } : { stab: 3, hold: 2.5, rest: 3 };
       const last = this.bLast;
       if (last.length >= 1 && last[last.length - 1] !== 'rest') W[last[last.length - 1]] *= 0.35;
       if (last.length >= 2 && last[last.length - 1] === last[last.length - 2]) W[last[last.length - 1]] = 0;
       if (last.length >= 1 && last[last.length - 1] === 'rest') W.rest *= 0.4;
-      let r = Math.random() * (W.stab + W.hold + W.arp + W.rest),
+      let r = Math.random() * (W.stab + W.hold + W.rest),
         kind = 'rest';
-      for (const k of ['stab', 'hold', 'arp', 'rest']) {
+      for (const k of ['stab', 'hold', 'rest']) {
         if (r < W[k]) {
           kind = k;
           break;
         }
         r -= W[k];
       }
-      if (this.isPhraseTop(info.t0) && (kind === 'rest' || kind === 'arp')) kind = W.hold > 0 ? 'hold' : 'stab';
+      if (this.isPhraseTop(info.t0) && kind === 'rest') kind = W.hold > 0 ? 'hold' : 'stab';
       last.push(kind);
       if (last.length > 4) last.shift();
       if (kind === 'rest') return [];
-      if (kind === 'arp') {
-        this.bossaArp(info);
-        return [];
-      }
       const STABS = [
         [{ b: 1.5, d: 0.22, v: 1.15 }],
         [
@@ -104,58 +99,6 @@
       const HOLDS = [[{ b: 0, d: 3.7, v: 0.95 }], [{ b: 0.5, d: 3.3, v: 0.95 }], [{ b: 1.5, d: 2.4, v: 1.0 }]];
       const cell = pick(kind === 'stab' ? STABS : HOLDS).map(h => Object.assign({}, h, { v: h.v * (0.92 + Math.random() * 0.12) }));
       return this.comp(info, [], 0.006, 0.38, { roll: kind === 'stab' ? 0.006 : 0.024, jit: 0.006, cell });
-    },
-
-    bossaArp(info) {
-      const spb = info.spb,
-        ch = info.chord,
-        gtr = this.opts.comp === 'guitar' && CT.gtrSamples && CT.gtrSamples();
-      // chord tones from the low voicing up, with the ninth on top
-      let notes = gtr ? this.shellVoicing(ch, 4 * spb).slice(0, 3) : voicing(ch, this.prevVoicing, null).slice();
-      if (!gtr) this.prevVoicing = notes;
-      notes.sort((a, b) => a - b);
-      const hi = notes[notes.length - 1];
-      let top = hi + mod(ch.root + (hasNinth(ch.q) ? 14 : 0) - hi, 12);
-      if (top === hi) top += 12;
-      if (top <= 72) notes.push(top);
-      // four notes or so, each left to ring
-      const P = [
-        [
-          [0, 0],
-          [0.5, 1],
-          [1, 2],
-          [1.5, 3]
-        ],
-        [
-          [0, 0],
-          [1, 1],
-          [1.5, 2],
-          [2.5, 3]
-        ],
-        [
-          [0.5, 0],
-          [1, 1],
-          [1.5, 2],
-          [2, 4]
-        ],
-        [
-          [0, 1],
-          [0.5, 2],
-          [1, 3],
-          [2, 4],
-          [3, 2]
-        ]
-      ];
-      const pat = pick(P),
-        dest = gtr ? this.arpGtr : this.arpKeys;
-      pat.forEach(([b, k], i) => {
-        const m = notes[Math.min(k, notes.length - 1)],
-          t = info.t0 + b * spb + 0.01 + (Math.random() - 0.5) * 0.01;
-        const v = (i === 0 ? 0.32 : 0.27) * (0.88 + Math.random() * 0.24),
-          dur = Math.max(spb * 1.5, (4 - b) * spb + 0.3);
-        if (gtr) this.guitarNote(t, m, dur, v, null, dest);
-        else this.rhodes(t, m, dur, v * 0.9, 0.02, dest);
-      });
     }
   });
 })();

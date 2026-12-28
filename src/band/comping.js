@@ -9,7 +9,7 @@
         spb = info.spb,
         off = swingFrac(info.swing, spb);
       const keys = !(this.opts && this.opts.comp === 'guitar');
-      // keys in jazz, lo-fi and R&B: one gesture per bar mixing short stabs with held chords (04f_comp_feel.js)
+      // keys in jazz, lo-fi and R&B: one gesture per bar mixing short stabs with held chords (keys-phrasing.js)
       if (keys && (id === 'jazz' || id === 'lofi' || id === 'rnb')) return this.keysGesture(info, off);
       if (id === 'funk') return this.funkComp(info);
       if (id === 'jazz') {

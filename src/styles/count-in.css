@@ -1,0 +1,39 @@
+/* visual count-in */
+.cntin {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.cntcard {
+  display: flex;
+  gap: 14px;
+  padding: 22px 30px;
+  border-radius: 22px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 40px var(--scrim);
+}
+.cntcard i {
+  display: block;
+  line-height: 0;
+}
+.spkpill {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--safe-b) + 84px);
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}

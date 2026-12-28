@@ -1,3 +1,5 @@
+// Everything kept on the device (localStorage keys start with ct1.): settings and their defaults, the attempt log,
+// sessions and progress, plus export and import.
 (function () {
   const PREFIX = 'ct1.';
   const mem = {};
@@ -56,14 +58,14 @@
     reverb: 0.35,
     vinyl: true,
     richness: 1,
-    meter: 'auto', // playback time signature: drills only: auto (4/4) or '3/4', '6/8', ...; songs keep their own in song.meter (04h_meter.js)
+    meter: 'auto', // playback time signature: drills only: auto (4/4) or '3/4', '6/8', ...; songs keep their own in song.meter (meters.js)
     keysWithMic: 'quiet', // quiet | on | off
     micOffsetMs: 0,
     gate: 0.006,
     calibrated: false,
     micSens: 'normal',
     playRms: 0,
-    micRoute: 'raw', // how the mic opens on iPhone: raw | nudge | pair | voice, chosen by the speaker test (09k)
+    micRoute: 'raw', // how the mic opens on iPhone: raw | nudge | pair | voice, chosen by the speaker test
     unlockAll: false,
     wakeLock: true,
     countIn: true,
@@ -91,14 +93,14 @@
       s.v3 = true;
       set('settings', s);
     }
-    // v4: timed, note-weighted Screen scoring. Yash asked for a clean start: history, progress and any paused
+    // v4: timed, note-weighted Screen scoring. History, progress and any paused
     // session go once; settings, calibration and band options stay.
     if (!s.v4) {
       wipe();
       s.v4 = true;
       set('settings', s);
     }
-    // v5: Yash wants the Screen timer off by default (2026-12-13)
+    // v5: the Screen timer is off by default
     if (!s.v5) {
       s.screenTime = 'off';
       s.v5 = true;
@@ -109,7 +111,7 @@
       if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) && out[k] && typeof out[k] === 'object') Object.assign(out[k], s[k]);
       else out[k] = s[k];
     }
-    // 2026-12-16: prompts per exercise are 10, 20 or 30; the Screen timer adds 1 to 10 s
+    // prompts per exercise are 10, 20 or 30; the Screen timer adds 1 to 10 s
     if ([10, 20, 30].indexOf(out.promptCount) < 0) out.promptCount = out.promptCount > 30 ? 30 : 20;
     if (out.screenTime !== 'off') out.screenTime = Math.max(1, Math.min(10, Math.round(+out.screenTime) || 1));
     return out;

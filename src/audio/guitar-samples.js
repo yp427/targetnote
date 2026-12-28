@@ -1,9 +1,9 @@
+// Comping guitar samples: a small subset of Karoryfer Shinyguitar (CC0), an archtop recorded from its
+// magnetic pickup. Built by tools/make_guitar_sprite.py into one MP3 (guitar.mp3, about 1.8 MB), fetched
+// in the background when the app starts. Layout: a click at 0.25 s marks time zero (decoders pad the
+// start by different amounts), then 2.2 s slots: for each pitch, the two softest velocity layers, two
+// round robins each; then eight release noises; then four muted strums.
 (function () {
-  // Comping guitar samples: a small subset of Karoryfer Shinyguitar (CC0), an archtop recorded from its
-  // magnetic pickup. Built by tools/make_guitar_sprite.py into one MP3 (guitar.mp3, about 1.8 MB), fetched
-  // in the background when the app starts. Layout: a click at 0.25 s marks time zero (decoders pad the
-  // start by different amounts), then 2.2 s slots: for each pitch, the two softest velocity layers, two
-  // round robins each; then eight release noises; then four muted strums.
   const SPRITE = {
     url: 'guitar.mp3',
     slot: 2.2,

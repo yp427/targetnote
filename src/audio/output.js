@@ -1,10 +1,7 @@
-// The last stage before the speaker, shared by everything the app plays.
+// The last stage before the speaker, shared by everything the app plays (band, fret taps, splash). A limiter holds
+// peaks near -7 dBFS, with the browser's automatic makeup gain cancelled. Then a 4x oversampled soft clip, linear up
+// to -3 dBFS, rounds off what gets past it below -1 dBFS, so nothing can clip.
 (function () {
-  // Shared output stage for everything the app plays (band, fret taps, splash). The band used to end in a
-  // single DynamicsCompressor, which adds about +1.8 dB of automatic makeup gain and lets fast low-end peaks
-  // through, so funk and R&B sat within 3 dB of full scale and went over with the mix sliders up. Now:
-  // a limiter (makeup gain cancelled) holds peaks near -7 dBFS, then a 4x oversampled soft clip, linear up
-  // to -3 dBFS, rounds off anything that still gets past it under -1 dBFS, so nothing can hit 0 dBFS.
   const OUT_LIM = -9,
     OUT_KNEE = 3;
 

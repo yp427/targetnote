@@ -27,7 +27,7 @@
       ['touchend', 'click', 'keydown'].forEach(t => document.removeEventListener(t, onTap, true));
       // give the recording a moment if it is still decoding, otherwise plain fret taps play
       Promise.race([rec, new Promise(r => setTimeout(r, 700))]).then(() => {
-        // the recorded arpeggio (04j_splash_sound.js). The ripple starts now and the first note SPLASH_LEAD
+        // the recorded arpeggio (splash-sound.js). The ripple starts now and the first note SPLASH_LEAD
         // later, so the pick moves from the first note to just past the last.
         A.splashT0 = performance.now();
         const room = CT.splashArp && CT.splashArp(A.ctx, A.ctx.currentTime + CT.SPLASH_LEAD);

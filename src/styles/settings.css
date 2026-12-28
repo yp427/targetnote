@@ -1,0 +1,33 @@
+/* revert-to-defaults button beside a settings heading; shown only when the group differs from its defaults */
+h2.shead {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+h2.shead .revert {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-top: -6px;
+  margin-bottom: -6px;
+  border-radius: 999px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  padding: 0;
+}
+h2.shead .revert svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+h2.shead .revert:active {
+  transform: scale(0.92);
+}

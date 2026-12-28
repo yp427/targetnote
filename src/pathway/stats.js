@@ -1,3 +1,4 @@
+// Summaries for the Log tab: accuracy and speed per position, trends, and the written read-out.
 (function () {
   const DAY = 86400000;
   const median = a => CT.median(a);

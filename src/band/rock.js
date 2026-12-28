@@ -144,7 +144,6 @@
 
   // Comping: tasteful rock rhythms with space. Mostly one or two chords a bar that ring, a single push
   // (on 2& or 4&) at most, and an empty bar now and then. One rhythm holds for a 4-bar phrase.
-  // Yash (2026-12-14): the first version was too busy and crowded (keys and guitar only; drums and bass stay).
   const ROCK = [
     [{ b: 0, d: 3.6 }], // whole note
     [

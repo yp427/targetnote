@@ -26,6 +26,12 @@ song-screens/chart-editor song-screens/song-practice song-screens/song-files son
 app/song-picker app/now-playing app/speaker-test
 '''.split()
 
+# Style sheets in cascade order: later files win over earlier ones.
+STYLES = '''
+theme base session kit home practice header caged-diagram band-options settings results
+lead-sheets chart-editor lead-sheet-practice song-picker repeat-picker count-in splash
+'''.split()
+
 OUTPUTS = ('dist', 'docs')
 
 
@@ -40,12 +46,12 @@ def write(path, text):
         f.write(text)
 
 
-def join_scripts():
-    listed = {f'src/{name}.js' for name in SCRIPTS}
-    found = {f.replace(os.sep, '/') for f in glob('src/*/*.js')} - set(INLINE_SCRIPTS.values())
-    if listed != found:
-        raise SystemExit(f'SCRIPTS in build.py is out of step with src/: {sorted(listed ^ found)}')
-    return ''.join(read(f'src/{name}.js') + '\n' for name in SCRIPTS)
+def join(pattern, names, on_disk):
+    """The listed files as one text. Stops the build when the list and the files on disk differ."""
+    listed = [pattern.format(name) for name in names]
+    if set(listed) != set(on_disk):
+        raise SystemExit(f'The lists in build.py are out of step with src/: {sorted(set(listed) ^ set(on_disk))}')
+    return '\n'.join(read(f) for f in listed)
 
 
 def path_bounds(d):
@@ -80,9 +86,6 @@ def splash_svgs(lockup):
     return svgs
 
 
-INLINE_SCRIPTS = {}
-
-
 def build_page(js):
     lockup = read('icons/header.svg')
     mark, wordmark = splash_svgs(lockup)
@@ -90,7 +93,9 @@ def build_page(js):
         '<!--BRAND-->': lockup,
         '<!--SPLASH-MARK-->': mark,
         '<!--SPLASH-WORD-->': wordmark,
-        '/*CSS*/': read('src/shell/style.css'),
+        '/*CSS*/': join('src/styles/{}.css', STYLES, glob('src/styles/*.css')),
+        '/*BEFORE-PAINT*/': read('src/shell/before-paint.js'),
+        '/*SPLASH-JS*/': read('src/shell/splash.js'),
         '/*JS*/': js.replace('</script>', '<\\/script>'),
     }
     page = read('src/shell/template.html')
@@ -110,7 +115,7 @@ def copy_assets(out):
         shutil.copy(f, f'{out}/fonts')
 
 
-js = join_scripts()
+js = join('src/{}.js', SCRIPTS, [f for f in glob('src/*/*.js') if not f.startswith('src/shell/')])
 page = build_page(js)
 for out in OUTPUTS:
     write(f'{out}/index.html', page)

@@ -1,3 +1,4 @@
+// Notes, the five CAGED shapes, where they sit on the neck, and which frets hold the root, 3rd, 5th and 7th.
 (function () {
   const OPEN = [40, 45, 50, 55, 59, 64];
   const FLAT_MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];

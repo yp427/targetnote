@@ -51,7 +51,7 @@
       if (!this.ir) this.ir = this.makeIR(2.4, 2.8);
       const master = c.createGain();
       master.gain.value = 0.6;
-      // glue compressor (same settings Yash approved the sound with), its makeup gain taken back off
+      // glue compressor, its makeup gain taken back off
       const comp = c.createDynamicsCompressor();
       comp.threshold.value = -10;
       comp.knee.value = 10;

@@ -152,7 +152,7 @@
     }
     return compPart.call(this, info);
   };
-  // the time-signature groove (04h): eighths in quarter meters, every pulse in eighth meters, with a gap now and then
+  // the time-signature groove (meters.js): eighths in quarter meters, every pulse in eighth meters, with a gap now and then
   P.arpMeter = function (si, M) {
     const step = M.unit === 4 ? 0.5 : M.q,
       n = Math.max(1, Math.round(si.d / step)),

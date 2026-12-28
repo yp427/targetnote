@@ -1,0 +1,136 @@
+/* timed screen prompts: countdown bar and full / half / zero credit */
+.ptime {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  margin: 8px auto 0;
+  width: min(240px, 70%);
+  overflow: hidden;
+}
+.ptime i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--acc);
+  border-radius: 2px;
+}
+.ptime i.late {
+  background: var(--R);
+}
+.ptime.done {
+  opacity: 0.55;
+}
+.ptime i.cr-full {
+  background: var(--good);
+}
+.ptime i.cr-half {
+  background: var(--R);
+}
+.ptime i.cr-zero {
+  background: var(--bad);
+}
+.fb.cr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.cr-full {
+  color: var(--good);
+}
+.cr-half {
+  color: var(--R);
+}
+.cr-zero {
+  color: var(--bad);
+}
+.rstats .rpts b small {
+  font-size: 13px;
+  color: var(--dim);
+}
+.rcred {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 10px;
+}
+.rcred span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rcred b {
+  font-size: 18px;
+}
+
+/* results screen: fits the viewport; in short landscape the score ring sits left of the details */
+html.fit #view {
+  padding-left: calc(16px + var(--safe-l));
+  padding-right: calc(16px + var(--safe-r));
+  padding-bottom: calc(12px + var(--safe-b));
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .res {
+    display: grid;
+    grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+    column-gap: 18px;
+    align-items: start;
+  }
+  .res > * {
+    grid-column: 2;
+  }
+  .res > .rhead {
+    grid-column: 1/-1;
+  }
+  .res > .rring {
+    grid-column: 1;
+    grid-row: 2 / span 9;
+    align-self: center;
+    margin: 0;
+  }
+  html.fit #view {
+    padding-top: calc(var(--safe-t) + 8px);
+  }
+  .res .rhead {
+    margin-bottom: 2px;
+  }
+  .res .rstats {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .res .rstats div {
+    padding: 6px 10px;
+    gap: 1px;
+  }
+  .res .rstats b {
+    font-size: 18px;
+  }
+  .res .card {
+    margin-bottom: 6px;
+  }
+  .res .rcred {
+    padding: 6px;
+  }
+  .res .card.rrow {
+    padding: 8px 12px;
+  }
+  .res .rbt {
+    height: 34px;
+  }
+  .res .rbtns {
+    margin-top: 2px;
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  .res .r3 {
+    display: contents;
+  }
+  .res .rbtns .btn {
+    min-height: 52px;
+  }
+  .res .r3 .btn {
+    padding: 6px 0;
+    gap: 3px;
+  }
+}

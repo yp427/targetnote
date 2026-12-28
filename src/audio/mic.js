@@ -1,3 +1,5 @@
+// The microphone: opening it, the noise gate, and turning its signal into notes.
+// yin() estimates pitch, Tracker decides when a note has been played, MicInput owns the mic stream.
 (function () {
   // ---- YIN pitch estimator ------------------------------------------------
   function yin(buf, sr, opts) {

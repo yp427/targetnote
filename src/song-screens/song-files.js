@@ -6,7 +6,7 @@
   const { $ } = CT.ui;
   const { cur, songView, toast, plural, curList, stopRun } = UI;
 
-  // Only inside a native wrapper (09g_browse.js): the forums can't be framed or watched from a web page,
+  // Only inside a native wrapper (forum-browser.js): the forums can't be framed or watched from a web page,
   // and iOS gives no Copy Link on irealb:// links, so the web app has no Browse button.
   function browse() {
     if (CT.browse && CT.browse.open(uri => importLink(uri))) {

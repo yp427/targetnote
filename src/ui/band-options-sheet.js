@@ -1,6 +1,6 @@
+// Backing band pop-up: tempo, feel, instruments, cymbals and comping for each style.
+// sh: { type: 'style', where: 'free' | 'settings' | 'session', style }
 (function () {
-  // Backing band pop-up: tempo, feel, instruments, cymbals and comping for each style.
-  // sh: { type: 'style', where: 'free' | 'settings' | 'session', style }
   const sv = (body, vb) => `<svg viewBox="${vb || '0 0 32 32'}" aria-hidden="true">${body}</svg>`;
   const IC = {
     half: sv('<ellipse cx="13" cy="23" rx="5" ry="3.6" transform="rotate(-20 13 23)"/><path d="M17.6 21.6V6"/>'),

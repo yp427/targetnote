@@ -1,5 +1,5 @@
+// Visual building blocks for the low-text UI: icons, degree glyphs, rings, steppers, coach cards.
 (function () {
-  // Visual building blocks for the low-text UI: icons, degree glyphs, rings, steppers, coach cards.
   const U = CT.ui,
     esc = U.esc;
   const P = {

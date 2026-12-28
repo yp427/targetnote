@@ -1,0 +1,488 @@
+/* title */
+.title .logo {
+  gap: 7px;
+}
+.ptiles {
+  display: flex;
+  gap: 12px;
+}
+.ptile {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 22px 12px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.ptile.last {
+  border-color: var(--accb);
+}
+.ptile:active {
+  transform: scale(0.98);
+}
+.ptile b {
+  font-size: 21px;
+  margin-top: 4px;
+}
+.pico.big {
+  width: min(30vw, 116px);
+  height: min(30vw, 116px);
+  border-radius: 28px;
+}
+.pico.big svg {
+  width: 56%;
+  height: 56%;
+}
+.ptile.wide {
+  width: 100%;
+  margin-top: 12px;
+  flex: none;
+}
+.pico.big svg.hico {
+  width: 80%;
+  height: 80%;
+}
+.pico.big.wide {
+  width: 100%;
+  padding: 0 4%;
+}
+.pico.big.wide svg.hstaff {
+  width: 100%;
+  height: auto;
+  max-height: 84%;
+}
+.hstaff .hsl {
+  stroke: currentColor;
+  stroke-width: 1;
+  fill: none;
+  opacity: 0.55;
+}
+.hstaff .hst {
+  stroke: currentColor;
+  stroke-width: 1.2;
+  fill: none;
+}
+.hstaff .hsb {
+  stroke: currentColor;
+  stroke-width: 1.2;
+  fill: none;
+  opacity: 0.8;
+}
+.pdesc {
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 500;
+  text-wrap: balance;
+}
+.landing {
+  min-height: calc(100% - 40px);
+  display: flex;
+  flex-direction: column;
+}
+.landing .pickwrap {
+  margin: auto 0;
+  padding: 24px 0 8vh;
+}
+.howplay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 118px;
+}
+.howmic {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accd);
+  color: var(--acc);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.howstrip {
+  display: flex;
+  gap: 8px;
+}
+.howc {
+  flex: 1;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 8px 6px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.howpic {
+  height: 118px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.howboard {
+  height: 118px;
+}
+.howboard svg {
+  height: 100%;
+  width: auto;
+  display: block;
+}
+.howchord {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.howchord b {
+  font-size: 26px;
+}
+.howchord span {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--dim);
+}
+.howcap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  line-height: 1.2;
+}
+.howcap span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--panel2);
+  color: var(--dim);
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.glegend {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin: 12px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.glegend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* home */
+.hhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.hhead h1 {
+  font-size: 23px;
+  margin: 0;
+}
+.streak {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--R);
+  font-size: 13px;
+  font-weight: 700;
+}
+.ptoggle {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.ptoggle button {
+  width: 42px;
+  height: 36px;
+  border-radius: 9px;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ptoggle button.on {
+  background: var(--accd);
+  color: var(--acc);
+}
+#brand .hgear,
+.sgbrand .hgear {
+  margin: -6px -8px -6px auto;
+  padding: 0;
+  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dim);
+  flex: none;
+}
+.hgear svg {
+  width: 18px;
+  height: 18px;
+}
+#brand .hgear.on {
+  color: var(--acc);
+}
+#brand .hgear:active,
+.sgbrand .hgear:active {
+  color: var(--text);
+}
+.pausedc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.herotop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.herot {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 2px 0 6px;
+}
+.pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.heropic {
+  width: 64px;
+  display: flex;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.heropic .gl {
+  --s: 60px !important;
+}
+.ctlrow {
+  display: flex;
+  gap: 10px;
+  margin: 14px 0 12px;
+}
+.ctlrow .seg {
+  flex: 1.2;
+  height: 48px;
+  align-items: stretch;
+}
+.card.hero .btn.primary,
+.sheet .btn.primary {
+  min-height: 52px;
+  font-size: 16px;
+}
+.passes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.bigpips {
+  display: flex;
+  gap: 5px;
+}
+.bigpips i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  display: block;
+}
+.bigpips i.p {
+  background: var(--acc);
+  border-color: var(--acc);
+}
+.lvgrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.lvtile {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 11px 4px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.lvtile.wide {
+  grid-column: span 2;
+}
+.lvtile.cur {
+  border-color: var(--acc);
+  background: var(--accs);
+}
+.lvtile.lock {
+  opacity: 0.5;
+}
+.lvb {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dim);
+}
+.lvb.ok,
+.lvb.now {
+  color: var(--acc);
+}
+.postrack {
+  display: flex;
+  align-items: center;
+  margin: 0 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+.postrack::-webkit-scrollbar {
+  display: none;
+}
+.pline {
+  flex: 1 0 6px;
+  height: 2px;
+  background: var(--line);
+  display: block;
+}
+.pnode {
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+.pnode span {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--dim);
+}
+.pnode span.two {
+  font-size: 10px;
+}
+.pnode.on span {
+  color: var(--text);
+}
+.pnode.on .ring {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--acc);
+}
+.pnode.lock {
+  opacity: 0.45;
+}
+.micstrip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  text-align: left;
+}
+.micstrip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: block;
+}
+.micstrip i.ok {
+  background: var(--acc);
+}
+.micstrip i.warn {
+  background: var(--R);
+}
+h2 .ic {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 2px;
+}
+.stgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.sttile {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 11px 4px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 96px;
+}
+.sttile.cur {
+  border-color: var(--acc);
+  background: var(--accs);
+}
+.sttile.lock {
+  opacity: 0.45;
+}
+.stpic {
+  height: 30px;
+  display: flex;
+  align-items: center;
+}
+.picon {
+  color: var(--text);
+  display: flex;
+}
+.stlab {
+  font-size: 12px;
+  font-weight: 700;
+}
+.stpips {
+  display: flex;
+  gap: 3px;
+  color: var(--dim);
+  min-height: 12px;
+  align-items: center;
+}
+.stpips i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line);
+  display: block;
+}
+.stpips i.p {
+  background: var(--acc);
+}
+.notice .ic {
+  display: inline-block;
+  vertical-align: -3px;
+}

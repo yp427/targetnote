@@ -1,0 +1,71 @@
+/* practice */
+#songroot .sess.sgp {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: calc(var(--safe-t) + 8px) 12px calc(var(--safe-b) + 10px);
+  min-height: 0;
+}
+.sgp .shead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sgptitle {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  min-width: 0;
+}
+.sgptitle b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sgptitle span {
+  font-size: 12px;
+  color: var(--dim);
+}
+.staffwrap .sgstrip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.sgpanel {
+  min-height: 120px;
+}
+.sgboard {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.sgboard > svg {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  touch-action: manipulation;
+}
+.sgshape {
+  text-align: center;
+}
+.sgheard {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 10px;
+  color: var(--dim);
+  font-weight: 600;
+}
+.sgrr {
+  padding: 6px 0;
+}
+.sgrr .meter {
+  margin: 0 10px;
+}

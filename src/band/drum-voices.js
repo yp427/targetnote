@@ -8,8 +8,8 @@
         o = c.createOscillator(),
         g = c.createGain();
       o.type = 'sine';
-      // stops at 60 Hz with a shorter tail: the old 48 Hz boom was mostly sub that laptop and phone speakers
-      // can't play, so they distorted on it. A little 2nd harmonic keeps the thump audible on small speakers.
+      // stops at 60 Hz with a short tail: a lower boom is mostly sub that laptop and phone speakers can't play,
+      // so they distort on it. A little 2nd harmonic keeps the thump audible on small speakers.
       o.frequency.setValueAtTime(130, t);
       o.frequency.exponentialRampToValueAtTime(60, t + 0.08);
       this.env(g, t, v * 0.6, 0.004, 0.22);
@@ -151,7 +151,7 @@
       lp.Q.value = 0.4;
       const g = c.createGain();
       if (soft) {
-        // brushes: 6 dB under the old level, a slower 6 ms attack, and the wash shortened (halfway between
+        // brushes: quiet, a slow 6 ms attack, and the wash shortened (halfway between
         // the full ride-buffer tail and a 70 ms cut, per Yash); a bigger share goes to the hall reverb
         const pk = v * 0.022;
         g.gain.setValueAtTime(0, t);
