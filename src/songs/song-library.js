@@ -186,15 +186,16 @@
     return c;
   }
 
-  // Stored as ct1.playlists: [{ id, name, ids: [song ids in order], created }]. A song can sit in many playlists;
-  // the library (All songs) holds every song once.
+  // Stored as ct1.playlists: [{ id, name, ids: [song ids in order], created, hidden }]. A song can sit in many playlists;
+  // the library (All songs) holds every song once. hidden keeps the playlist's songs out of the Songs view.
   function normList(p) {
     if (!p || typeof p !== 'object') return null;
     return {
       id: p.id || uid(),
       name: String(p.name || 'Playlist'),
       ids: Array.isArray(p.ids) ? p.ids.filter((x, i, a) => typeof x === 'string' && a.indexOf(x) === i) : [],
-      created: p.created || Date.now()
+      created: p.created || Date.now(),
+      hidden: !!p.hidden
     };
   }
 
@@ -244,6 +245,20 @@
     });
   }
 
+  function setListHidden(id, hidden) {
+    return editList(id, p => {
+      p.hidden = !!hidden;
+    });
+  }
+
+  // the library without songs that are only in hidden playlists; a song also in a playlist that shows stays
+  function visibleSongs() {
+    const off = new Set(),
+      on = new Set();
+    lists().forEach(p => p.ids.forEach(x => (p.hidden ? off : on).add(x)));
+    return all().filter(s => !off.has(s.id) || on.has(s.id));
+  }
+
   function deleteList(id) {
     return saveLists(lists().filter(p => p.id !== id));
   }
@@ -256,7 +271,7 @@
       n = 2;
     while (names.has(t)) t = src.name + ' copy ' + n++;
     const pl = lists(),
-      c = normList({ name: t, ids: src.ids.slice() }),
+      c = normList({ name: t, ids: src.ids.slice(), hidden: src.hidden }),
       i = pl.findIndex(p => p.id === id);
     pl.splice(i + 1, 0, c);
     return saveLists(pl) ? c : null;
@@ -357,6 +372,8 @@
     listSongs,
     createList,
     renameList,
+    setListHidden,
+    visibleSongs,
     deleteList,
     dupList,
     addToList,

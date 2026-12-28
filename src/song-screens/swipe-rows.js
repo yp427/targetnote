@@ -1,11 +1,20 @@
-// Swipe left on a list row to show its delete button.
+// Swipe left on a list row to show its buttons: Delete, and Hide or Unhide on a playlist.
 (function () {
   const UI = CT.songUI;
+  const { esc } = CT.ui;
+
+  // btns: [{ act, label, icon, cls }], left to right; off grays the row out
+  const swipeRow = (inner, id, btns, off) =>
+    `<div class="sgrow sw${off ? ' off' : ''}" data-swipe="1"><div class="sgsw">${inner}</div><div class="sgacts">${btns
+      .map(
+        b => `<button class="${b.cls || 'sgdel'}" data-act="${b.act}" data-id="${esc(id)}">${b.icon || ''}<span>${b.label}</span></button>`
+      )
+      .join('')}</div></div>`;
 
   const SW = { el: null, x0: 0, y0: 0, dx: 0, on: false, open: null, moved: false };
 
   const swW = row => {
-    const b = row.querySelector('.sgdel');
+    const b = row.querySelector('.sgacts');
     return b ? b.offsetWidth : 88;
   };
 
@@ -25,14 +34,14 @@
   function swDown(e) {
     SW.swallow = false;
     const row = e.target.closest && e.target.closest('#songroot .sgrow.sw');
-    if (SW.open && (!row || row !== SW.open || !e.target.closest('.sgdel'))) {
+    if (SW.open && (!row || row !== SW.open || !e.target.closest('.sgacts'))) {
       const was = SW.open;
       swClose();
-      if (row === was || !e.target.closest('.sgdel')) {
+      if (row === was || !e.target.closest('.sgacts')) {
         SW.swallow = true;
       }
     }
-    if (!row || e.target.closest('.sgdel')) return;
+    if (!row || e.target.closest('.sgacts')) return;
     SW.el = row;
     SW.x0 = e.clientX;
     SW.y0 = e.clientY;
@@ -71,5 +80,5 @@
     SW.swallow = true;
   }
 
-  Object.assign(UI, { SW, swSet, swDown, swMove, swUp });
+  Object.assign(UI, { swipeRow, SW, swSet, swDown, swMove, swUp });
 })();

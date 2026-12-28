@@ -59,7 +59,8 @@
       const songs = CT.songs ? CT.songs.all().sort((a, b) => a.title.localeCompare(b.title)) : [];
       h += `<h2>Backing track</h2><div class="field"><label>Loop</label><div class="chips">${[1, 2, 3, 4].map(r => chip('free-set', `data-k="rung" data-v="${r}"`, CT.RUNG_NAME[r], f.rung === r)).join('')}${chip('free-set', 'data-k="rung" data-v="song"', 'Song', f.rung === 'song')}</div></div>`;
       if (f.rung === 'song') {
-        if (!songs.some(x => x.id === f.song)) f.song = songs.length ? songs[0].id : null;
+        if (!songs.some(x => x.id === f.song))
+          f.song = songs.length ? (CT.songs.sortSongs(CT.songs.visibleSongs(), 'title')[0] || songs[0]).id : null;
         h += songs.length
           ? `<div class="field"><label>Song</label>${CT.songPick.field(f.song)}</div><div class="field"><label>Times through</label>${CT.reps.html('free', f.songReps || CT.reps.DEF, !!f.songLoop, true)}</div>`
           : `<div class="notice">No songs yet. Add charts in Lead sheets on the title screen.</div><button class="btn block" data-act="sg-lib">Open Lead sheets</button>`;

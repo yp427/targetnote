@@ -2887,7 +2887,7 @@ html.fit #view {
 .sgrow b {
   font-size: 16px;
 }
-/* swipe to delete */
+/* swipe to delete or hide */
 .sgrow.sw {
   position: relative;
   padding: 0;
@@ -2906,19 +2906,38 @@ html.fit #view {
 .sgrow.sw .sgsw .sgopen {
   padding: 12px 0;
 }
-.sgdel {
+.sgacts {
   position: absolute;
   right: 0;
   top: 0;
   bottom: 0;
+  display: flex;
+}
+.sgacts button {
   width: 88px;
-  background: var(--bad);
-  color: #fff;
   font-weight: 700;
   font-size: 14px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
+}
+.sgacts .sgdel {
+  background: var(--bad);
+  color: #fff;
+}
+.sgacts .sghide {
+  width: 76px;
+  background: var(--panel2);
+  color: var(--text);
+}
+/* a hidden playlist: grayed out, icon included */
+.sgrow.off .sgopen {
+  opacity: 0.45;
+}
+.sgrow.off .sgplic {
+  color: var(--dim);
 }
 .sgplic {
   color: var(--acc);
@@ -4107,6 +4126,10 @@ html.fit #view {
 }
 .so-shuf.dis {
   opacity: 0.4;
+}
+/* a hidden playlist */
+.spkchips .chip.off:not(.on) {
+  opacity: 0.5;
 }
 
 /* times through */
@@ -6221,15 +6244,16 @@ CT.util = {
     return c;
   }
 
-  // Stored as ct1.playlists: [{ id, name, ids: [song ids in order], created }]. A song can sit in many playlists;
-  // the library (All songs) holds every song once.
+  // Stored as ct1.playlists: [{ id, name, ids: [song ids in order], created, hidden }]. A song can sit in many playlists;
+  // the library (All songs) holds every song once. hidden keeps the playlist's songs out of the Songs view.
   function normList(p) {
     if (!p || typeof p !== 'object') return null;
     return {
       id: p.id || uid(),
       name: String(p.name || 'Playlist'),
       ids: Array.isArray(p.ids) ? p.ids.filter((x, i, a) => typeof x === 'string' && a.indexOf(x) === i) : [],
-      created: p.created || Date.now()
+      created: p.created || Date.now(),
+      hidden: !!p.hidden
     };
   }
 
@@ -6279,6 +6303,20 @@ CT.util = {
     });
   }
 
+  function setListHidden(id, hidden) {
+    return editList(id, p => {
+      p.hidden = !!hidden;
+    });
+  }
+
+  // the library without songs that are only in hidden playlists; a song also in a playlist that shows stays
+  function visibleSongs() {
+    const off = new Set(),
+      on = new Set();
+    lists().forEach(p => p.ids.forEach(x => (p.hidden ? off : on).add(x)));
+    return all().filter(s => !off.has(s.id) || on.has(s.id));
+  }
+
   function deleteList(id) {
     return saveLists(lists().filter(p => p.id !== id));
   }
@@ -6291,7 +6329,7 @@ CT.util = {
       n = 2;
     while (names.has(t)) t = src.name + ' copy ' + n++;
     const pl = lists(),
-      c = normList({ name: t, ids: src.ids.slice() }),
+      c = normList({ name: t, ids: src.ids.slice(), hidden: src.hidden }),
       i = pl.findIndex(p => p.id === id);
     pl.splice(i + 1, 0, c);
     return saveLists(pl) ? c : null;
@@ -6392,6 +6430,8 @@ CT.util = {
     listSongs,
     createList,
     renameList,
+    setListHidden,
+    visibleSongs,
     deleteList,
     dupList,
     addToList,
@@ -15592,7 +15632,8 @@ CT.util = {
       const songs = CT.songs ? CT.songs.all().sort((a, b) => a.title.localeCompare(b.title)) : [];
       h += `<h2>Backing track</h2><div class="field"><label>Loop</label><div class="chips">${[1, 2, 3, 4].map(r => chip('free-set', `data-k="rung" data-v="${r}"`, CT.RUNG_NAME[r], f.rung === r)).join('')}${chip('free-set', 'data-k="rung" data-v="song"', 'Song', f.rung === 'song')}</div></div>`;
       if (f.rung === 'song') {
-        if (!songs.some(x => x.id === f.song)) f.song = songs.length ? songs[0].id : null;
+        if (!songs.some(x => x.id === f.song))
+          f.song = songs.length ? (CT.songs.sortSongs(CT.songs.visibleSongs(), 'title')[0] || songs[0]).id : null;
         h += songs.length
           ? `<div class="field"><label>Song</label>${CT.songPick.field(f.song)}</div><div class="field"><label>Times through</label>${CT.reps.html('free', f.songReps || CT.reps.DEF, !!f.songLoop, true)}</div>`
           : `<div class="notice">No songs yet. Add charts in Lead sheets on the title screen.</div><button class="btn block" data-act="sg-lib">Open Lead sheets</button>`;
@@ -18924,6 +18965,8 @@ CT.util = {
     up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
     down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
     check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/>',
+    eyeoff:
+      '<path d="M10 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.9M6.3 6.8A16.6 16.6 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 4.6-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M4 4l16 16"/>',
     circle: '<circle cx="12" cy="12" r="9"/>',
     dup: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M14 11v6M11 14h6M16 8V4H4v12h4"/>'
   };
@@ -19026,14 +19069,23 @@ CT.util = {
   Object.assign(UI, { songIcon, styleName, KEYS, state: G, cur, songView, saveSong, toast, snapshot, root, plural });
 })();
 
-// Swipe left on a list row to show its delete button.
+// Swipe left on a list row to show its buttons: Delete, and Hide or Unhide on a playlist.
 (function () {
   const UI = CT.songUI;
+  const { esc } = CT.ui;
+
+  // btns: [{ act, label, icon, cls }], left to right; off grays the row out
+  const swipeRow = (inner, id, btns, off) =>
+    `<div class="sgrow sw${off ? ' off' : ''}" data-swipe="1"><div class="sgsw">${inner}</div><div class="sgacts">${btns
+      .map(
+        b => `<button class="${b.cls || 'sgdel'}" data-act="${b.act}" data-id="${esc(id)}">${b.icon || ''}<span>${b.label}</span></button>`
+      )
+      .join('')}</div></div>`;
 
   const SW = { el: null, x0: 0, y0: 0, dx: 0, on: false, open: null, moved: false };
 
   const swW = row => {
-    const b = row.querySelector('.sgdel');
+    const b = row.querySelector('.sgacts');
     return b ? b.offsetWidth : 88;
   };
 
@@ -19053,14 +19105,14 @@ CT.util = {
   function swDown(e) {
     SW.swallow = false;
     const row = e.target.closest && e.target.closest('#songroot .sgrow.sw');
-    if (SW.open && (!row || row !== SW.open || !e.target.closest('.sgdel'))) {
+    if (SW.open && (!row || row !== SW.open || !e.target.closest('.sgacts'))) {
       const was = SW.open;
       swClose();
-      if (row === was || !e.target.closest('.sgdel')) {
+      if (row === was || !e.target.closest('.sgacts')) {
         SW.swallow = true;
       }
     }
-    if (!row || e.target.closest('.sgdel')) return;
+    if (!row || e.target.closest('.sgacts')) return;
     SW.el = row;
     SW.x0 = e.clientX;
     SW.y0 = e.clientY;
@@ -19099,7 +19151,7 @@ CT.util = {
     SW.swallow = true;
   }
 
-  Object.assign(UI, { SW, swSet, swDown, swMove, swUp });
+  Object.assign(UI, { swipeRow, SW, swSet, swDown, swMove, swUp });
 })();
 
 // Listening to a lead sheet: play, stop, follow the chart, and tempo, key and style changes while it plays.
@@ -19373,7 +19425,7 @@ CT.util = {
   const UI = CT.songUI;
   const { $, esc } = CT.ui;
   const { I } = CT.kit;
-  const { songIcon, styleName, songView, toast, snapshot, plural } = UI;
+  const { songIcon, styleName, songView, toast, snapshot, plural, swipeRow } = UI;
 
   function sortKey() {
     return G.pl ? 'songSortList' : 'songSort';
@@ -19397,10 +19449,6 @@ CT.util = {
     ['recent', 'Recent']
   ];
 
-  // a row that slides left to show its delete button
-  const swipeRow = (inner, act, id, label) =>
-    `<div class="sgrow sw" data-swipe="1"><div class="sgsw">${inner}</div><button class="sgdel" data-act="${act}" data-id="${esc(id)}">${label}</button></div>`;
-
   function songRows(shown, picked) {
     const inPl = !!G.pl;
     return `<div class="sglist${G.picking ? ' picking' : ''}">${shown
@@ -19412,9 +19460,8 @@ CT.util = {
           ? `<button class="sgrow${on ? ' on' : ''}" data-act="sg-pickone" data-id="${esc(s.id)}"><span class="sgck">${songIcon(on ? 'check' : 'circle', 22)}</span>${main}</button>`
           : swipeRow(
               `<button class="sgopen" data-act="sg-open" data-id="${esc(s.id)}">${main}</button><button class="sgmore" data-act="sg-songmenu" data-id="${esc(s.id)}" aria-label="Song options">${songIcon('more', 18)}</button>`,
-              inPl ? 'sg-swremove' : 'sg-swdel',
               s.id,
-              inPl ? 'Remove' : 'Delete'
+              [inPl ? { act: 'sg-swremove', label: 'Remove' } : { act: 'sg-swdel', label: 'Delete' }]
             );
       })
       .join('')}</div>`;
@@ -19422,6 +19469,7 @@ CT.util = {
 
   function libHTML() {
     const all = S.all(),
+      visible = S.visibleSongs(),
       pl = curList(),
       q = G.q.trim().toLowerCase();
     if (pl) G.tab = 'lists';
@@ -19448,18 +19496,26 @@ CT.util = {
           .map(p => {
             const n = S.listSongs(p.id).length;
             return swipeRow(
-              `<button class="sgopen" data-act="sg-pl" data-id="${esc(p.id)}"><span class="sgplic">${songIcon('list', 20)}</span><div class="grow"><b>${esc(p.name)}</b><div class="small">${plural(n, 'song')}</div></div>${I('chev', 18)}</button>`,
-              'sg-swpldel',
+              `<button class="sgopen" data-act="sg-pl" data-id="${esc(p.id)}"><span class="sgplic">${songIcon(p.hidden ? 'eyeoff' : 'list', 20)}</span><div class="grow"><b>${esc(p.name)}</b><div class="small">${plural(n, 'song')}${p.hidden ? ' · hidden' : ''}</div></div>${I('chev', 18)}</button>`,
               p.id,
-              'Delete'
+              [
+                {
+                  act: 'sg-plhide',
+                  label: p.hidden ? 'Unhide' : 'Hide',
+                  icon: songIcon(p.hidden ? 'eye' : 'eyeoff', 22),
+                  cls: 'sghide'
+                },
+                { act: 'sg-swpldel', label: 'Delete' }
+              ],
+              p.hidden
             );
           })
-          .join('')}</div><div class="small sgcount">${plural(lists.length, 'playlist')} · swipe left to delete</div>`;
+          .join('')}</div><div class="small sgcount">${plural(lists.length, 'playlist')}</div>`;
       return h + '</div>' + fab;
     }
     // ---- songs (whole library or one playlist)
     const by = sortBy(),
-      base = pl ? S.listSongs(pl.id) : all;
+      base = pl ? S.listSongs(pl.id) : visible;
     const list = by === 'order' && pl ? base : S.sortSongs(base, by === 'order' ? 'title' : by);
     const shown = q ? list.filter(s => (s.title + ' ' + s.composer + ' ' + s.style).toLowerCase().indexOf(q) >= 0) : list;
     const picked = new Set(G.picked);
@@ -19494,6 +19550,8 @@ CT.util = {
       h += `<div class="sgempty"><span class="pico big">${songIcon('sheet', 44)}</span><b>No songs yet</b><div class="small">Import a chart file or link, or write a new chart.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-import">${songIcon('import', 18)}Import</button><button class="btn" data-act="sg-new">${I('plus', 18)}New</button></div></div>`;
     else if (pl && !list.length)
       h += `<div class="sgempty sm"><b>This playlist is empty</b><div class="small">In Songs, tap ⋯ on a song or select several, then Add to playlist.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="sg-tab" data-v="songs">Songs</button><button class="btn" data-act="sg-new">${I('plus', 18)}New song</button></div></div>`;
+    else if (!pl && !visible.length)
+      h += `<div class="sgempty sm"><b>Every song is in a hidden playlist</b><div class="small">In Playlists, swipe left on one and tap Unhide.</div></div>`;
     else if (by === 'recent' && !list.length) h += `<div class="sgempty sm"><b>No recent songs</b></div>`;
     else h += songRows(shown, picked);
     if (list.length && !G.picking)
@@ -19526,7 +19584,7 @@ CT.util = {
       if (!p) return '';
       const row = (act, ic, label, cls) =>
         `<button class="sgmrow${cls ? ' ' + cls : ''}" data-act="${act}">${ic}<span>${label}</span></button>`;
-      return `<h3>${esc(p.name)}</h3><div class="small">${plural(S.listSongs(p.id).length, 'song')}</div><div class="sgmenu">${row('sg-plrename', songIcon('edit', 20), 'Rename')}${row('sg-pldup', songIcon('dup', 20), 'Duplicate playlist')}${row('sg-import', songIcon('import', 20), 'Import songs into it')}${row('sg-plshare', songIcon('share', 20), 'Export playlist (targetnote file)')}${row('sg-pick', songIcon('check', 20), 'Select songs')}${row('sg-pldel', songIcon('trash', 20), 'Delete playlist', 'bad')}</div><div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act="sg-sheetx">Close</button></div>`;
+      return `<h3>${esc(p.name)}</h3><div class="small">${plural(S.listSongs(p.id).length, 'song')}</div><div class="sgmenu">${row('sg-plrename', songIcon('edit', 20), 'Rename')}${row('sg-pldup', songIcon('dup', 20), 'Duplicate playlist')}${row('sg-import', songIcon('import', 20), 'Import songs into it')}${row('sg-plhide', songIcon(p.hidden ? 'eye' : 'eyeoff', 20), p.hidden ? 'Unhide in Songs' : 'Hide from Songs')}${row('sg-plshare', songIcon('share', 20), 'Export playlist (targetnote file)')}${row('sg-pick', songIcon('check', 20), 'Select songs')}${row('sg-pldel', songIcon('trash', 20), 'Delete playlist', 'bad')}</div><div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act="sg-sheetx">Close</button></div>`;
     }
     if (sh.type === 'pldelete') {
       const p = S.getList(sh.id);
@@ -19719,6 +19777,13 @@ CT.util = {
       UI.draw();
       UI.saveFile(UI.fileName(p.name) + '.html', S.exportHTML(songs, p.name), 'text/html');
     },
+    'sg-plhide'(d) {
+      const p = S.getList(d.id || G.pl);
+      if (!p) return;
+      S.setListHidden(p.id, !p.hidden);
+      G.sheet = null;
+      UI.draw();
+    },
     'sg-pldel'() {
       G.sheet = { type: 'pldelete', id: G.pl };
       UI.draw();
@@ -19752,7 +19817,7 @@ CT.util = {
     },
     'sg-pickall'() {
       const pl = curList(),
-        list = pl ? S.listSongs(pl.id) : S.all(),
+        list = pl ? S.listSongs(pl.id) : S.visibleSongs(),
         q = G.q.trim().toLowerCase();
       const shown = (q ? list.filter(s => (s.title + ' ' + s.composer + ' ' + s.style).toLowerCase().indexOf(q) >= 0) : list).map(
         s => s.id
@@ -21484,7 +21549,7 @@ CT.util = {
 })();
 
 // Open mode song picker: a field that opens a full-screen search over the lead sheet library.
-// Matches title and composer, scopes to a playlist, keeps recent picks, and draws at most CAP rows
+// Matches title and composer, scopes to a playlist (songs of hidden playlists show only there), keeps recent picks, and draws at most CAP rows
 // so a library of thousands stays fast.
 (function () {
   const S = CT.songs,
@@ -21514,15 +21579,18 @@ CT.util = {
         c = norm(s.composer);
       return { s, t, tw: ' ' + t, c, all: t + ' | ' + c };
     });
+    P.shown = new Set(S.visibleSongs().map(s => s.id));
     P.byId = new Map(P.idx.map(x => [x.s.id, x]));
     P.lists = S.lists()
-      .map(p => ({ id: p.id, name: p.name, ids: new Set(p.ids) }))
-      .filter(p => p.ids.size);
+      .map(p => ({ id: p.id, name: p.name, hidden: p.hidden, ids: new Set(p.ids) }))
+      .filter(p => p.ids.size)
+      .sort((a, b) => a.hidden - b.hidden);
   }
   // every typed word must appear; title starts rank first, then title word starts, title anywhere, composer only
   function search(q) {
     const sc = P.lists.find(p => p.id === P.scope),
-      pool = sc ? P.idx.filter(x => sc.ids.has(x.s.id)) : P.idx;
+      ids = sc ? sc.ids : P.shown,
+      pool = P.idx.filter(x => ids.has(x.s.id));
     const nq = norm(q);
     if (!nq) return pool;
     const toks = nq.split(' '),
@@ -21551,7 +21619,7 @@ CT.util = {
     if (!P.q.trim() && P.scope === 'all') {
       const rec = recent()
         .map(id => P.byId.get(id))
-        .filter(Boolean)
+        .filter(x => x && P.shown.has(x.s.id))
         .slice(0, 5);
       if (rec.length)
         h += `<div class="spkh">Recent</div><div class="sglist">${rec.map(x => row(x, x.s.id === cur)).join('')}</div><div class="spkh">All songs</div>`;
@@ -21569,9 +21637,9 @@ CT.util = {
   }
   function chipsHTML() {
     if (!P.lists.length) return '';
-    const c = (id, label) =>
-      `<button class="chip${P.scope === id ? ' on' : ''}" data-act="spk-scope" data-v="${esc(id)}">${esc(label)}</button>`;
-    return `<div class="sgsort spkchips">${c('all', 'All songs')}${P.lists.map(p => c(p.id, p.name)).join('')}</div>`;
+    const c = (id, label, off) =>
+      `<button class="chip${P.scope === id ? ' on' : ''}${off ? ' off' : ''}" data-act="spk-scope" data-v="${esc(id)}">${esc(label)}</button>`;
+    return `<div class="sgsort spkchips">${c('all', 'All songs')}${P.lists.map(p => c(p.id, p.name, p.hidden)).join('')}</div>`;
   }
   function rootEl() {
     let r = $('#spkroot');

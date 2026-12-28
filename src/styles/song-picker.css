@@ -103,3 +103,7 @@
 .so-shuf.dis {
   opacity: 0.4;
 }
+/* a hidden playlist */
+.spkchips .chip.off:not(.on) {
+  opacity: 0.5;
+}
