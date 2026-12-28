@@ -3,7 +3,6 @@ import math, random, base64
 INK, CREAM, GOLD, BLUE, PURP = '#17120f', '#f7e7c6', '#f2a71b', '#3d9fd6', '#a983dd'
 ORANGE, TEAL, PINK, WOOD, BRASS = '#f05a28', '#12766f', '#f7b0bf', '#3b2118', '#c08f45'
 HOMETEAL = '#1f9288'
-CORE, CORE2, CREASE = '#fffaf0', '#eee2ca', '#a8926c'
 
 
 def ragged(n, rnd, steps):
@@ -20,7 +19,7 @@ def ragged(n, rnd, steps):
 
 
 def flaps(n, rnd):
-    """How far the white inside of the sheet shows: almost nothing, with wide lopsided flaps here and there."""
+    """How far the inside of the sheet shows: almost nothing, with wide lopsided flaps here and there."""
     out = [.16] * n
     i = rnd.randint(-20, 14)
     while i < n:
@@ -34,19 +33,24 @@ def flaps(n, rnd):
 
 
 def tear(w, y, seed, amp=5, core=6, dx=1, slope=0):
-    """Where the coloured face of the sheet ends, and the rough edge of the white inside below it: two lists of points."""
+    """Where the coloured face of the sheet ends, and the rough edge of the inside below it: two lists of points."""
     r = random.Random(seed)
     n = int(w / dx) + 2
-    face, white = ragged(n, r, [(64, .62), (21, .3), (7, .14)]), flaps(n, r)
+    face, inner = ragged(n, r, [(64, .62), (21, .3), (7, .14)]), flaps(n, r)
     nick, rough = ragged(n, r, [(3, .45), (1, .3)]), ragged(n, r, [(9, .5), (3, .5), (1, .4)])
     a, b = [], []
     for i in range(n):
         x = i * dx
         ya = y + slope * (x / w - .5) + amp * face[i] + .8 * nick[i]
         a.append((x, ya))
-        b.append((x, ya + max(.35, core * white[i] + .9 * rough[i])))
+        b.append((x, ya + max(.35, core * inner[i] + .9 * rough[i])))
     # square ends, so that a mirrored copy joins without a gap; the sheet ends past its core, so no core shows at the join
     return tuple([(-e, p[0][1])] + p + [(w + e, p[-1][1])] for p, e in ((a, 7), (b, 3)))
+
+
+def mix(c, to, k):
+    """Colour c moved a part k of the way to another colour."""
+    return '#' + ''.join(f'{round(int(c[i:i + 2], 16) * (1 - k) + int(to[i:i + 2], 16) * k):02x}' for i in (1, 3, 5))
 
 
 def pts(p):
@@ -57,6 +61,8 @@ def torn(w, y, seed, fill, top=-5, amp=5, core=6, slope=0, up=False, h=None, sha
     """A sheet torn along its lower edge (or its upper edge with up=True), over whatever is already drawn.
     The shadow is the first element. It is soft, and deeper where the edge curls away from the page."""
     d = -1 if up else 1
+    # the paper is dyed right through: its inside is a lighter shade of the face, and creases are a darker one
+    inside, under, dark = mix(fill, '#ffffff', .3), mix(fill, '#ffffff', .15), mix(fill, '#4a2000', .38) if fill == CREAM else mix(fill, '#000000', .38)
     a, b = tear(w, 0 if up else y, seed, amp, core, slope=slope)
     if up:
         a, b = [(x, y - v) for x, v in a], [(x, y - v) for x, v in b]
@@ -66,7 +72,7 @@ def torn(w, y, seed, fill, top=-5, amp=5, core=6, slope=0, up=False, h=None, sha
     lift = ragged(len(b), r, [(58, 1), (24, .4)])
     drop = [(x, v + (max(.6, 2.6 + 2 * k) if not up else -.7)) for (x, v), k in zip(b, lift)]
     drop = drop[::4] + drop[-1:]  # blurred, so fewer points will do
-    # inside the wide flaps the white layer splits again: a second ragged ply, and a crease here and there
+    # inside the wide flaps the inside splits again: a second ragged ply, and a crease here and there
     split, wob = r.uniform(.4, .6), ragged(len(b), r, [(16, .2), (4, .12), (1, .06)])
     ply = [(x, v + (bv - v) * min(.95, max(.1, split + k))) for (_, v), (x, bv), k in zip(a, b, wob)]
     crease = hair = ''
@@ -79,9 +85,9 @@ def torn(w, y, seed, fill, top=-5, amp=5, core=6, slope=0, up=False, h=None, sha
         if r.random() < .16:
             hair += f'M{x:.1f} {bv - .3 * d:.1f}l{r.uniform(-1.1, 1.1):.1f} {r.uniform(.5, 1.5) * d:.1f}'
     return (f'<path d="M{pts(drop)}{close}" fill="#000" filter="url(#ts)" opacity="{shadow}"/><filter id="ts" x="-5%" width="110%" y="-20%" height="140%"><feGaussianBlur stdDeviation="1.5"/></filter>'
-            f'<path d="M{pts(b)}{close}" fill="{CORE}"/><path d="{hair}" stroke="{CORE}" stroke-width=".4" fill="none"/>'
-            f'<path d="M{pts(ply)}{close}" fill="{CORE2}" opacity=".45"/><path d="{crease}" stroke="{CREASE}" stroke-width=".5" opacity=".55" fill="none"/>'
-            f'<path d="M{pts([(x, v + .7 * d) for x, v in a])}{over}" fill="{CREASE}" opacity=".5"/><path d="M{pts(a)}{over}" fill="{fill}"/>')
+            f'<path d="M{pts(b)}{close}" fill="{inside}"/><path d="{hair}" stroke="{inside}" stroke-width=".4" fill="none"/>'
+            f'<path d="M{pts(ply)}{close}" fill="{under}" opacity=".8"/><path d="{crease}" stroke="{dark}" stroke-width=".5" opacity=".55" fill="none"/>'
+            f'<path d="M{pts([(x, v + .7 * d) for x, v in a])}{over}" fill="{dark}" opacity=".5"/><path d="M{pts(a)}{over}" fill="{fill}"/>')
 
 
 def svg(w, h, body, par='none'):
