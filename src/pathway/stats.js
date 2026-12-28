@@ -2,7 +2,7 @@
   const DAY = 86400000;
   const median = a => CT.median(a);
   const mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
-  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const { clamp } = CT.util;
   const IV = ['root', '♭2', '2', '♭3', '3', '4', '♭5', '5', '♭6', '6', '♭7', '7'];
   const PCN = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
   const dayKey = t => {

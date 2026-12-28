@@ -44,7 +44,7 @@
   const KEYSIG = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 5: -1, 10: -2, 3: -3, 8: -4, 1: -5, 6: -6 };
   const SHARP_STEPS = [8, 5, 9, 6, 3, 7, 4],
     FLAT_STEPS = [4, 7, 3, 6, 2, 5, 1];
-  const mod = (n, m) => ((n % m) + m) % m;
+  const { mod } = CT.util;
 
   function render(song, o) {
     o = o || {};

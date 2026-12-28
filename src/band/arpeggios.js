@@ -4,8 +4,7 @@
 // a fast roll. So notes sit at least an eighth apart and each one rings only a little into the next.
 (function () {
   const P = CT.Band.prototype;
-  const mod = (n, m) => ((n % m) + m) % m;
-  const chance = p => Math.random() < p;
+  const { mod, chance } = CT.util;
   const on = o => !!o && o.arp && o.arp !== 'off' && o.comp !== 'none';
 
   // true when this bar is an arpeggio

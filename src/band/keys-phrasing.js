@@ -4,8 +4,7 @@
 // the two, or a rest. Funk picks one pattern per 4-bar phrase and repeats it exactly.
 (function () {
   const P = CT.Band.prototype;
-  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
-  const chance = p => Math.random() < p;
+  const { pick, chance } = CT.util;
 
   // gesture cells per style; d is in beats, a stab is about a quarter of a beat and gets the fast damper
   function cells(id, off) {

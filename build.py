@@ -6,17 +6,24 @@ from glob import glob
 
 # Script files in load order. Each file may use what the files above it set up. A new file must be added here.
 SCRIPTS = '''
-core/theory core/store
-songs/song-library songs/stock-songs
-audio/mic audio/speaker audio/latency
-band/band band/band-options audio/guitar-samples audio/fret-sound
+core/util core/theory core/store
+songs/chord-symbols songs/chart-format songs/play-order songs/chart-sharing songs/song-library songs/stock-songs
+audio/mic audio/speaker audio/latency audio/output
+band/chords band/styles band/progressions band/ride-sample
+band/band band/drum-voices band/instruments band/drum-patterns band/bass-lines band/comping band/bossa
+band/band-options audio/guitar-samples audio/fret-sound audio/splash-sound
 band/song-bars band/keys-phrasing band/rock band/meters band/arpeggios
-audio/splash-sound
-pathway/steps practice/session practice/landings pathway/stats
-ui/drawing ui/kit ui/band-options-sheet ui/home-staff ui/home-icons ui/repeat-picker ui/count-in
-app/app
-songs/chart-drawing songs/song-player songs/song-screens songs/forum-browser songs/chart-pdf songs/song-picker
-app/now-playing app/speaker-test
+pathway/steps pathway/scoring pathway/mastery pathway/stats
+practice/metronome practice/session practice/prompts practice/answers practice/landings
+ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit
+ui/band-options-sheet ui/home-staff ui/home-icons ui/repeat-picker ui/count-in
+app/state app/theme app/controls app/audio-engine app/fit-screen app/start-session
+app/home-screen app/open-screen app/log-screen app/settings-screen app/sheets
+app/landing-panel app/session-screen app/results-screen app/calibration app/open-band-options app/splash app/main
+songs/chart-drawing songs/song-player songs/chart-pdf songs/forum-browser
+song-screens/song-state song-screens/swipe-rows song-screens/song-playback song-screens/song-list
+song-screens/chart-editor song-screens/song-practice song-screens/song-files song-screens/song-main
+app/song-picker app/now-playing app/speaker-test
 '''.split()
 
 OUTPUTS = ('dist', 'docs')

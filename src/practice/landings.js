@@ -1,9 +1,6 @@
 // Landing drills: a backing track plays and the player lands a chord tone on beat 1. Methods of CT.Session.
 (function () {
-  const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-  const mod = (n, m) => ((n % m) + m) % m;
-  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const { mod, clamp, pick, nowMs } = CT.util;
   const degPC = CT.degPC;
   Object.assign(CT.Session.prototype, {
     landInit() {

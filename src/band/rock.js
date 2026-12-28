@@ -3,9 +3,7 @@
 // broken chords and a wetter room than the other straight styles.
 (function () {
   const P = CT.Band.prototype;
-  const mod = (n, m) => ((n % m) + m) % m;
-  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
-  const chance = p => Math.random() < p;
+  const { mod, pick, chance } = CT.util;
 
   P.rockDrums = function (d, cy) {
     const spb = d.spb,

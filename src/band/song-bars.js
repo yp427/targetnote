@@ -2,7 +2,7 @@
 // Whole 4-beat bars with one chord go through the normal scheduleBar. Anything else plays each chord's slice
 // of the usual one-bar patterns, cut off where the next chord starts (a time gate around the instrument calls).
 (function () {
-  const mod = (n, m) => ((n % m) + m) % m;
+  const { mod } = CT.util;
   // triads and other lead-sheet qualities the progression drills never use
   Object.assign(CT.QUAL, {
     maj: {

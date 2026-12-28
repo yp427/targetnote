@@ -3,9 +3,8 @@
 // beat, heard through the mic. Lead sheet practice is Guitar only. The landing window and the
 // 170 ms on-time rule are the same as the loop drills.
 (function () {
-  const S = CT.songs,
-    mod = (n, m) => ((n % m) + m) % m;
-  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const S = CT.songs;
+  const { mod, pick } = CT.util;
   const INT = (c, d) => (d === 'R' ? 0 : d === '3' ? c.third : d === '5' ? c.fifth : c.seventh);
   function tonesIn(c, lo, hi, degs) {
     const out = [];

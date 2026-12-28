@@ -1,11 +1,9 @@
-'use strict';
-var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   const OPEN = [40, 45, 50, 55, 59, 64];
   const FLAT_MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
   const FLAT_MIN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
   const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-  const mod = (n, m) => ((n % m) + m) % m;
+  const { mod } = CT.util;
 
   // Each CAGED shape: the string that holds its root (anchor) and the fret window
   // relative to the root fret on that string.

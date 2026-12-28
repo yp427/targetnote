@@ -6,9 +6,7 @@
 // 4/4 goes through each style's own groove. Every other meter uses the groove below: the style's own kit
 // sounds, kick and snare placed by the meter's groups, the bass and comping on the group starts.
 (function () {
-  const mod = (n, m) => ((n % m) + m) % m;
-  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
-  const chance = p => Math.random() < p;
+  const { mod, pick, chance } = CT.util;
   // n pulses of 1/unit; groups = pulses per felt beat; K and S = kick and snare (backbeat) pulses
   const METERS = {
     '2/4': { n: 2, unit: 4, groups: [2], K: [0], S: [1] },
