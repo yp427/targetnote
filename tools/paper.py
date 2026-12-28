@@ -38,19 +38,16 @@ def tear(w, y, seed, amp=5, core=6, dx=1, slope=0):
     n = int(w / dx) + 2
     face, inner = ragged(n, r, [(64, .62), (21, .3), (7, .14)]), flaps(n, r)
     nick, rough = ragged(n, r, [(3, .45), (1, .3)]), ragged(n, r, [(9, .5), (3, .5), (1, .4)])
-    a, b = [], []
+    b = [y + slope * (i * dx / w - .5) + amp * face[i] + .8 * nick[i] + max(.35, core * inner[i] + .9 * rough[i]) for i in range(n)]
+    # the face stops short of the edge and follows its line, by a margin that swells and narrows a little
+    band, fine = ragged(n, r, [(38, .3), (13, .16)]), ragged(n, r, [(4, .45), (1, .3)])
+    a = []
     for i in range(n):
-        x = i * dx
-        ya = y + slope * (x / w - .5) + amp * face[i] + .8 * nick[i]
-        a.append((x, ya))
-        b.append((x, ya + max(.35, core * inner[i] + .9 * rough[i])))
+        near = b[max(0, i - 3):i + 4]
+        a.append((i * dx, min(b[i] - .4, sum(near) / len(near) - core * (.55 + band[i]) + .8 * fine[i])))
+    b = [(i * dx, v) for i, v in enumerate(b)]
     # square ends, so that a mirrored copy joins without a gap; the sheet ends past its core, so no core shows at the join
     return tuple([(-e, p[0][1])] + p + [(w + e, p[-1][1])] for p, e in ((a, 7), (b, 3)))
-
-
-def mix(c, to, k):
-    """Colour c moved a part k of the way to another colour."""
-    return '#' + ''.join(f'{round(int(c[i:i + 2], 16) * (1 - k) + int(to[i:i + 2], 16) * k):02x}' for i in (1, 3, 5))
 
 
 def pts(p):
@@ -61,8 +58,8 @@ def torn(w, y, seed, fill, top=-5, amp=5, core=6, slope=0, up=False, h=None, sha
     """A sheet torn along its lower edge (or its upper edge with up=True), over whatever is already drawn.
     The shadow is the first element. It is soft, and deeper where the edge curls away from the page. An upper edge has almost none."""
     d = -1 if up else 1
-    # the paper is dyed right through: its inside is a lighter shade of the face, with no line between them
-    inside, under = mix(fill, '#ffffff', .3), mix(fill, '#ffffff', .15)
+    # coloured paper is off-white inside, beige paper a paler beige. No line is drawn where the face ends
+    inside, under = ('#f9eed7', '#f8ebcf') if fill == CREAM else ('#fdf4e2', '#f5e8cf')
     a, b = tear(w, 0 if up else y, seed, amp, core, slope=slope)
     if up:
         a, b = [(x, y - v) for x, v in a], [(x, y - v) for x, v in b]
