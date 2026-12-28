@@ -86,6 +86,9 @@ const ok = (c, m) => {
     ok(s.tc === (theme === 'light' ? '#f5f1e8' : '#0a0c0f'), `${theme}: theme-color restored (${s.tc})`);
     await p.click('[data-act=pick-path][data-v=screen]', { timeout: 500 });
     ok((await p.$('#tabs:not([hidden])')) !== null, `${theme}: first tap after splash reaches the app`);
+    await p.waitForTimeout(100);
+    const edge = await p.evaluate(() => getComputedStyle(document.getElementById('topedge')).backgroundColor);
+    ok(edge === 'rgb(240, 90, 40)', `${theme}: Tap's orange runs behind the status bar (${edge})`);
     ok(!errs.length, `${theme}: no page errors ${errs.join(' | ')}`);
     await ctx.close();
   }

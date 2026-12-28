@@ -4397,9 +4397,11 @@ html[data-look='bold'] {
   --R: #f2a71b; --T: #3d9fd6; --F: #a983dd; --S: #ee7fa6; --ink: #17120f;
   --shC: #d8321f; --shA: #2f62c9; --shG: #0f827c; --shE: #2c8a3f; --shD: #b67a00;
   --r: 3px; --scrim: rgba(23, 18, 15, 0.62); --badbg: #f3b9a6; --warnbg: #f7d489; --qbg: #f7e7c6; --qink: #17120f;
-  --bg: #f05a28; --bg2: #d94a1a; --gt: #17120f; --gd: #3a1507; --sec: #b0310a; --tint: #f8c79b; --art: var(--art-tap); --drill: var(--drill-tap);
+  --bg2: #d94a1a; --gt: #17120f; --gd: #3a1507; --sec: #b0310a; --tint: #f8c79b; --art: var(--art-tap); --drill: var(--drill-tap);
   color-scheme: light;
 }
+/* home and Tap. [data-look] twice so that it beats the light theme's page colour */
+html[data-look='bold'][data-look] { --bg: #f05a28 }
 html[data-look='bold'][data-sec='play'] { --bg: #12766f; --bg2: #0c5d58; --gt: #fff6e0; --gd: #e6efdc; --sec: #0f6b65; --tint: #b9d6bd; --art: var(--art-play); --drill: var(--drill-play) }
 html[data-look='bold'][data-sec='songs'] { --bg: #f7b0bf; --bg2: #ee93a8; --gt: #17120f; --gd: #4e2430; --sec: #a4234c; --tint: #f5c3bd; --art: var(--art-songs); --drill: var(--drill-songs) }
 html[data-look='bold'][data-look] {
