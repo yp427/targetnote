@@ -1,5 +1,5 @@
 'use strict';
-var CT = (typeof CT !== 'undefined') ? CT : {};
+var CT = typeof CT !== 'undefined' ? CT : {};
 (function () {
   const OPEN = [40, 45, 50, 55, 59, 64];
   const FLAT_MAJ = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -28,16 +28,54 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   ];
   const unitById = id => UNITS.find(u => u.id === id);
 
-  function pcName(pc, q) { return (q === 'minor' ? FLAT_MIN : FLAT_MAJ)[mod(pc, 12)]; }
-  function noteName(midiOrPc) { return SHARP[mod(Math.round(midiOrPc), 12)]; }
-  function noteNameFlat(midiOrPc) { return FLAT_MAJ[mod(Math.round(midiOrPc), 12)]; }
-  function thirdInt(q) { return q === 'minor' ? 3 : 4; }
+  function pcName(pc, q) {
+    return (q === 'minor' ? FLAT_MIN : FLAT_MAJ)[mod(pc, 12)];
+  }
+  function noteName(midiOrPc) {
+    return SHARP[mod(Math.round(midiOrPc), 12)];
+  }
+  function noteNameFlat(midiOrPc) {
+    return FLAT_MAJ[mod(Math.round(midiOrPc), 12)];
+  }
+  function thirdInt(q) {
+    return q === 'minor' ? 3 : 4;
+  }
   // The 7th is an opt-in extra (Open mode only): major 7th on major chords, flat 7th on minor chords
-  function seventhInt(q) { return q === 'minor' ? 10 : 11; }
-  function degLabel(deg, q) { return deg === '3' ? (q === 'minor' ? '♭3' : '3') : deg === '7' ? (q === 'minor' ? '♭7' : '7') : deg; }
-  function degWord(deg, q) { return deg === 'R' ? 'root' : deg === '3' ? (q === 'minor' ? 'flat 3rd' : '3rd') : deg === '7' ? (q === 'minor' ? 'flat 7th' : '7th') : '5th'; }
-  function degWordPlural(deg, q) { return deg === 'R' ? 'roots' : deg === '3' ? (q === 'minor' ? 'flat 3rds' : '3rds') : deg === '7' ? (q === 'minor' ? 'flat 7ths' : '7ths') : '5ths'; }
-  function keyLabel(pc, q) { return pcName(pc, q) + (q === 'minor' ? ' minor' : ' major'); }
+  function seventhInt(q) {
+    return q === 'minor' ? 10 : 11;
+  }
+  function degLabel(deg, q) {
+    return deg === '3' ? (q === 'minor' ? '♭3' : '3') : deg === '7' ? (q === 'minor' ? '♭7' : '7') : deg;
+  }
+  function degWord(deg, q) {
+    return deg === 'R'
+      ? 'root'
+      : deg === '3'
+        ? q === 'minor'
+          ? 'flat 3rd'
+          : '3rd'
+        : deg === '7'
+          ? q === 'minor'
+            ? 'flat 7th'
+            : '7th'
+          : '5th';
+  }
+  function degWordPlural(deg, q) {
+    return deg === 'R'
+      ? 'roots'
+      : deg === '3'
+        ? q === 'minor'
+          ? 'flat 3rds'
+          : '3rds'
+        : deg === '7'
+          ? q === 'minor'
+            ? 'flat 7ths'
+            : '7ths'
+          : '5ths';
+  }
+  function keyLabel(pc, q) {
+    return pcName(pc, q) + (q === 'minor' ? ' minor' : ' major');
+  }
   function degOf(pc, root, q) {
     const d = mod(pc - root, 12);
     if (d === 0) return 'R';
@@ -75,19 +113,35 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     return true;
   }
   function union(tonesA, tonesB) {
-    const seen = new Set(); const out = [];
+    const seen = new Set();
+    const out = [];
     for (const t of tonesA.concat(tonesB)) {
       const k = t.s + ':' + t.f;
-      if (!seen.has(k)) { seen.add(k); out.push(t); }
+      if (!seen.has(k)) {
+        seen.add(k);
+        out.push(t);
+      }
     }
     return out;
   }
   function mkPlacement(unit, rootPC, q, parts, tones, open) {
-    let lo = Math.min.apply(null, parts.map(p => p.lo));
+    let lo = Math.min.apply(
+      null,
+      parts.map(p => p.lo)
+    );
     if (!open && lo < 1) lo = 1; // no open-string row outside the hidden open mode
-    const hi = Math.max.apply(null, parts.map(p => p.hi));
+    const hi = Math.max.apply(
+      null,
+      parts.map(p => p.hi)
+    );
     return {
-      unit: unit.id, key: rootPC, q, lo, hi, tones, parts,
+      unit: unit.id,
+      key: rootPC,
+      q,
+      lo,
+      hi,
+      tones,
+      parts,
       label: keyLabel(rootPC, q),
       shapeLabel: unit.shapes.length > 1 ? unit.shapes.join(' + ') + ' shapes' : unit.shapes[0] + ' shape',
       id: unit.id + '|' + rootPC + '|' + q
@@ -105,14 +159,17 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       if (rootPC !== sh.openKey) return null;
       if (q === 'minor' && (unit.shapes[0] === 'C' || unit.shapes[0] === 'G')) return null;
       const r = sh.openRoot;
-      const lo = Math.max(0, r + sh.lo), hi = r + sh.hi;
+      const lo = Math.max(0, r + sh.lo),
+        hi = r + sh.hi;
       const tones = tonesIn(lo, hi, rootPC, q);
       return mkPlacement(unit, rootPC, q, [{ shape: unit.shapes[0], r, lo, hi }], tones, true);
     }
     if (unit.shapes.length === 1) {
-      const id = unit.shapes[0], sh = SHAPES[id];
+      const id = unit.shapes[0],
+        sh = SHAPES[id];
       for (const r of rootFrets(id, rootPC)) {
-        const lo = r + sh.lo, hi = r + sh.hi;
+        const lo = r + sh.lo,
+          hi = r + sh.hi;
         if (lo < 0) continue;
         const tones = tonesIn(lo, hi, rootPC, q);
         if (validTones(lo, tones, limit)) return mkPlacement(unit, rootPC, q, [{ shape: id, r, lo, hi }], tones);
@@ -121,11 +178,15 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
     }
     // paired shapes: choose octave pair whose windows sit together
     const [a, b] = unit.shapes;
-    const sa = SHAPES[a], sb = SHAPES[b];
+    const sa = SHAPES[a],
+      sb = SHAPES[b];
     let best = null;
     for (const ra of rootFrets(a, rootPC)) {
       for (const rb of rootFrets(b, rootPC)) {
-        const alo = ra + sa.lo, ahi = ra + sa.hi, blo = rb + sb.lo, bhi = rb + sb.hi;
+        const alo = ra + sa.lo,
+          ahi = ra + sa.hi,
+          blo = rb + sb.lo,
+          bhi = rb + sb.hi;
         if (alo < 0 || blo < 0) continue;
         const gap = Math.abs((alo + ahi) / 2 - (blo + bhi) / 2);
         if (gap > 6) continue;
@@ -137,10 +198,16 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
       }
     }
     if (!best) return null;
-    return mkPlacement(unit, rootPC, q, [
-      { shape: a, r: best.ra, lo: best.alo, hi: best.ahi },
-      { shape: b, r: best.rb, lo: best.blo, hi: best.bhi }
-    ], best.tones);
+    return mkPlacement(
+      unit,
+      rootPC,
+      q,
+      [
+        { shape: a, r: best.ra, lo: best.alo, hi: best.ahi },
+        { shape: b, r: best.rb, lo: best.blo, hi: best.bhi }
+      ],
+      best.tones
+    );
   }
   // All usable placements for a unit and quality
   function pool(unitId, q, opts) {
@@ -154,12 +221,18 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   function tonesByDeg(p, deg) {
     if (deg !== '7') return p.tones.filter(t => t.deg === deg);
     // 7ths are not part of a placement's tones; find them inside each shape window
-    const pc = mod(p.key + seventhInt(p.q), 12), seen = new Set(), out = [];
+    const pc = mod(p.key + seventhInt(p.q), 12),
+      seen = new Set(),
+      out = [];
     (p.parts || [{ lo: p.lo, hi: p.hi }]).forEach(w => {
-      for (let s = 0; s < 6; s++) for (let f = Math.max(p.lo, w.lo); f <= Math.min(p.hi, w.hi); f++) {
-        const midi = OPEN[s] + f;
-        if (mod(midi, 12) === pc && !seen.has(s + ':' + f)) { seen.add(s + ':' + f); out.push({ s, f, deg: '7', midi }); }
-      }
+      for (let s = 0; s < 6; s++)
+        for (let f = Math.max(p.lo, w.lo); f <= Math.min(p.hi, w.hi); f++) {
+          const midi = OPEN[s] + f;
+          if (mod(midi, 12) === pc && !seen.has(s + ':' + f)) {
+            seen.add(s + ':' + f);
+            out.push({ s, f, deg: '7', midi });
+          }
+        }
     });
     return out;
   }
@@ -169,11 +242,12 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   // Positions of one chord's tones, restricted to a fret window
   function chordTonesInWindow(rootPC, third, lo, hi) {
     const out = [];
-    for (let s = 0; s < 6; s++) for (let f = Math.max(0, lo); f <= hi; f++) {
-      const d = mod(OPEN[s] + f - rootPC, 12);
-      const deg = d === 0 ? 'R' : d === third ? '3' : d === 7 ? '5' : null;
-      if (deg) out.push({ s, f, deg, midi: OPEN[s] + f });
-    }
+    for (let s = 0; s < 6; s++)
+      for (let f = Math.max(0, lo); f <= hi; f++) {
+        const d = mod(OPEN[s] + f - rootPC, 12);
+        const deg = d === 0 ? 'R' : d === third ? '3' : d === 7 ? '5' : null;
+        if (deg) out.push({ s, f, deg, midi: OPEN[s] + f });
+      }
     return out;
   }
   // Placement for an arbitrary chord root with the same unit shape(s): used by "move with the chord"
@@ -182,8 +256,29 @@ var CT = (typeof CT !== 'undefined') ? CT : {};
   }
 
   Object.assign(CT, {
-    OPEN, SHAPES, UNITS, unitById, pcName, noteName, noteNameFlat, thirdInt, seventhInt, degLabel, degWord, degWordPlural,
-    keyLabel, degOf, tonesIn, placement, pool, tonesByDeg, sortedUniqueMidi, limitFor, mod, chordTonesInWindow, movePlacement
+    OPEN,
+    SHAPES,
+    UNITS,
+    unitById,
+    pcName,
+    noteName,
+    noteNameFlat,
+    thirdInt,
+    seventhInt,
+    degLabel,
+    degWord,
+    degWordPlural,
+    keyLabel,
+    degOf,
+    tonesIn,
+    placement,
+    pool,
+    tonesByDeg,
+    sortedUniqueMidi,
+    limitFor,
+    mod,
+    chordTonesInWindow,
+    movePlacement
   });
   if (typeof module !== 'undefined') module.exports = CT;
 })();

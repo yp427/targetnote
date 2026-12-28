@@ -4,7 +4,9 @@
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 const fs = require('fs');
 const abc = fs.readFileSync(__dirname + '/fixtures/abc.html', 'utf8');
-const ok = (c, m) => { if (!c) throw new Error(m); };
+const ok = (c, m) => {
+  if (!c) throw new Error(m);
+};
 fs.mkdirSync('/tmp/browse', { recursive: true });
 (async () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
@@ -13,15 +15,26 @@ fs.mkdirSync('/tmp/browse', { recursive: true });
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     if (perms) await ctx.grantPermissions(perms, { origin: 'http://localhost:8765' });
     const page = await ctx.newPage();
-    page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    page.on('pageerror', e => errs.push(e.message));
+    page.on('console', m => {
+      if (m.type() === 'error') errs.push(m.text());
+    });
     if (init) await page.addInitScript(init);
-    await page.goto('http://localhost:8765/index.html'); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('ct1.stock', '99'); sessionStorage.setItem('tn.splash', '1'); }); await page.reload(); await page.waitForTimeout(400);
+    await page.goto('http://localhost:8765/index.html');
+    await page.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem('ct1.stock', '99');
+      sessionStorage.setItem('tn.splash', '1');
+    });
+    await page.reload();
+    await page.waitForTimeout(400);
     return page;
   };
   let page = await mkPage();
   const ev = (f, a) => page.evaluate(f, a);
   const links = await ev(abc => {
-    const S = CT.songs, base = S.importText(abc).songs[0];
+    const S = CT.songs,
+      base = S.importText(abc).songs[0];
     const mk = (t, k) => Object.assign({}, base, { title: t, key: k, composer: '' });
     const two = S.encodeLink([mk('One Tune', 'F'), mk('Two Tune', 'G')], 'X');
     return {
@@ -30,14 +43,23 @@ fs.mkdirSync('/tmp/browse', { recursive: true });
       // multi-song link with no trailing title
       untitled: two.replace(/===X$/, ''),
       // a bare % in the composer field, unescaped, as some community charts have
-      percent: S.encodeLink([mk('Pct Tune', 'D')]).replace('=Unknown=', '=50%25 Swing=').replace('%25', '%'),
+      percent: S.encodeLink([mk('Pct Tune', 'D')])
+        .replace('=Unknown=', '=50%25 Swing=')
+        .replace('%25', '%'),
       // a raw, unencoded irealbook link with spaces (title=composer=style=key=n=music)
       rawbook: 'irealbook://Raw Tune=Doe John=Medium Swing=C=n=[T44C^7   |A-7   |D-7   |G7   Z'
     };
   }, abc);
 
   // decoding
-  let d = await ev(l => ['single', 'named', 'untitled', 'percent', 'rawbook'].map(k => { const r = CT.songs.importText(l[k]); return { k, n: r.songs.length, names: r.groups.map(g => g.name), t: r.songs.map(s => s.title + '/' + s.composer) }; }), links);
+  let d = await ev(
+    l =>
+      ['single', 'named', 'untitled', 'percent', 'rawbook'].map(k => {
+        const r = CT.songs.importText(l[k]);
+        return { k, n: r.songs.length, names: r.groups.map(g => g.name), t: r.songs.map(s => s.title + '/' + s.composer) };
+      }),
+    links
+  );
   const by = k => d.find(x => x.k === k);
   ok(by('single').n === 1 && by('single').names[0] === null, 'single ' + JSON.stringify(by('single')));
   ok(by('named').n === 2 && by('named').names[0] === 'Forum Set', 'named ' + JSON.stringify(by('named')));
@@ -48,22 +70,43 @@ fs.mkdirSync('/tmp/browse', { recursive: true });
   ok(await ev(abc => CT.songs.importText(abc).songs.length === 1, abc), 'html export');
 
   // browser: no native web view, so no Browse button
-  await page.click('[data-act=sg-lib]'); await page.waitForTimeout(100);
-  await page.click('#songroot [data-act=sg-import]'); await page.waitForTimeout(80);
+  await page.click('[data-act=sg-lib]');
+  await page.waitForTimeout(100);
+  await page.click('#songroot [data-act=sg-import]');
+  await page.waitForTimeout(80);
   ok(!(await page.$('[data-act=sg-browse]')), 'no Browse in a plain browser');
   await page.screenshot({ path: '/tmp/browse/01-import-sheet.png' });
   await page.context().close();
 
   // native: WKWebView message handler
-  page = await mkPage(() => { window.webkit = { messageHandlers: { targetnoteBrowse: { postMessage: m => { window._posted = m; } } } }; });
-  await page.click('[data-act=sg-lib]'); await page.click('#songroot [data-act=sg-import]'); await page.click('[data-act=sg-browse]'); await page.waitForTimeout(60);
+  page = await mkPage(() => {
+    window.webkit = {
+      messageHandlers: {
+        targetnoteBrowse: {
+          postMessage: m => {
+            window._posted = m;
+          }
+        }
+      }
+    };
+  });
+  await page.click('[data-act=sg-lib]');
+  await page.click('#songroot [data-act=sg-import]');
+  await page.click('[data-act=sg-browse]');
+  await page.waitForTimeout(60);
   st = await page.evaluate(() => ({ posted: window._posted, sheet: CT.songState.sheet, kind: CT.browse.kind() }));
   ok(st.kind === 'webkit' && st.posted && st.posted.url === 'https://www.irealb.com/forums/' && !st.sheet, 'webkit ' + JSON.stringify(st));
   // native hands back the tapped link; the app is on the home screen meanwhile
-  await page.click('[data-act=sg-back]').catch(() => {}); await page.evaluate(() => CT.songUI.close());
-  const took = await page.evaluate(l => window.targetnoteImportLink(l), links.untitled); ok(took, 'link taken');
+  await page.click('[data-act=sg-back]').catch(() => {});
+  await page.evaluate(() => CT.songUI.close());
+  const took = await page.evaluate(l => window.targetnoteImportLink(l), links.untitled);
+  ok(took, 'link taken');
   await page.waitForTimeout(150);
-  st = await page.evaluate(() => ({ view: CT.songState.view, toast: CT.songState.toast && CT.songState.toast.t, lists: CT.songs.lists().map(p => p.name) }));
+  st = await page.evaluate(() => ({
+    view: CT.songState.view,
+    toast: CT.songState.toast && CT.songState.toast.t,
+    lists: CT.songs.lists().map(p => p.name)
+  }));
   ok(st.view === 'lib' && /Added 2 songs/.test(st.toast) && st.lists[0] === 'Imported Playlist', 'webkit import ' + JSON.stringify(st));
   ok(!(await page.evaluate(() => window.targetnoteImportLink('https://example.com'))), 'non-chart refused');
   await page.screenshot({ path: '/tmp/browse/05-native-imported.png' });
@@ -71,14 +114,35 @@ fs.mkdirSync('/tmp/browse', { recursive: true });
 
   // native: Cordova InAppBrowser, beforeload cancels the chart link and passes others through
   page = await mkPage(() => {
-    window.cordova = { InAppBrowser: { open: (url, target, opts) => {
-      const h = {}; const ref = { opts, url, closed: false, addEventListener: (n, f) => { h[n] = f; }, close: () => { ref.closed = true; }, fire: (n, e, cb) => h[n] && h[n](e, cb) };
-      window._iab = ref; return ref;
-    } } };
+    window.cordova = {
+      InAppBrowser: {
+        open: (url, target, opts) => {
+          const h = {};
+          const ref = {
+            opts,
+            url,
+            closed: false,
+            addEventListener: (n, f) => {
+              h[n] = f;
+            },
+            close: () => {
+              ref.closed = true;
+            },
+            fire: (n, e, cb) => h[n] && h[n](e, cb)
+          };
+          window._iab = ref;
+          return ref;
+        }
+      }
+    };
   });
-  await page.click('[data-act=sg-lib]'); await page.click('#songroot [data-act=sg-import]'); await page.click('[data-act=sg-browse]'); await page.waitForTimeout(60);
+  await page.click('[data-act=sg-lib]');
+  await page.click('#songroot [data-act=sg-import]');
+  await page.click('[data-act=sg-browse]');
+  await page.waitForTimeout(60);
   st = await page.evaluate(l => {
-    const r = window._iab, passed = [];
+    const r = window._iab,
+      passed = [];
     r.fire('beforeload', { url: 'https://forums.irealpro.com/threads/x.1/' }, u => passed.push(u));
     const before = r.closed;
     r.fire('beforeload', { url: l }, u => passed.push(u));
@@ -94,4 +158,7 @@ fs.mkdirSync('/tmp/browse', { recursive: true });
   console.log('ERRORS', errs.length ? errs.join('\n') : 'none');
   if (errs.length) process.exit(1);
   console.log('PASS');
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

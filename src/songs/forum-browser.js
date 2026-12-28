@@ -24,34 +24,71 @@
   // the link goes to whoever opened the browser, else straight to the importer
   function deliver(uri) {
     if (!isChart(uri)) return false;
-    const cb = pending; pending = null;
-    if (cb) cb(String(uri).trim()); else if (CT.songUI && CT.songUI.importLink) CT.songUI.importLink(String(uri).trim());
+    const cb = pending;
+    pending = null;
+    if (cb) cb(String(uri).trim());
+    else if (CT.songUI && CT.songUI.importLink) CT.songUI.importLink(String(uri).trim());
     return true;
   }
   function openIAB(url) {
-    const ref = window.cordova.InAppBrowser.open(url, '_blank', 'location=yes,toolbar=yes,toolbarposition=top,closebuttoncaption=Close,hidenavigationbuttons=no,beforeload=yes');
+    const ref = window.cordova.InAppBrowser.open(
+      url,
+      '_blank',
+      'location=yes,toolbar=yes,toolbarposition=top,closebuttoncaption=Close,hidenavigationbuttons=no,beforeload=yes'
+    );
     let done = false;
-    const grab = u => { if (done || !isChart(u)) return false; done = true; try { ref.close(); } catch (e) { /* already closed */ } deliver(u); return true; };
+    const grab = u => {
+      if (done || !isChart(u)) return false;
+      done = true;
+      try {
+        ref.close();
+      } catch (e) {
+        /* already closed */
+      }
+      deliver(u);
+      return true;
+    };
     // beforeload asks before every navigation: cancel chart links, let the rest load
-    ref.addEventListener('beforeload', (e, go) => { if (!grab(e.url) && typeof go === 'function') go(e.url); });
+    ref.addEventListener('beforeload', (e, go) => {
+      if (!grab(e.url) && typeof go === 'function') go(e.url);
+    });
     ref.addEventListener('loadstart', e => grab(e.url));
     ref.addEventListener('customscheme', e => grab(e.url));
-    ref.addEventListener('exit', () => { if (!done) pending = null; });
+    ref.addEventListener('exit', () => {
+      if (!done) pending = null;
+    });
   }
   // open the forum browser; false when there is no native web view to open
   function open(cb, url) {
-    const k = kind(); if (!k) return false;
-    pending = cb || null; url = url || FORUM;
+    const k = kind();
+    if (!k) return false;
+    pending = cb || null;
+    url = url || FORUM;
     try {
       if (k === 'webkit') window.webkit.messageHandlers.targetnoteBrowse.postMessage({ url, schemes: ['irealb', 'irealbook'] });
-      else if (k === 'bridge') { const r = window.targetnoteNative.openBrowser(url); if (r && typeof r.then === 'function') r.then(u => { if (u) deliver(u); }, () => { pending = null; }); }
-      else openIAB(url);
-    } catch (e) { pending = null; return false; }
+      else if (k === 'bridge') {
+        const r = window.targetnoteNative.openBrowser(url);
+        if (r && typeof r.then === 'function')
+          r.then(
+            u => {
+              if (u) deliver(u);
+            },
+            () => {
+              pending = null;
+            }
+          );
+      } else openIAB(url);
+    } catch (e) {
+      pending = null;
+      return false;
+    }
     return true;
   }
 
   window.targetnoteImportLink = deliver;
   // the native view was closed without a pick
-  window.targetnoteBrowseClosed = () => { pending = null; };
+  window.targetnoteBrowseClosed = () => {
+    pending = null;
+  };
   CT.browse = { FORUM, kind, open, deliver, isChart };
 })();
