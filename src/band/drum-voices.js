@@ -139,7 +139,7 @@
 
     ride(t, v, soft) {
       // soft = the darker, washier stroke chosen as the brush sound; otherwise the stick ride
-      // matched to his reference medium stroke. Each hit picks one of a few rendered variations.
+      // matched to a recorded medium stroke. Each hit picks one of a few rendered variations.
       const c = this.ctx,
         R = this.rideBufs(),
         set = soft ? R.med : R.stick;

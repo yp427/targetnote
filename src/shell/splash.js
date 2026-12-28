@@ -95,8 +95,7 @@
       if (window.tnSplash.done) return;
       var t = (performance.now() - window.tnSplash.start) / RUN;
       if (t >= 0 && t <= 1) {
-        var c = from + (to - from) * t,
-          any = false;
+        var c = from + (to - from) * t;
         for (var s = 0; s < L; s++) {
           var u = s * R2 - c,
             g = Math.exp(-(u / WID) * (u / WID));
@@ -104,7 +103,6 @@
             TX[s] = TY[s] = 0;
             continue;
           }
-          any = true;
           var ph = (6.2832 * u) / LAM,
             d = AMP * g * Math.cos(ph);
           TX[s] = TY[s] = d * R2;

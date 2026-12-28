@@ -32,7 +32,7 @@
     }
   };
 
-  // Rock bass (Yash, 2026-12-14: the first one was too close to a walking bass). Fixed rhythms: one main
+  // Rock bass. It must not sound like a walking bass (Yash, 2026-12-14). Fixed rhythms: one main
   // groove, a few others for bridge sections, and a fill in the last bar of a section.
   // Songs use the chart's section letters (A and the intro are main, other letters are bridges, a fill
   // before each new section). Drills: 8-bar sections, every 4th one a bridge.

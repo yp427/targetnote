@@ -3,7 +3,7 @@
 Usage: python3 tools/make_guitar_sprite.py /path/to/karoryfer.shinyguitar
 
 The sprite is one mono MP3: a single-sample click at 0.25 s (so the app can find where the decoder
-put time zero), then fixed 2.2 s slots. Slot order must match CT.GTR_SPRITE in src/04c_guitar.js:
+put time zero), then fixed 2.2 s slots. Slot order must match CT.GTR_SPRITE in src/audio/guitar-samples.js:
 for each pitch in PITCHES, velocity layers 1 and 2 (the two softest), round robins 1 and 2; then release noises, then muted strums.
 """
 import os, subprocess, sys, tempfile

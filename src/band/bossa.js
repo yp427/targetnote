@@ -1,7 +1,7 @@
 // Midnight Bossa: drums, bass, comping and broken chords.
 (function () {
   const { mod, pick, chance } = CT.util;
-  const { swingFrac, sw8, hasNinth, voicing } = CT;
+  const { swingFrac, sw8 } = CT;
 
   Object.assign(CT.Band.prototype, {
     // cross-stick on the bossa clave, quiet shaker or hats, hat foot on 2 and 4.

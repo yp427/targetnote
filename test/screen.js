@@ -1,3 +1,4 @@
+// Screen levels: passing one unlocks the next.
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 (async () => {
   const browser = await chromium.launch({

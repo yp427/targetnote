@@ -86,7 +86,8 @@ def splash_svgs(lockup):
     return svgs
 
 
-def build_page(js):
+def build_page():
+    js = join('src/{}.js', SCRIPTS, [f for f in glob('src/*/*.js') if not f.startswith('src/shell/')])
     lockup = read('icons/header.svg')
     mark, wordmark = splash_svgs(lockup)
     parts = {
@@ -115,10 +116,8 @@ def copy_assets(out):
         shutil.copy(f, f'{out}/fonts')
 
 
-js = join('src/{}.js', SCRIPTS, [f for f in glob('src/*/*.js') if not f.startswith('src/shell/')])
-page = build_page(js)
+page = build_page()
 for out in OUTPUTS:
     write(f'{out}/index.html', page)
     copy_assets(out)
-write('dist/bundle.js', js)
 print(f'built {len(page) // 1024} KB')

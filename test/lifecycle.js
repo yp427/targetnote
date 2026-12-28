@@ -1,3 +1,4 @@
+// Pause, resume, restore after a reload, save, discard and replay.
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 (async () => {
   const browser = await chromium.launch({
@@ -51,10 +52,10 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     await tapAll(4);
     const s = A.session;
     const nBefore = s.segState[0].n,
-      usedBefore = s.segState[0].usedMs;
+      usedBefore = s.segState[0].activeMs;
     s.pause();
     await new Promise(r => setTimeout(r, 1500));
-    const usedPaused = s.segState[0].usedMs;
+    const usedPaused = s.segState[0].activeMs;
     const overlay = !!document.querySelector('.ov');
     await s.resume();
     await new Promise(r => setTimeout(r, 1500));

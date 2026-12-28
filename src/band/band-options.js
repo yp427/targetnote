@@ -37,8 +37,8 @@
     ]
   };
   // shuffle: swung eighths on or off, shufAmt how far (0 straight to 1 the full tempo-scaled triplet feel).
-  // Yash (2026-12-14): on for jazz only by default. The other styles keep their old swing amount as the
-  // slider's starting point, so switching shuffle on brings back the lilt they used to have.
+  // Yash (2026-12-14): on for jazz only by default. Each other style has its own
+  // starting amount for when shuffle is switched on.
   const BASE = { feel: 'four', drums: true, bass: true, comp: 'keys', vDrums: 1, vBass: 1, vComp: 1, shuffle: false, shufAmt: 0.7 };
   const STYLE_DEFAULTS = {
     jazz: Object.assign({}, BASE, { cymbal: 'auto', shuffle: true, shufAmt: 1 }),

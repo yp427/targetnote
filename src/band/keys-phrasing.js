@@ -1,5 +1,5 @@
 // Comping phrasing for keys in jazz, lo-fi and R&B, and the locked funk groove (keys, guitar, bass, drums).
-// Yash (2026-12-14): keys were always ringing out. He wants staccato rhythms mixed with longer held chords,
+// Yash (2026-12-14): staccato rhythms mixed with longer held chords, so the keys aren't always ringing out,
 // and funk crisp, precise and not busy. Each bar the keys pick one gesture: stabs, a held chord, a mix of
 // the two, or a rest. Funk picks one pattern per 4-bar phrase and repeats it exactly.
 (function () {
