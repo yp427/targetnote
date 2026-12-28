@@ -83,12 +83,9 @@ const ok = (c, m) => {
     await p.waitForFunction(() => !document.documentElement.classList.contains('splash'), null, { timeout: 6000 });
     s = await st(p);
     ok(!s.on && !s.vis && s.t - r1.start <= 5100, `${theme}: splash gone ${Math.round(s.t - r1.start)} ms after the ripple began`);
-    ok(s.tc === (theme === 'light' ? '#f5f1e8' : '#0a0c0f'), `${theme}: theme-color restored (${s.tc})`);
+    ok(s.tc === '#f05a28', `${theme}: theme-color stays orange in the bold look (${s.tc})`);
     await p.click('[data-act=pick-path][data-v=screen]', { timeout: 500 });
     ok((await p.$('#tabs:not([hidden])')) !== null, `${theme}: first tap after splash reaches the app`);
-    await p.waitForTimeout(100);
-    const edge = await p.evaluate(() => getComputedStyle(document.getElementById('topedge')).backgroundColor);
-    ok(edge === 'rgb(240, 90, 40)', `${theme}: Tap's orange runs behind the status bar (${edge})`);
     ok(!errs.length, `${theme}: no page errors ${errs.join(' | ')}`);
     await ctx.close();
   }

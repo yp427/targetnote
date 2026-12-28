@@ -32,7 +32,7 @@ Design rules: DESIGN.md (read when the task touches the pathway, scoring or dril
 | pathway | steps, scoring, mastery, log summaries | guided-guitar, guided-landings, screen, screen-order |
 | practice | a session: prompts, judging answers, landings | play-drills, landings, landings-landscape, screen-timing, screen-variety, lifecycle |
 | ui | drawing: fretboard, staff, diagram, icons, band options sheet, count-in | landing-staff, band-options, count-in |
-| app | the pages, starting sessions, calibration, taps, start-up | all-screens, navigation, resume, fit-screen, step-pictures, splash, now-playing, song-picker |
+| app | the pages, starting sessions, calibration, taps, start-up | all-screens, navigation, resume, fit-screen, step-pictures, splash, look-theme, now-playing, song-picker |
 | song-screens | lead sheet library, chart editor, playing and practising a song | songs, playlists, live |
 | shell | page template and the scripts that run before the app loads | splash |
 | styles | CSS, one file per area. Colours only through the variables in `theme.css`. `look*.css` hold the two looks (Settings > Look: bold, simple) | fit-screen |
