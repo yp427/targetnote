@@ -1,46 +1,112 @@
-import glob,os
-src='src'
-js=''.join(open(f).read()+'\n' for f in sorted(glob.glob(src+'/0*.js')))
-css=open(src+'/style.css').read()
-t=open(src+'/template.html').read()
+"""Builds the single-page app: everything in src/ becomes one index.html, written to dist/ (tests) and docs/ (GitHub Pages)."""
+import os
 import re
-def splash_svgs():
-    """Split the header lockup into the pick mark and the wordmark, each cropped to its own box, for the stacked splash."""
-    h=open('icons/header.svg').read()
-    paths=re.findall(r'<path([^>]*?)d="([^"]+)"',h)
-    out=[]
-    for attrs,d in paths:
-        m=re.search(r'translate\(([-\d.]+) ([-\d.]+)\)',attrs)
-        tx,ty=(float(m.group(1)),float(m.group(2))) if m else (0.0,0.0)
-        xs,ys,cx,cy,cmd,buf=[],[],0.0,0.0,'M',[]
-        for tok in re.findall(r'[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?',d):
-            if tok.isalpha(): cmd,buf=tok,[]; continue
-            buf.append(float(tok))
-            if cmd=='H': cx=buf.pop(); xs.append(cx); ys.append(cy)
-            elif cmd=='V': cy=buf.pop(); xs.append(cx); ys.append(cy)
-            elif len(buf)==2: cx,cy=buf; buf=[]; xs.append(cx); ys.append(cy)
-        x0,x1,y0,y1=min(xs),max(xs),min(ys),max(ys)
-        out.append(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0-2:.0f} {y0-2:.0f} {x1-x0+4:.0f} {y1-y0+4:.0f}" fill="#fff" aria-hidden="true"><path d="{d}"/></svg>')
-    return out
-_mk,_wm=splash_svgs()
-t=t.replace('<!--BRAND-->',open('icons/header.svg').read()).replace('<!--SPLASH-MARK-->',_mk).replace('<!--SPLASH-WORD-->',_wm).replace('/*CSS*/',css).replace('/*JS*/',js.replace('</script>','<\\/script>'))
-os.makedirs('dist',exist_ok=True)
-open('dist/index.html','w').write(t)
-open('dist/bundle.js','w').write(js)
 import shutil
-shutil.copy('sw.js','dist/sw.js')
-os.makedirs('docs',exist_ok=True); shutil.copy('dist/index.html','docs/index.html'); shutil.copy('sw.js','docs/sw.js')
-# Icons and manifest sit beside index.html in both outputs.
-ASSETS=['manifest.webmanifest']+[f for f in sorted(glob.glob('icons/*')) if f.endswith(('.png','.svg'))]
-for d in ('dist','docs'):
-    for f in ASSETS: shutil.copy(f, os.path.join(d, os.path.basename(f)))
-# comping guitar samples (CC0 Shinyguitar subset, see tools/make_guitar_sprite.py)
-if os.path.exists('assets/splash.mp3'):
-    shutil.copy('assets/splash.mp3','dist/splash.mp3'); shutil.copy('assets/splash.mp3','docs/splash.mp3')
-if os.path.exists('assets/guitar.mp3'):
-    shutil.copy('assets/guitar.mp3','dist/guitar.mp3'); shutil.copy('assets/guitar.mp3','docs/guitar.mp3')
-# lead sheet PDF fonts (Petaluma Script and a Petaluma subset, SIL OFL; see assets/fonts)
-for d in ('dist','docs'):
-    os.makedirs(os.path.join(d,'fonts'),exist_ok=True)
-    for f in glob.glob('assets/fonts/*'): shutil.copy(f, os.path.join(d,'fonts',os.path.basename(f)))
-print('built',len(t)//1024,'KB')
+from glob import glob
+
+# Script files in load order. Each file may use what the files above it set up. A new file must be added here.
+SCRIPTS = '''
+core/theory core/store
+songs/song-library songs/stock-songs
+audio/mic audio/speaker audio/latency
+band/band band/band-options audio/guitar-samples audio/fret-sound
+band/song-bars band/keys-phrasing band/rock band/meters band/arpeggios
+audio/splash-sound
+pathway/steps practice/session practice/landings pathway/stats
+ui/drawing ui/kit ui/band-options-sheet ui/home-staff ui/home-icons ui/repeat-picker ui/count-in
+app/app
+songs/chart-drawing songs/song-player songs/song-screens songs/forum-browser songs/chart-pdf songs/song-picker
+app/now-playing app/speaker-test
+'''.split()
+
+OUTPUTS = ('dist', 'docs')
+
+
+def read(path):
+    with open(path, encoding='utf-8') as f:
+        return f.read()
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
+def join_scripts():
+    listed = {f'src/{name}.js' for name in SCRIPTS}
+    found = {f.replace(os.sep, '/') for f in glob('src/*/*.js')} - set(INLINE_SCRIPTS.values())
+    if listed != found:
+        raise SystemExit(f'SCRIPTS in build.py is out of step with src/: {sorted(listed ^ found)}')
+    return ''.join(read(f'src/{name}.js') + '\n' for name in SCRIPTS)
+
+
+def path_bounds(d):
+    """The box around the end points of an SVG path made of absolute M, L, C, H and V commands."""
+    xs, ys, x, y, command, pending = [], [], 0.0, 0.0, 'M', []
+    for token in re.findall(r'[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?', d):
+        if token.isalpha():
+            command, pending = token, []
+            continue
+        pending.append(float(token))
+        if command == 'H':
+            x = pending.pop()
+        elif command == 'V':
+            y = pending.pop()
+        elif len(pending) == 2:
+            x, y = pending
+            pending = []
+        else:
+            continue
+        xs.append(x)
+        ys.append(y)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def splash_svgs(lockup):
+    """Split the header lockup into the pick mark and the wordmark, each cropped to its own box, for the stacked splash."""
+    svgs = []
+    for d in re.findall(r'<path[^>]*?d="([^"]+)"', lockup):
+        x0, y0, x1, y1 = path_bounds(d)
+        box = f'{x0 - 2:.0f} {y0 - 2:.0f} {x1 - x0 + 4:.0f} {y1 - y0 + 4:.0f}'
+        svgs.append(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" fill="#fff" aria-hidden="true"><path d="{d}"/></svg>')
+    return svgs
+
+
+INLINE_SCRIPTS = {}
+
+
+def build_page(js):
+    lockup = read('icons/header.svg')
+    mark, wordmark = splash_svgs(lockup)
+    parts = {
+        '<!--BRAND-->': lockup,
+        '<!--SPLASH-MARK-->': mark,
+        '<!--SPLASH-WORD-->': wordmark,
+        '/*CSS*/': read('src/shell/style.css'),
+        '/*JS*/': js.replace('</script>', '<\\/script>'),
+    }
+    page = read('src/shell/template.html')
+    for placeholder, content in parts.items():
+        page = page.replace(placeholder, content)
+    return page
+
+
+def copy_assets(out):
+    """Files served beside index.html."""
+    files = ['sw.js', 'manifest.webmanifest', 'assets/splash.mp3', 'assets/guitar.mp3']
+    files += [f for f in glob('icons/*') if f.endswith(('.png', '.svg'))]
+    for f in files:
+        shutil.copy(f, out)
+    os.makedirs(f'{out}/fonts', exist_ok=True)
+    for f in glob('assets/fonts/*'):
+        shutil.copy(f, f'{out}/fonts')
+
+
+js = join_scripts()
+page = build_page(js)
+for out in OUTPUTS:
+    write(f'{out}/index.html', page)
+    copy_assets(out)
+write('dist/bundle.js', js)
+print(f'built {len(page) // 1024} KB')
