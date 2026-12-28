@@ -34,7 +34,7 @@ html.splash #splash {
 }
 .spl-mark {
   position: absolute;
-  width: 20.4vh;
+  width: 14.4vh;
   transform: translate(-50%, -50%);
   will-change: transform, opacity;
 }

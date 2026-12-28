@@ -100,7 +100,7 @@
      Drawn on a canvas from the paths of the strings picture, which stays as the fallback. */
   (function () {
     var HZ = [0, 6.2, 6.9, 7.6, 8.4, 9.2] /* slow enough to see */,
-      SIZE = 9,
+      SIZE = 2.6 /* the chord is played softly */,
       RING = 760,
       NUT = -300,
       LEN = 990,
@@ -143,7 +143,7 @@
     function blur(i, L, t) {
       var a = wave[0] * Math.exp((NOTES[i] - t) / RING) * Math.min(1, (t - NOTES[i]) / 30) * Math.min(1, (REST - t) / 500),
         y;
-      cx.globalAlpha = 0.24;
+      cx.globalAlpha = 0.16;
       cx.fillStyle = L.c;
       cx.beginPath();
       for (y = -5; y <= 580; y += 15) cx.lineTo(L.x - L.w / 2 - a * Math.sin((Math.PI * (y - NUT)) / LEN), y);

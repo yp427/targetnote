@@ -160,7 +160,9 @@ def home_bridge():
 
 
 def home_dots():
-    return ''.join(blob(HX[i], y, 19.5, 51 + k, c, label=d) for k, (i, y, d, c) in enumerate(CHORD))
+    r = 16.5
+    return ''.join(f'<circle cx="{HX[i] + 2:.1f}" cy="{y + 3}" r="{r}" fill="#000" opacity=".25"/><circle cx="{HX[i]:.1f}" cy="{y}" r="{r}" fill="{c}"/>'
+                   f'<text x="{HX[i]:.1f}" y="{y + 6}" text-anchor="middle" font-family="Titan One,Arial Black,sans-serif" font-weight="900" font-size="17" fill="{INK}">{d}</text>' for i, y, d, c in CHORD)
 
 
 def home():
@@ -195,7 +197,7 @@ def home_quiet():
     s += '<rect x="229" y="694" width="600" height="46" rx="8" fill="var(--hb)"/>' + f'<rect x="{HX[0] - 9}" y="686" width="600" height="8" rx="3" fill="var(--hs)"/>'
     s += ''.join(f'<path d="M{x:.1f} -300V688" stroke="var(--hs)" stroke-width="{w * .55 + .5:.1f}"/><circle cx="{x:.1f}" cy="718" r="5" fill="var(--hs)"/>' for x, w in zip(HX, SW))
     v = {'R': '--R', '3': '--T', '5': '--F'}
-    s += ''.join(f'<circle cx="{HX[i]:.1f}" cy="{y - 1}" r="17" fill="var({v[d]})"/><text x="{HX[i]:.1f}" y="{y + 5}" text-anchor="middle" font-size="17" font-weight="800" fill="var(--ink)">{d}</text>' for i, y, d, _ in CHORD)
+    s += ''.join(f'<circle cx="{HX[i]:.1f}" cy="{y - 1}" r="15.5" fill="var({v[d]})"/><text x="{HX[i]:.1f}" y="{y + 4.5}" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">{d}</text>' for i, y, d, _ in CHORD)
     return s
 
 
