@@ -277,12 +277,13 @@
   flex-wrap: wrap;
 }
 .heropic {
-  width: 64px;
+  min-width: 64px;
   display: flex;
   justify-content: center;
   flex: 0 0 auto;
 }
-.heropic .gl {
+/* a lone degree fills the slot; a row of them keeps its tile size */
+.heropic > .gl {
   --s: 60px !important;
 }
 .ctlrow {
