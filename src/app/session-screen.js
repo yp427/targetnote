@@ -27,7 +27,6 @@
       v.countdown,
       v.transition,
       v.ask,
-      v.answered,
       v.intro
     ].join('|');
     if (sig !== A.lastSig) {
@@ -127,7 +126,7 @@
     const playing = (spec.kind === 'degree' && (spec.mode === 'play' || v.phase === 'play')) || spec.kind === 'sweep';
     let ctl = '';
     if (spec.kind === 'name')
-      ctl = `${fbTxt}<div class="ansrow">${['R', '3', '5'].map(d => `<button class="btn gbtn${v.answered === d ? ' picked' : ''}" data-act="answer" data-v="${d}" aria-label="${CT.degWord(d, q)}">${K.glyph(d, q, 40)}</button>`).join('')}</div>`;
+      ctl = `${fbTxt}<div class="ansrow">${['R', '3', '5'].map(d => `<button class="btn gbtn" data-act="answer" data-v="${d}" aria-label="${CT.degWord(d, q)}">${K.glyph(d, q, 40)}</button>`).join('')}</div>`;
     else if (land) ctl = '<div id="landpanel"></div>';
     else if (playing) {
       if (spec.kind === 'sweep')

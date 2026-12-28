@@ -2090,7 +2090,7 @@ h2 .ic {
 .gbtn {
   min-height: 68px !important;
 }
-.gbtn.picked {
+.gbtn:active {
   border-color: var(--text);
 }
 .ovgrid {
@@ -12944,7 +12944,6 @@ CT.util = {
       const ms = Math.round(nowMs() - p.t0),
         ok = deg === p.tone.deg;
       const r = { d: 'name', g: p.tone.deg, c: ok ? 1 : 0, ms, e: ok ? 0 : 1, n: 1, p: ok ? undefined : deg };
-      this.view.answered = deg;
       if (p.timed) {
         p.pend.push(r);
         const cr = this.screenCredit(ms);
@@ -16622,7 +16621,6 @@ CT.util = {
       v.countdown,
       v.transition,
       v.ask,
-      v.answered,
       v.intro
     ].join('|');
     if (sig !== A.lastSig) {
@@ -16722,7 +16720,7 @@ CT.util = {
     const playing = (spec.kind === 'degree' && (spec.mode === 'play' || v.phase === 'play')) || spec.kind === 'sweep';
     let ctl = '';
     if (spec.kind === 'name')
-      ctl = `${fbTxt}<div class="ansrow">${['R', '3', '5'].map(d => `<button class="btn gbtn${v.answered === d ? ' picked' : ''}" data-act="answer" data-v="${d}" aria-label="${CT.degWord(d, q)}">${K.glyph(d, q, 40)}</button>`).join('')}</div>`;
+      ctl = `${fbTxt}<div class="ansrow">${['R', '3', '5'].map(d => `<button class="btn gbtn" data-act="answer" data-v="${d}" aria-label="${CT.degWord(d, q)}">${K.glyph(d, q, 40)}</button>`).join('')}</div>`;
     else if (land) ctl = '<div id="landpanel"></div>';
     else if (playing) {
       if (spec.kind === 'sweep')
@@ -17621,6 +17619,8 @@ CT.util = {
       if (e.target.dataset && e.target.dataset.act) CT.styleUI.change(e.target, styleAPI);
     });
     document.addEventListener('pointerdown', onPointer, { passive: false });
+    // iOS Safari shows :active styles only on pages that listen for touches
+    document.addEventListener('touchstart', () => {}, { passive: true });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && A.session && A.session.status === 'running') A.session.pause();
     });

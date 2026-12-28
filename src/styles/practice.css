@@ -253,7 +253,7 @@
 .gbtn {
   min-height: 68px !important;
 }
-.gbtn.picked {
+.gbtn:active {
   border-color: var(--text);
 }
 .ovgrid {

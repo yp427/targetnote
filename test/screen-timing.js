@@ -273,6 +273,35 @@ const ok = (cond, msg) => {
   ok(nm2.n === 1 && nm2.al === 2000, 'name prompt: n=1 at +1 gets 2 s');
   ok(nm2.tier === 'half' && nm2.pts === 0.5, 'name prompt answered at 2.5 s earns half (' + nm2.pts + ')');
 
+  // 4a. name buttons: outlined under the finger, plain again for the result and the next prompt
+  await page.evaluate(() => {
+    A.settings.screenTime = 'off';
+    A.result = null;
+    Object.assign(A.free, { drill: 'name', unit: 'ALL', quality: 'major', count: 10 });
+    A.startSession(A.freeCfg());
+  });
+  await page.waitForFunction(() => A.session && A.session.prompt && !A.session.prompt.resolved && document.querySelector('.ansrow .gbtn'));
+  await page.waitForTimeout(300);
+  const borders = () => page.evaluate(() => [...document.querySelectorAll('.ansrow .gbtn')].map(b => getComputedStyle(b).borderTopColor));
+  const plain = b => b.length === 3 && b.every(c => c === b[0]);
+  const deg = await page.evaluate(() => A.session.prompt.tone.deg);
+  const box = await page.locator(`.ansrow .gbtn[data-v="${deg}"]`).boundingBox();
+  const rest = await borders();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const down = await borders();
+  await page.mouse.up();
+  const after = await borders();
+  const answered = await page.evaluate(() => A.session.prompt.resolved);
+  await page.waitForFunction(() => A.session.view.promptNo === 2 && !A.session.prompt.resolved);
+  const next = await borders();
+  ok(plain(rest) && !plain(down), 'answer button is outlined while pressed');
+  ok(answered && plain(after) && plain(next), 'the outline is gone after the answer and on the next prompt');
+  await page.evaluate(() => {
+    A.session.cancel(false);
+    A.session = null;
+  });
+
   // 5. setting: segmented buttons, revert arrow, export/import
   // 4b. timer off (the default): no allowance, no timeout, notes still weighted
   const off = await page.evaluate(async () => {
