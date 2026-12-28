@@ -20,12 +20,12 @@
   const MIC_NOTE = 'The mic needs the app opened from its https address. Without it the backing still plays, unscored.';
 
   function titleHTML() {
-    let h = `<div class="title"><h1 class="tlogo">${brandSVG()}</h1></div>`;
+    let h = '';
     const act = CT.activeStore.get();
     if (act) h += pausedCard(act);
     const tile = k => `<button class="ptile" data-act="pick-path" data-v="${k}"><b>${PATHS[k].name}</b></button>`;
     h += `<div class="ptiles">${tile('screen')}${tile('guitar')}</div><button class="ptile wide" data-act="sg-lib"><b>Songbook</b></button>`;
-    return `<div class="landing">${CT.homeArt}${h}</div>`;
+    return `<div class="landing" role="group" aria-label="targetnote">${CT.homeArt}${h}</div>`;
   }
 
   function pausedCard(act) {
@@ -148,12 +148,6 @@
   }
 
   const howHTML = path => `<h2>How it works</h2>${CT.kit.howStrip(path)}${CT.kit.legend()}`;
-
-  // Brand lockup (mark + wordmark), inlined once in #brand by build.py.
-  function brandSVG() {
-    const el = document.querySelector('#brand svg');
-    return el ? el.outerHTML : 'targetnote';
-  }
 
   Object.assign(A.actions, {
     'pick-path'(d) {

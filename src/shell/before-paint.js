@@ -27,6 +27,6 @@
     sessionStorage.setItem('tn.splash', '1');
   } catch (e) {}
   if (show) h.classList.add('splash');
-  document.getElementById('themecolor').setAttribute('content', show ? '#000000' : h.dataset.tc);
+  document.getElementById('themecolor').setAttribute('content', show ? '#f05a28' : h.dataset.tc);
   document.getElementById('statusbar').setAttribute('content', h.dataset.sb);
 })();

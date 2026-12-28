@@ -77,13 +77,29 @@ def path_bounds(d):
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def outline(d):
+    """The pick shape around the bars of the mark: the convex outline of a path made of absolute M and L commands."""
+    points = sorted({(float(x), float(y)) for x, y in re.findall(r'(-?[\d.]+) (-?[\d.]+)', d)})
+    halves = []
+    for side in (points, points[::-1]):
+        half = []
+        for p in side:
+            while len(half) > 1 and (half[-1][0] - half[-2][0]) * (p[1] - half[-2][1]) <= (half[-1][1] - half[-2][1]) * (p[0] - half[-2][0]):
+                half.pop()
+            half.append(p)
+        halves += half[:-1]
+    return 'M' + 'L'.join(f'{x} {y}' for x, y in halves) + 'Z'
+
+
 def splash_svgs(lockup):
-    """Split the header lockup into the pick mark and the wordmark, each cropped to its own box, for the stacked splash."""
+    """Split the header lockup into the pick mark and the wordmark, each cropped to its own box, for the stacked splash.
+    The mark also gets the pick shape under its bars."""
     svgs = []
     for d in re.findall(r'<path[^>]*?d="([^"]+)"', lockup):
         x0, y0, x1, y1 = path_bounds(d)
         box = f'{x0 - 2:.0f} {y0 - 2:.0f} {x1 - x0 + 4:.0f} {y1 - y0 + 4:.0f}'
-        svgs.append(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" fill="#fff" aria-hidden="true"><path d="{d}"/></svg>')
+        under = '' if svgs else f'<path class="spl-paper" d="{outline(d)}"/>'
+        svgs.append(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" fill="#fff" aria-hidden="true">{under}<path class="spl-{'letters' if svgs else 'bars'}" d="{d}"/></svg>')
     return svgs
 
 
@@ -93,6 +109,7 @@ def build_page():
     mark, wordmark = splash_svgs(lockup)
     parts = {
         '<!--BRAND-->': lockup,
+        '<!--SPLASH-ART-->': read('src/shell/splash-art.html').strip(),
         '<!--SPLASH-MARK-->': mark,
         '<!--SPLASH-WORD-->': wordmark,
         '/*CSS*/': join('src/styles/{}.css', STYLES, glob('src/styles/*.css')),

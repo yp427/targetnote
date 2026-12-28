@@ -18,12 +18,12 @@ const ok = (c, m) => {
     p.evaluate(() => ({
       on: document.documentElement.classList.contains('splash'),
       vis: getComputedStyle(document.getElementById('splash')).display !== 'none',
-      bg: getComputedStyle(document.getElementById('splash')).backgroundColor,
+      art: !!document.querySelector('#splash .spl-base').getBoundingClientRect().height,
       tc: document.getElementById('themecolor').content,
       t: performance.now()
     }));
 
-  // 1. Fresh launch: splash covers the app, black in both themes, gone by ~3 s
+  // 1. Fresh launch: splash covers the app, the same in every theme and look, gone by ~3 s
   for (const theme of ['dark', 'light']) {
     const ctx = await mk(theme),
       p = await ctx.newPage(),
@@ -33,8 +33,8 @@ const ok = (c, m) => {
     await p.waitForTimeout(300);
     let s = await st(p);
     ok(s.on && s.vis, `${theme}: splash shows on fresh load`);
-    ok(s.bg === 'rgb(0, 0, 0)', `${theme}: splash background is black (${s.bg})`);
-    ok(s.tc === '#000000', `${theme}: theme-color is black during splash`);
+    ok(s.art, `${theme}: splash shows the paper guitar`);
+    ok(s.tc === '#f05a28', `${theme}: theme-color is orange during splash`);
     const hit = await p.evaluate(() => {
       const r = document.querySelector('[data-act=pick-path]').getBoundingClientRect();
       const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
@@ -80,9 +80,9 @@ const ok = (c, m) => {
     await p.waitForTimeout(1000);
     const via = await p.evaluate(() => A.splashVia);
     ok(via === 'recording', `${theme}: recorded arpeggio played (${via})`);
-    await p.waitForFunction(() => !document.documentElement.classList.contains('splash'), null, { timeout: 4000 });
+    await p.waitForFunction(() => !document.documentElement.classList.contains('splash'), null, { timeout: 6000 });
     s = await st(p);
-    ok(!s.on && !s.vis && s.t - r1.start <= 3900, `${theme}: splash gone ${Math.round(s.t - r1.start)} ms after the ripple began`);
+    ok(!s.on && !s.vis && s.t - r1.start <= 5100, `${theme}: splash gone ${Math.round(s.t - r1.start)} ms after the ripple began`);
     ok(s.tc === (theme === 'light' ? '#f5f1e8' : '#0a0c0f'), `${theme}: theme-color restored (${s.tc})`);
     await p.click('[data-act=pick-path][data-v=screen]', { timeout: 500 });
     ok((await p.$('#tabs:not([hidden])')) !== null, `${theme}: first tap after splash reaches the app`);

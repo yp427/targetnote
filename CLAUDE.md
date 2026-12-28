@@ -5,7 +5,7 @@ Design rules: DESIGN.md (read when the task touches the pathway, scoring or dril
 
 ## Never read by default
 - `.claude/skills/`: motion guidance (`emil-design-eng`, and `apple-design` for swipes and gestures). Open one only when Yash asks for motion work.
-- `src/styles/look-bold-art.css`, `src/ui/home-art.js`: drawings written by `tools/paper.py`.
+- `src/styles/look-bold-art.css`, `src/ui/home-art.js`, `src/shell/splash-art.html`: drawings written by `tools/paper.py`.
 - `docs/`, `dist/`: build output of `src/`. Rebuild them, don't read or diff them.
 - `assets/*.mp3`, `assets/fonts/`, `icons/*.png`.
 - When diffing a branch, start with `git diff --stat`, then `git diff A...B -- src/<file>`.
@@ -43,7 +43,7 @@ Design rules: DESIGN.md (read when the task touches the pathway, scoring or dril
 - A tap on an element with `data-act="name"` runs `A.actions.name(data, element, event)`. Lead sheet screens use `CT.songUI.actions` the same way. Put a new action in the file that draws its button.
 - `CT.Band` and `CT.Session` are classes spread over several files. `band.js` and `session.js` hold the core, and the other files add methods to the prototype.
 - Settings and their defaults are in `core/store.js`. Changing what a saved value means needs an upgrade step there.
-- `python3 tools/paper.py` draws the bold look's paper art and both home screens. It writes `look-bold-art.css` and `ui/home-art.js`: change the script, never those two files.
+- `python3 tools/paper.py` draws the bold look's paper art, both home screens and the splash. It writes `look-bold-art.css`, `ui/home-art.js` and `shell/splash-art.html`: change the script, never those files.
 - Internal names that differ from the screen: Tap is `screen`, Play is `guitar`, Open mode is `free`, the storage prefix is `ct1.`.
 
 ## Keeping the project lean (Yash's rule, 2026-12-14)

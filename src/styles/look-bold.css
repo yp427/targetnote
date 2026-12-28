@@ -117,7 +117,6 @@ html[data-look='bold'] .sgfab { background: #17120f; color: #f7e7c6; border-radi
 
 /* home */
 html[data-look='bold'] .landing { background: #f7b0bf }
-html[data-look='bold'] .landing .tlogo { color: #17120f }
 html[data-look='bold'] .landing .ptile b { font: 900 max(min(33px, 8.5vw), 3.9vh)/1 var(--cut); color: #17120f }
 
 html[data-look='bold'] :is(.staffwrap, .staffcard) { --sv-string: #5f4d38 }

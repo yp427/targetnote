@@ -1,4 +1,4 @@
-"""Draws the torn paper, the page backgrounds and the home screen art as SVG. Writes src/styles/look-bold-art.css and src/ui/home-art.js."""
+"""Draws the torn paper, the page backgrounds and the home screen art as SVG. Writes src/styles/look-bold-art.css, src/ui/home-art.js and src/shell/splash-art.html."""
 import math, random, base64
 INK, CREAM, GOLD, BLUE, PURP = '#17120f', '#f7e7c6', '#f2a71b', '#3d9fd6', '#a983dd'
 ORANGE, TEAL, PINK, WOOD, BRASS = '#f05a28', '#12766f', '#f7b0bf', '#3b2118', '#c08f45'
@@ -116,10 +116,14 @@ def blob(x, y, r, seed, fill, n=11, j=.045, label='', lc=INK, shadow=True):
     return s
 
 
+def disc(cx, cy, r, seed):
+    return f'<circle cx="{cx + 2}" cy="{cy + 4}" r="{r}" fill="#000" opacity=".22"/>' + blob(cx, cy, r, seed, INK, 26, .008, shadow=False)
+
+
 def rosette(cx, cy, r0, r1, n=34, seed=3, cols=(CREAM, ORANGE, GOLD), hole='#0c1917'):
     """Sound hole with a ring of inlaid paper chips."""
     q = random.Random(seed)
-    s = f'<circle cx="{cx + 2}" cy="{cy + 4}" r="{r1 + 5}" fill="#000" opacity=".22"/>' + blob(cx, cy, r1 + 5, seed, INK, 26, .008, shadow=False)
+    s = disc(cx, cy, r1 + 5, seed)
     for i in range(n):
         a, b = 2 * math.pi * (i + .07) / n, 2 * math.pi * (i + .93) / n
         a += q.uniform(-.012, .012)
@@ -152,6 +156,30 @@ def wide(tears, after, before=''):
     return f'<g class="wide">{before}{tiles}{after}</g>'
 
 
+def home_tears():
+    """The two torn sheets of the home screen: the teal body and the orange neck band."""
+    return torn(390, 568, 5, HOMETEAL, top=252, amp=6, core=9, slope=-12), torn(390, 292, 11, ORANGE, amp=6, core=9, slope=12)
+
+
+def home_neck(clip, right=398):
+    """Neck and frets, cut off along the tear of the orange sheet."""
+    a, _ = tear(390, 292, 11, 6, 9, slope=12)
+    s = f'<clipPath id="{clip}"><path d="M{pts(a)}L394 -5L-4 -5z"/></clipPath><g clip-path="url(#{clip})">' + quad(229, -20, right, 330, 31, WOOD, 2)
+    return s + ''.join(f'<path d="M{227 + d} {y}L{right + 2 - d} {y + k}L{right + 2 - d} {y + k + 5}L{227 + d} {y + 4}z" fill="{BRASS}"/>' for y, k, d in ((9, 2, 0), (74, -2, 1), (139, 2, 0), (204, -2, 1), (269, 2, 0))) + '</g>'
+
+
+def home_bridge():
+    """The strings on the pink band and the bridge they end at."""
+    s = strings(568, 706, INK, HX, .12, .85) + quad(231, 690, 404, 738, 21, INK) + quad(239, 682, 380, 695, 22, CREAM, 1.5, 0)
+    return s + ''.join(blob(x, 718, 6, 40 + i, CREAM, 8, .06, shadow=False) for i, x in enumerate(HX))
+
+
+def home_dots():
+    r = 16.5
+    return ''.join(f'<circle cx="{HX[i] + 2:.1f}" cy="{y + 3}" r="{r}" fill="#000" opacity=".25"/><circle cx="{HX[i]:.1f}" cy="{y}" r="{r}" fill="{c}"/>'
+                   f'<text x="{HX[i]:.1f}" y="{y + 6}" text-anchor="middle" font-family="Titan One,Arial Black,sans-serif" font-weight="900" font-size="17" fill="{INK}">{d}</text>' for i, y, d, c in CHORD)
+
+
 def home():
     """Three equal bands. The guitar stays right of x = 225, so the left side is clear for the names."""
     H, r1, r2 = 844, 292, 568
@@ -159,20 +187,16 @@ def home():
     cx = sum(xs) / 6
     s = f'<rect width="390" height="{H}" fill="{PINK}"/>'
     # songbook: strings run to the bridge
-    s += strings(r2, 706, INK, xs, .12, .85)
-    s += quad(231, 690, 404, 738, 21, INK) + quad(239, 682, 380, 695, 22, CREAM, 1.5, 0)
-    s += ''.join(blob(x, 718, 6, 40 + i, CREAM, 8, .06, shadow=False) for i, x in enumerate(xs))
+    s += home_bridge()
     # play: the body
-    body, neck = torn(390, r2, 5, HOMETEAL, top=r1 - 40, amp=6, core=9, slope=-12), torn(390, r1, 11, ORANGE, amp=6, core=9, slope=12)
+    body, neck = home_tears()
     s += f'<g id="tb">{body}</g>'
     s += rosette(cx, 432, 63, 84, 30)
     # tap: the neck
     s += f'<g id="tn">{neck}</g>' + wide('<use href="#tn"/>', grain(1560, H, -1560))
-    a, _ = tear(390, r1, 11, 6, 9, slope=12)
-    s += f'<clipPath id="n"><path d="M{pts(a)}L394 -5L-4 -5z"/></clipPath><g clip-path="url(#n)">' + quad(229, -20, 398, 330, 31, WOOD, 2)
-    s += ''.join(f'<path d="M{227 + d} {y}L{400 - d} {y + k}L{400 - d} {y + k + 5}L{227 + d} {y + 4}z" fill="{BRASS}"/>' for y, k, d in ((9, 2, 0), (74, -2, 1), (139, 2, 0), (204, -2, 1), (269, 2, 0))) + '</g>'
+    s += home_neck('n')
     s += strings(-5, r2 + 2, CREAM, xs, .3, .85)
-    s += ''.join(blob(xs[i], y, 19.5, 51 + k, c, label=d) for k, (i, y, d, c) in enumerate(CHORD))
+    s += home_dots()
     s = wide('<use href="#tb"/>', '', f'<rect x="-1560" width="1560" height="{H}" fill="{PINK}"/>') + s
     return s
 
@@ -188,7 +212,7 @@ def home_quiet():
     s += '<rect x="229" y="694" width="600" height="46" rx="8" fill="var(--hb)"/>' + f'<rect x="{HX[0] - 9}" y="686" width="600" height="8" rx="3" fill="var(--hs)"/>'
     s += ''.join(f'<path d="M{x:.1f} -300V688" stroke="var(--hs)" stroke-width="{w * .55 + .5:.1f}"/><circle cx="{x:.1f}" cy="718" r="5" fill="var(--hs)"/>' for x, w in zip(HX, SW))
     v = {'R': '--R', '3': '--T', '5': '--F'}
-    s += ''.join(f'<circle cx="{HX[i]:.1f}" cy="{y - 1}" r="17" fill="var({v[d]})"/><text x="{HX[i]:.1f}" y="{y + 5}" text-anchor="middle" font-size="17" font-weight="800" fill="var(--ink)">{d}</text>' for i, y, d, _ in CHORD)
+    s += ''.join(f'<circle cx="{HX[i]:.1f}" cy="{y - 1}" r="15.5" fill="var({v[d]})"/><text x="{HX[i]:.1f}" y="{y + 4.5}" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">{d}</text>' for i, y, d, _ in CHORD)
     return s
 
 
@@ -209,6 +233,33 @@ def drill(kind):
     g, dk = {'tap': (ORANGE, '#d94a1a'), 'play': (TEAL, '#0c5d58'), 'songs': (PINK, '#ee93a8')}[kind]
     s = f'<rect width="390" height="844" fill="{dk}"/>' + torn(390, 408, {'tap': 61, 'play': 62, 'songs': 63}[kind], g, amp=7, core=7, slope=-26)
     return s
+
+
+def splash():
+    """The launch splash: the home screen guitar in the same units, so that it can move to its place there (shell/splash.js).
+    First what shows from the start, with a plain black disc as wide as the sound hole and its ring, and paper on both sides.
+    Then what fades in at the end: the ring, the chord and the bridge."""
+    cx = sum(HX) / 6
+    body, neck = home_tears()
+    tiles = lambda i: ''.join(f'<use href="#{i}" transform="{t}"/>' for t in ('translate(-1560)', 'translate(-780) scale(-1 1)', 'translate(-780)', 'scale(-1 1)', 'translate(780) scale(-1 1)', 'translate(780)'))
+
+    def sheet(i, t):
+        """One torn sheet and its mirror images. The shadows are one shape, so they don't add up where the images meet."""
+        shadow, paper = t.split('/>', 1)
+        return f'<g opacity=".22"><g id="s{i}s">{shadow.replace(' opacity="0.22"', '')}/></g>{tiles(f"s{i}s")}</g><g id="s{i}">{paper}</g>{tiles(f"s{i}")}'
+
+    s = f'<rect x="-1560" y="-400" width="2730" height="1700" fill="{PINK}"/>'
+    s += f'{sheet("b", body)}' + disc(cx, 432, 89, 3)
+    s += f'{sheet("n", neck)}' + home_neck('sc', 386)
+    _, edge = tear(390, 568, 5, 6, 9, slope=-12)
+    # the strings apart: shell/splash.js plucks them on a canvas made from this drawing
+    lines = f'<clipPath id="st"><path d="M{pts(edge)}L396 -5L-4 -5z"/></clipPath><g clip-path="url(#st)">' + strings(-5, 580, CREAM, HX, .3, .85) + '</g>'
+    late = '<clipPath id="se"><path d="M384 -5H404V300H384z"/></clipPath><g clip-path="url(#se)">' + home_neck('sd') + '</g>' + rosette(cx, 432, 63, 84, 30).replace(disc(cx, 432, 89, 3), '')
+    late += f'<clipPath id="sr"><circle cx="{cx}" cy="432" r="89"/></clipPath><g clip-path="url(#sr)">' + strings(340, 524, CREAM, HX, .3, .85) + '</g>' + home_dots()
+    late += f'<clipPath id="su"><path d="M{pts(edge)}L396 760L-4 760z"/></clipPath><g clip-path="url(#su)">' + home_bridge() + strings(550, 570, CREAM, HX, .3, .85) + '</g>'
+    # its own name for the shadow filter: Safari can't use one from a hidden drawing, and the home screen has the same filter
+    one = lambda cls, body: svg(390, 844, body.replace('#ts)', '#sts)').replace('id="ts"', 'id="sts"'), 'none').replace('<svg ', f'<svg class="{cls}" ', 1)
+    return one('spl-base', s) + one('spl-strings', lines) + one('spl-late', late)
 
 
 def strip(fill, seed, h, y, up=False, amp=4, core=6, w=390):
@@ -235,3 +286,5 @@ def art(cls, body):
 
 with open('src/ui/home-art.js', 'w') as f:
     f.write("// The home screen drawings, bold then simple. Written by tools/paper.py, do not edit by hand.\nCT.homeArt = `" + art('', home() + grain(390, 844)) + art(' quiet', home_quiet()) + "`;\n")
+with open('src/shell/splash-art.html', 'w') as f:
+    f.write('<!-- The splash guitar. Written by tools/paper.py, do not edit by hand. -->' + splash() + '\n')
