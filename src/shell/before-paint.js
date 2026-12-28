@@ -1,14 +1,18 @@
 /* Theme before first paint: dark (default), light or auto (follows the system). */
 (function () {
-  var t = 'dark';
+  var t = 'dark',
+    k = 'bold';
   try {
-    t = (JSON.parse(localStorage.getItem('ct1.settings') || '{}') || {}).theme || 'dark';
+    var S = JSON.parse(localStorage.getItem('ct1.settings') || '{}') || {};
+    t = S.theme || 'dark';
+    if (S.look === 'simple') k = 'simple';
   } catch (e) {}
   if (t === 'auto') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   var L = t === 'light',
     h = document.documentElement;
   h.setAttribute('data-theme', L ? 'light' : 'dark');
   h.dataset.tc = L ? '#f5f1e8' : '#0a0c0f';
+  h.dataset.look = k;
   h.dataset.sb = 'default';
   /* Splash: once per app launch. sessionStorage lives as long as the tab or home-screen app process, so a reload,
    a bfcache restore or a resume from the background skips it; closing and reopening the app starts a new session. */

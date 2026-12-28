@@ -11,6 +11,7 @@
     document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
     const h = document.documentElement;
     h.dataset.tc = light ? '#f5f1e8' : '#0a0c0f';
+    h.dataset.look = A.settings.look === 'simple' ? 'simple' : 'bold';
     h.dataset.sb = 'default';
     if (h.classList.contains('splash')) return; // the splash keeps the bars black and restores these when it ends
     const tc = document.getElementById('themecolor');

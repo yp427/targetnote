@@ -7,7 +7,7 @@
   // Settings groups that can go back to their defaults with the revert button by their heading.
   // Mic calibration, the pathway, data and the per-style band options (which have their own restore) are left out.
   const SET_GROUPS = {
-    appearance: ['theme'],
+    appearance: ['look', 'theme'],
     instrument: ['instrument', 'electricLimit'],
     listening: ['micSens', 'micOffsetMs', 'keysWithMic', 'strictOctave'],
     practice: ['quality', 'promptCount', 'keyOrder', 'showRoots', 'shapeDiagram', 'fretSound', 'countIn', 'metronomeCall', 'wakeLock'],
@@ -35,7 +35,15 @@
   function settingsHTML() {
     const st = A.settings;
     let h = `<div class="hhead"><h1>Settings</h1><div class="grow"></div>${pathToggle(A.pathway || 'screen')}</div><div class="sub">${CT.store.ok() ? 'Saved on this device' : 'Storage is blocked here. Export your data to keep it.'}</div>`;
-    h += `${groupHead('Appearance', 'appearance')}<div class="card"><div class="field" style="margin:0"><label>Theme</label>${seg(
+    h += `${groupHead('Appearance', 'appearance')}<div class="card"><div class="field" style="margin:0"><label>Look</label>${seg(
+      'set',
+      'look',
+      [
+        ['bold', 'Bold'],
+        ['simple', 'Simple']
+      ],
+      st.look
+    )}</div><div class="field themefield"><label>Theme</label>${seg(
       'set',
       'theme',
       [
@@ -118,7 +126,7 @@
       )}</div>
       ${sw('fretSound', 'Fret sounds', 'Tapping a fret on the diagram plays its note')}${sw('countIn', 'Count-in bar before backing tracks')}${sw('metronomeCall', 'Metronome click during guitar prompts')}${sw('wakeLock', 'Keep the screen awake in sessions')}</div>`;
     const timed = st.screenTime !== 'off';
-    h += `${groupHead('Screen practice', 'screen')}<div class="card"><div class="switch" data-act="scr-timer" style="margin-top:0"><div><div>Timer</div></div><div class="tg${timed ? ' on' : ''}"></div></div>${timed ? range('screenTime', 'Extra seconds', 1, 10, 1, RANGEFMT.screenTime) : ''}</div>`;
+    h += `${groupHead('Tap practice', 'screen')}<div class="card"><div class="switch" data-act="scr-timer" style="margin-top:0"><div><div>Timer</div></div><div class="tg${timed ? ' on' : ''}"></div></div>${timed ? range('screenTime', 'Extra seconds', 1, 10, 1, RANGEFMT.screenTime) : ''}</div>`;
     h += `${groupHead('Mastery', 'mastery')}<div class="card">${range('accPct', 'Accuracy needed', 70, 100, 1, RANGEFMT.accPct)}${range('speedMs', 'Response time per target', 1000, 4000, 100, RANGEFMT.speedMs)}
       <div class="field"><label>Clean sessions in a row</label>${seg(
         'set',
@@ -141,7 +149,7 @@
         ],
         st.minKeys
       )}</div>
-      <div class="small">Screen levels pass with one set at the accuracy above. Guitar steps need that many passing sessions in a row, covering at least that many keys, with each note played within the response time (plus half a second for the guitar). Landings must average within 170 ms of the beat.</div></div>`;
+      <div class="small">Tap levels pass with one set at the accuracy above. Play steps need that many passing sessions in a row, covering at least that many keys, with each note played within the response time (plus half a second for the guitar). Landings must average within 170 ms of the beat.</div></div>`;
     h += `${groupHead('Landings', 'landings')}<div class="card"><div class="field" style="margin-top:0"><label>Where to land</label>${seg(
       'set',
       'timing',
@@ -239,7 +247,7 @@
     set(d) {
       const v = parseV(d.v);
       setS(d.k, v);
-      if (d.k === 'theme') applyTheme();
+      if (d.k === 'theme' || d.k === 'look') applyTheme();
       if (d.k === 'micSens' && A.mic) A.mic.refreshGate();
       A.render();
     },

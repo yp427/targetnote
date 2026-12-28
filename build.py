@@ -16,8 +16,8 @@ band/song-bars band/keys-phrasing band/rock band/meters band/arpeggios
 pathway/steps pathway/scoring pathway/mastery pathway/stats
 practice/metronome practice/session practice/prompts practice/answers practice/landings
 ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit
-ui/band-options-sheet ui/home-staff ui/home-icons ui/repeat-picker ui/count-in
-app/state app/theme app/controls app/audio-engine app/fit-screen app/start-session
+ui/band-options-sheet ui/home-art ui/repeat-picker ui/count-in
+app/state app/theme app/look app/controls app/audio-engine app/fit-screen app/start-session
 app/home-screen app/open-screen app/log-screen app/settings-screen app/sheets
 app/landing-panel app/session-screen app/results-screen app/calibration app/open-band-options app/splash app/main
 songs/chart-drawing songs/song-player songs/chart-pdf songs/forum-browser
@@ -30,6 +30,7 @@ app/song-picker app/now-playing app/speaker-test
 STYLES = '''
 theme base session kit home practice header caged-diagram band-options settings results
 lead-sheets chart-editor lead-sheet-practice song-picker repeat-picker count-in splash
+look look-simple look-bold-art look-bold look-bold-space
 '''.split()
 
 OUTPUTS = ('dist', 'docs')

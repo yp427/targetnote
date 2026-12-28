@@ -1,0 +1,18 @@
+/* Simple look: the calm version. One flat ground, one accent colour a section, follows the light and dark theme. */
+html[data-look='simple'][data-look][data-look] { --herobg: var(--panel); --herobd: transparent }
+html[data-look='simple'] { --acc: #ff7d4d; --accd: #46210f; --accb: transparent; --accs: #2a1a13; --onacc: #1c0a03; --good: #46c9a4; --herobg: var(--panel); --herobd: transparent; --curbg: var(--accs); --curbd: var(--acc); --lvoff: #6b3a24 }
+html[data-look='simple'][data-sec='play'] { --acc: #35bdb0; --accd: #0f3a37; --accs: #0f2826; --onacc: #04201d; --lvoff: #1f5a55 }
+html[data-look='simple'][data-sec='songs'] { --acc: #f58ba4; --accd: #4a2230; --accs: #2c1a20; --onacc: #2a0a13; --lvoff: #6e3646 }
+html[data-look='simple'][data-theme='light'] { --acc: #c4400f; --accd: #fbdccd; --accs: #fdeee6; --onacc: #fff; --good: #0b7a5e; --lvoff: #eab79f }
+html[data-look='simple'][data-theme='light'][data-sec='play'] { --acc: #0f6f68; --accd: #cfe8e4; --accs: #e4f2ef; --lvoff: #9fcbc6 }
+html[data-look='simple'][data-theme='light'][data-sec='songs'] { --acc: #b02a55; --accd: #f8d7e0; --accs: #fcebf0; --lvoff: #e6a9ba }
+html[data-look='simple'] :is(.card, .lvtile, .sttile, .howc, .stat, .sglist, .stepper, .seg, .chip, .iconbtn, .micstrip, .ipill, .ptoggle, .sgsearch, .sgpills, .so-tile, .so-st, .microw, .cchip, .staffwrap) { border-color: transparent }
+html[data-look='simple'] h2 { font-size: 16px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--text) }
+html[data-look='simple'] .so-lab { font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--text) }
+html[data-look='simple'] .caps { text-transform: none; letter-spacing: 0 }
+html[data-look='simple'] #tabs { border-top-color: transparent; background: var(--panel) }
+html[data-look='simple'] .btn.primary { border-radius: 14px }
+/* home: the same guitar as the bold look, drawn flat in quiet colours */
+html[data-look='simple'] .landing { --hg1: #2a1c16; --hg2: #14292a; --hg3: #2b1d26; --hw: #1a1210; --hf: #5c4636; --hs: #b9ab97; --hi: #0c1113; --hb: #120d0f; --hr1: #8a5a3c; --hr2: #3d7d76; background: var(--hg3) }
+html[data-look='simple'][data-theme='light'] .landing { --hg1: #f1ddcf; --hg2: #d3e3de; --hg3: #efdade; --hw: #a88468; --hf: #cdb196; --hs: #fbf6ec; --hi: #40504e; --hb: #7c5e4c; --hr1: #c98a66; --hr2: #6fa49c }
+html[data-look='simple'] .landing .ptile b { font-size: max(min(32px, 8.2vw), 3.8vh); line-height: 1; font-weight: 700; color: var(--text) }

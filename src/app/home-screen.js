@@ -6,14 +6,12 @@
 
   const PATHS = {
     screen: {
-      name: 'Screen',
-      line: 'Tap chord tones on a fretboard diagram. No guitar needed.',
-      short: 'Tap tones on a fretboard diagram.'
+      name: 'Tap',
+      line: 'Tap chord tones on a fretboard diagram. No guitar needed.'
     },
     guitar: {
-      name: 'Guitar',
-      line: 'Play chord tones on your guitar. The app listens through the mic.',
-      short: 'Play tones on your guitar. The mic listens.'
+      name: 'Play',
+      line: 'Play chord tones on your guitar. The app listens through the mic.'
     }
   };
 
@@ -22,14 +20,12 @@
   const MIC_NOTE = 'The mic needs the app opened from its https address. Without it the backing still plays, unscored.';
 
   function titleHTML() {
-    const st = A.settings;
     let h = `<div class="title"><h1 class="tlogo">${brandSVG()}</h1></div>`;
     const act = CT.activeStore.get();
     if (act) h += pausedCard(act);
-    const tile = k =>
-      `<button class="ptile${st.pathway === k ? ' last' : ''}" data-act="pick-path" data-v="${k}"><span class="pico big">${CT.homeIcon(k)}</span><b>${PATHS[k].name}</b><span class="pdesc">${PATHS[k].short}</span></button>`;
-    h += `<div class="pickwrap"><h2 class="pickh">Pick a pathway</h2><div class="ptiles">${tile('screen')}${tile('guitar')}</div><button class="ptile wide" data-act="sg-lib"><span class="pico big wide">${CT.homeStaff()}</span><b>Lead Sheets</b><span class="pdesc">Charts of real songs to play and practise over.</span></button></div>`;
-    return `<div class="landing">${h}</div>`;
+    const tile = k => `<button class="ptile" data-act="pick-path" data-v="${k}"><b>${PATHS[k].name}</b></button>`;
+    h += `<div class="ptiles">${tile('screen')}${tile('guitar')}</div><button class="ptile wide" data-act="sg-lib"><b>Songbook</b></button>`;
+    return `<div class="landing">${CT.homeArt}${h}</div>`;
   }
 
   function pausedCard(act) {
@@ -39,7 +35,7 @@
 
   function pathToggle(path) {
     const I = CT.kit.I;
-    return `<div class="ptoggle"><button class="${path === 'screen' ? 'on' : ''}" data-act="pick-path" data-v="screen" aria-label="Screen pathway">${I('phone', 18)}</button><button class="${path === 'guitar' ? 'on' : ''}" data-act="pick-path" data-v="guitar" aria-label="Guitar pathway">${I('guitar', 20)}</button><button class="${path === 'sheets' ? 'on' : ''}" data-act="sg-lib" aria-label="Lead sheets">${I('clef', 22)}</button></div>`;
+    return `<div class="ptoggle"><button class="${path === 'screen' ? 'on' : ''}" data-act="pick-path" data-v="screen" aria-label="Tap">${I('phone', 18)}</button><button class="${path === 'guitar' ? 'on' : ''}" data-act="pick-path" data-v="guitar" aria-label="Play">${I('guitar', 20)}</button><button class="${path === 'sheets' ? 'on' : ''}" data-act="sg-lib" aria-label="Songbook">${I('clef', 22)}</button></div>`;
   }
 
   function homeHTML() {

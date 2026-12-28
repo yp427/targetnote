@@ -5,6 +5,7 @@ Design rules: DESIGN.md (read when the task touches the pathway, scoring or dril
 
 ## Never read by default
 - `.claude/skills/`: motion guidance (`emil-design-eng`, and `apple-design` for swipes and gestures). Open one only when Yash asks for motion work.
+- `src/styles/look-bold-art.css`, `src/ui/home-art.js`: drawings written by `tools/paper.py`.
 - `docs/`, `dist/`: build output of `src/`. Rebuild them, don't read or diff them.
 - `assets/*.mp3`, `assets/fonts/`, `icons/*.png`.
 - When diffing a branch, start with `git diff --stat`, then `git diff A...B -- src/<file>`.
@@ -31,10 +32,10 @@ Design rules: DESIGN.md (read when the task touches the pathway, scoring or dril
 | pathway | steps, scoring, mastery, log summaries | guided-guitar, guided-landings, screen, screen-order |
 | practice | a session: prompts, judging answers, landings | play-drills, landings, landings-landscape, screen-timing, screen-variety, lifecycle |
 | ui | drawing: fretboard, staff, diagram, icons, band options sheet, count-in | landing-staff, band-options, count-in |
-| app | the pages, starting sessions, calibration, taps, start-up | all-screens, navigation, fit-screen, step-pictures, splash, now-playing, song-picker |
+| app | the pages, starting sessions, calibration, taps, start-up | all-screens, navigation, resume, fit-screen, step-pictures, splash, now-playing, song-picker |
 | song-screens | lead sheet library, chart editor, playing and practising a song | songs, playlists, live |
 | shell | page template and the scripts that run before the app loads | splash |
-| styles | CSS, one file per area. Colours only through the variables in `theme.css` | fit-screen |
+| styles | CSS, one file per area. Colours only through the variables in `theme.css`. `look*.css` hold the two looks (Settings > Look: bold, simple) | fit-screen |
 
 ## How the code fits together
 - `CT` is the one global. Each file wraps itself in a function, takes what it needs from `CT` and adds its own part.
@@ -42,7 +43,8 @@ Design rules: DESIGN.md (read when the task touches the pathway, scoring or dril
 - A tap on an element with `data-act="name"` runs `A.actions.name(data, element, event)`. Lead sheet screens use `CT.songUI.actions` the same way. Put a new action in the file that draws its button.
 - `CT.Band` and `CT.Session` are classes spread over several files. `band.js` and `session.js` hold the core, and the other files add methods to the prototype.
 - Settings and their defaults are in `core/store.js`. Changing what a saved value means needs an upgrade step there.
-- Internal names that differ from the screen: Open mode is `free`, the storage prefix is `ct1.`.
+- `python3 tools/paper.py` draws the bold look's paper art and both home screens. It writes `look-bold-art.css` and `ui/home-art.js`: change the script, never those two files.
+- Internal names that differ from the screen: Tap is `screen`, Play is `guitar`, Open mode is `free`, the storage prefix is `ct1.`.
 
 ## Keeping the project lean (Yash's rule, 2026-12-14)
 - A new feature gets its own file in the folder it belongs to. Keep files under about 500 lines.

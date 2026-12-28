@@ -11,7 +11,7 @@
     });
     return {
       kind: 'guided',
-      title: (plan.screen ? 'Screen' : CT.unitById(plan.unitId).name) + ' · ' + CT.stepDef(plan.main).title,
+      title: (plan.screen ? 'Tap' : CT.unitById(plan.unitId).name) + ' · ' + CT.stepDef(plan.main).title,
       quality: st.quality,
       style: st.style,
       input: plan.screen ? 'self' : 'mic',

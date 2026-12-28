@@ -69,7 +69,8 @@
     const c0 = Math.max(1, lo),
       cols = hi - c0 + 1,
       open = lo === 0;
-    const cell = 30,
+    // o.wide: a length of neck this many units wide, with the strings and frets running on past both ends
+    const cell = o.wide ? Math.max(30, Math.min(58, (o.wide - 60) / (cols + (open ? 0.55 : 0)))) : 30,
       sp = 12,
       left = 12 + (open ? cell * 0.55 : 0),
       top = 11,
@@ -120,8 +121,13 @@
       const nut = f === 0;
       g += `<line x1="${xb(f)}" x2="${xb(f)}" y1="${top - (nut ? 2 : 0)}" y2="${bot + (nut ? 2 : 0)}" stroke="${nut ? 'var(--sv-slash)' : 'var(--sv-cfret)'}" stroke-width="${nut ? 3 : 1.2}"/>`;
     }
+    if (o.wide)
+      for (let i = 1; i < 20; i++)
+        [x1 + i * cell, ...(open ? [] : [x0 - i * cell])].forEach(x => {
+          g += `<line x1="${x}" x2="${x}" y1="${top}" y2="${bot}" stroke="var(--sv-cfret)" stroke-width="1.2"/>`;
+        });
     for (let s = 0; s < 6; s++)
-      g += `<line x1="${open ? left - cell * 0.75 : x0}" x2="${x1}" y1="${ys(s)}" y2="${ys(s)}" stroke="var(--sv-cstring)" stroke-width="${(1.5 - s * 0.12).toFixed(2)}"/>`;
+      g += `<line x1="${o.wide ? -900 : open ? left - cell * 0.75 : x0}" x2="${o.wide ? W + 900 : x1}" y1="${ys(s)}" y2="${ys(s)}" stroke="var(--sv-cstring)" stroke-width="${(1.5 - s * 0.12).toFixed(2)}"/>`;
     // each shape's chord voicing is joined string to string; a tone takes the colour of the voicing it belongs to,
     // otherwise of the shape whose window holds it (nearest centre where windows overlap)
     const tones = pl.tones || [],

@@ -73,7 +73,8 @@
     fretSound: true,
     screenTime: 'off', // 'off' (untimed, default) or seconds added to the note count for full credit: 1..10
     shapeDiagram: 'always', // always | after | off: the CAGED shape diagram on prompts
-    theme: 'dark' // dark | light | auto (follows the system)
+    look: 'bold', // bold | simple
+    theme: 'dark' // dark | light | auto (follows the system); the bold look has its own colours
   };
   function settings() {
     const s = get('settings', {});
