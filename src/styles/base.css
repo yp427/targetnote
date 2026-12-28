@@ -1,0 +1,457 @@
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    15px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    'SF Pro Text',
+    system-ui,
+    Segoe UI,
+    Roboto,
+    sans-serif;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+/* No text selection, callouts or zoom gestures anywhere; inputs stay editable and use 16px so iOS does not zoom on focus. */
+html,
+body {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+select,
+[contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+  font-size: max(16px, 1em);
+}
+/* Practice screens (a running session or its results) are locked to the viewport. */
+html.fit,
+html.fit body {
+  overflow: hidden;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+}
+html.fit #view {
+  overflow: hidden;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+  border: 0;
+  background: none;
+}
+#app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+  margin: 0 auto;
+  position: relative;
+}
+#view {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: calc(var(--safe-t) + 14px) 16px 24px;
+  -webkit-overflow-scrolling: touch;
+}
+#tabs {
+  display: flex;
+  border-top: 1px solid var(--line);
+  background: var(--tabbg);
+  padding-bottom: var(--safe-b);
+}
+#tabs button {
+  flex: 1;
+  padding: 10px 0 9px;
+  color: var(--dim);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+#tabs button svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#tabs button.on {
+  color: var(--acc);
+}
+h1 {
+  font-size: 26px;
+  margin: 2px 0 2px;
+  letter-spacing: -0.02em;
+}
+h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--dim);
+  margin: 22px 2px 8px;
+  font-weight: 600;
+}
+.sub {
+  color: var(--dim);
+  font-size: 13px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 14px;
+  margin: 0 0 10px;
+}
+.card.hero {
+  background: var(--herobg);
+  border-color: var(--herobd);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 13px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+.btn.primary {
+  background: var(--acc);
+  color: var(--onacc);
+  border-color: transparent;
+}
+.btn.ghost {
+  background: transparent;
+}
+.btn.bad {
+  color: var(--bad);
+}
+.btn.block {
+  display: flex;
+  width: 100%;
+}
+.btn.sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn[disabled] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 600;
+}
+.chip.on {
+  background: var(--accd);
+  color: var(--acc);
+  border-color: var(--accb);
+}
+.chip.lock {
+  opacity: 0.45;
+}
+.seg {
+  display: flex;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+.seg button {
+  flex: 1;
+  padding: 8px 6px;
+  border-radius: 9px;
+  color: var(--dim);
+  font-weight: 600;
+  font-size: 13px;
+}
+.seg button.on {
+  background: var(--accd);
+  color: var(--acc);
+}
+.big-n {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.grid4 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.stat {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+}
+.stat .l {
+  color: var(--dim);
+  font-size: 12px;
+}
+.stat .d {
+  font-size: 12px;
+  color: var(--dim);
+}
+.up {
+  color: var(--good);
+}
+.down {
+  color: var(--bad);
+}
+.pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--panel2);
+  color: var(--dim);
+}
+.pill.ok {
+  background: var(--accd);
+  color: var(--acc);
+}
+.pill.warn {
+  background: var(--warnbg);
+  color: var(--R);
+}
+.pill.bad {
+  background: var(--badbg);
+  color: var(--bad);
+}
+.dg-R {
+  color: var(--R);
+}
+.dg-3 {
+  color: var(--T);
+}
+.dg-5 {
+  color: var(--F);
+}
+.dg-7 {
+  color: var(--S);
+}
+.unit {
+  flex: 0 0 auto;
+  min-width: 78px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  text-align: left;
+}
+.unit b {
+  display: block;
+  font-size: 15px;
+}
+.unit span {
+  font-size: 11px;
+  color: var(--dim);
+}
+.unit.on {
+  border-color: var(--accb);
+  background: var(--accs);
+}
+.unit.lock {
+  opacity: 0.5;
+}
+.meter {
+  height: 4px;
+  border-radius: 3px;
+  background: var(--line);
+  margin-top: 7px;
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  width: 100%;
+}
+.step:last-child {
+  border-bottom: 0;
+}
+.dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--dim2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  flex: 0 0 auto;
+  color: var(--dim);
+}
+.dot.m {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--onacc);
+}
+.dot.o {
+  border-color: var(--acc);
+  color: var(--acc);
+}
+.dot.l {
+  opacity: 0.45;
+}
+.sheet-bg {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 22px 22px 0 0;
+  width: 100%;
+  max-width: 760px;
+  padding: 18px 16px calc(18px + var(--safe-b));
+  max-height: 88%;
+  overflow: auto;
+}
+.sheet h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+.hr {
+  height: 1px;
+  background: var(--line);
+  margin: 14px 0;
+}
+.field {
+  margin: 12px 0;
+}
+.field > label {
+  display: block;
+  font-size: 12px;
+  color: var(--dim);
+  margin: 0 2px 6px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--acc);
+}
+.switch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 2px;
+}
+.tg {
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  position: relative;
+  flex: 0 0 auto;
+}
+.tg::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--dim);
+  transition: 0.15s;
+}
+.tg.on {
+  background: var(--accd);
+  border-color: var(--accb);
+}
+.tg.on::after {
+  left: 23px;
+  background: var(--acc);
+}
+select {
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 10px;
+  width: 100%;
+}
+
+[hidden] {
+  display: none !important;
+}
+#sessroot {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  max-width: 1100px;
+  margin: 0 auto;
+}

@@ -1,0 +1,280 @@
+// The learning pathway: every step, its instructions, and which steps a CAGED position uses.
+(function () {
+  const STEPS = [
+    {
+      key: 'tR',
+      track: 'screen',
+      cat: 'Screen',
+      title: 'Find all roots',
+      kind: 'task',
+      mode: 'screen',
+      tasks: ['R'],
+      core: true,
+      how: "A chord name and shape appear above an empty fretboard. Tap every root of that chord inside the shape. When you've found them all, the next question starts."
+    },
+    {
+      key: 't3',
+      track: 'screen',
+      cat: 'Screen',
+      title: 'Find all 3rds',
+      kind: 'task',
+      mode: 'screen',
+      tasks: ['3'],
+      core: true,
+      how: 'Tap every 3rd of the named chord inside the shape. Nothing is marked, so work it out from the chord and shape. Show me reveals the answers and counts as a miss.'
+    },
+    {
+      key: 't5',
+      track: 'screen',
+      cat: 'Screen',
+      title: 'Find all 5ths',
+      kind: 'task',
+      mode: 'screen',
+      tasks: ['5'],
+      core: true,
+      how: 'Tap every 5th of the named chord inside the shape. Show me reveals the answers and counts as a miss.'
+    },
+    {
+      key: 'tR3',
+      track: 'screen',
+      cat: 'Screen',
+      title: 'Roots, then 3rds',
+      kind: 'task',
+      mode: 'screen',
+      tasks: ['R', '3'],
+      core: true,
+      how: "Tap all the roots first. Once they're found, tap all the 3rds. Tapping a 3rd while roots are still missing counts as a miss."
+    },
+    {
+      key: 'tR5',
+      track: 'screen',
+      cat: 'Screen',
+      title: 'Roots, then 5ths',
+      kind: 'task',
+      mode: 'screen',
+      tasks: ['R', '5'],
+      core: true,
+      how: 'Tap all the roots first, then all the 5ths. Order matters.'
+    },
+    {
+      key: 't35',
+      track: 'screen',
+      cat: 'Screen',
+      title: '3rds, then 5ths',
+      kind: 'task',
+      mode: 'screen',
+      tasks: ['3', '5'],
+      core: true,
+      how: 'Tap all the 3rds first, then all the 5ths. Order matters.'
+    },
+    {
+      key: 'tR35',
+      track: 'screen',
+      cat: 'Screen',
+      title: 'Roots, 3rds, 5ths',
+      kind: 'task',
+      mode: 'screen',
+      tasks: ['R', '3', '5'],
+      core: true,
+      how: 'Tap the whole chord one degree at a time: every root, then every 3rd, then every 5th.'
+    },
+    {
+      key: 'play3',
+      track: 'play',
+      cat: 'Guitar',
+      title: 'Play a 3rd',
+      kind: 'degree',
+      mode: 'play',
+      degs: ['3'],
+      core: true,
+      how: 'A chord and shape appear on screen. Play any 3rd of that chord inside the shape. With the mic on, the app hears the note and moves on. A wrong note fails the prompt. Stuck? Tap Show me.'
+    },
+    {
+      key: 'play5',
+      track: 'play',
+      cat: 'Guitar',
+      title: 'Play a 5th',
+      kind: 'degree',
+      mode: 'play',
+      degs: ['5'],
+      core: true,
+      how: 'Play any 5th of the chord inside the shape. With the mic on, the app hears the note and moves on. A wrong note fails the prompt. Stuck? Tap Show me.'
+    },
+    {
+      key: 'playmix',
+      track: 'play',
+      cat: 'Guitar',
+      title: 'Call and response',
+      kind: 'degree',
+      mode: 'play',
+      degs: ['R', '3', '5'],
+      core: true,
+      how: 'Each prompt asks for a root, 3rd or 5th at random. Read the prompt, then play that note inside the shape. A wrong note fails the prompt.'
+    },
+    {
+      key: 'sweep',
+      track: 'play',
+      cat: 'Guitar',
+      title: 'Sweeps',
+      kind: 'sweep',
+      mode: 'play',
+      degs: ['R', '3', '5'],
+      core: true,
+      how: "Play every note of the asked degree in the shape, one at a time, each octave once. The first third of the session goes low to high, the next third high to low, then the direction changes from prompt to prompt. A wrong note fails the sweep. The right note in the wrong octave doesn't count. The dots fill in as each note is heard."
+    },
+    {
+      key: 'L1r',
+      track: 'play',
+      cat: 'Land',
+      rung: 1,
+      title: 'One chord · root',
+      kind: 'land',
+      plan: 'fixed',
+      deg: 'R',
+      core: true,
+      how: 'A backing band loops one chord. Play the root so it sounds on beat 1, the first beat of each loop. The chart shows the chord, the target and the beat.'
+    },
+    {
+      key: 'L1t',
+      track: 'play',
+      cat: 'Land',
+      rung: 1,
+      title: 'One chord · 3rd',
+      kind: 'land',
+      plan: 'fixed',
+      deg: '3',
+      core: true,
+      how: 'Same loop. Play the 3rd so it sounds on beat 1 each time the loop comes around.'
+    },
+    {
+      key: 'L1f',
+      track: 'play',
+      cat: 'Land',
+      rung: 1,
+      title: 'One chord · 5th',
+      kind: 'land',
+      plan: 'fixed',
+      deg: '5',
+      core: true,
+      how: 'Same loop. Play the 5th on beat 1 each time the loop comes around.'
+    },
+    {
+      key: 'L1a',
+      track: 'play',
+      cat: 'Land',
+      rung: 1,
+      title: 'One chord · announced',
+      kind: 'land',
+      plan: 'announced',
+      core: true,
+      how: 'The target note changes every loop and is shown on the chart before it arrives. Read ahead and land it on beat 1.'
+    },
+    {
+      key: 'L1l',
+      track: 'play',
+      cat: 'Land',
+      rung: 1,
+      title: 'One chord · called live',
+      kind: 'land',
+      plan: 'live',
+      core: true,
+      how: 'The target stays hidden until two beats before beat 1. React quickly and land it.'
+    },
+    {
+      key: 'L2a',
+      track: 'play',
+      cat: 'Land',
+      rung: 2,
+      title: 'I–IV · announced',
+      kind: 'land',
+      plan: 'announced',
+      core: true,
+      how: 'Two chords, two bars each. Land the shown target on beat 1 of each chord.'
+    },
+    {
+      key: 'L2l',
+      track: 'play',
+      cat: 'Land',
+      rung: 2,
+      title: 'I–IV · called live',
+      kind: 'land',
+      plan: 'live',
+      core: true,
+      how: 'Two chords. Each target appears two beats before its chord. Land it on beat 1.'
+    },
+    {
+      key: 'L3a',
+      track: 'play',
+      cat: 'Land',
+      rung: 3,
+      title: 'ii–V–I · announced',
+      kind: 'land',
+      plan: 'announced',
+      core: false,
+      how: 'A ii, V, I progression. Land the shown target when the I chord arrives.'
+    },
+    {
+      key: 'L3l',
+      track: 'play',
+      cat: 'Land',
+      rung: 3,
+      title: 'ii–V–I · called live',
+      kind: 'land',
+      plan: 'live',
+      core: false,
+      how: 'A ii, V, I progression. The target for the I chord appears two beats early.'
+    },
+    {
+      key: 'L4a',
+      track: 'play',
+      cat: 'Land',
+      rung: 4,
+      title: 'Four chords · announced',
+      kind: 'land',
+      plan: 'announced',
+      core: false,
+      how: 'Four chords in a loop. Land the shown target on every chord change.'
+    },
+    {
+      key: 'L4l',
+      track: 'play',
+      cat: 'Land',
+      rung: 4,
+      title: 'Four chords · called live',
+      kind: 'land',
+      plan: 'live',
+      core: false,
+      how: 'Four chords in a loop. Each target appears two beats before its chord.'
+    }
+  ];
+
+  const stepDef = k => STEPS.find(s => s.key === k);
+
+  const SCREEN = STEPS.filter(s => s.track === 'screen'),
+    PLAY = STEPS.filter(s => s.track !== 'screen');
+
+  const CORE = PLAY.filter(s => s.core),
+    ADV = PLAY.filter(s => !s.core);
+
+  const SCR = 'ALL';
+
+  // Screen levels keep a separate score set per chord quality (Yash, 2026-12-16). Major keeps the old 'ALL' key.
+  const scrUnit = q => (q === 'minor' ? 'ALL.minor' : q === 'mix' ? 'ALL.mix' : SCR);
+
+  const isScr = u => u === SCR || /^ALL\./.test(u || '');
+
+  // Sweeps run one CAGED shape at a time (Yash: a blended pair like G + E can't be swept in order),
+  // so the sweep step only exists for single-shape positions.
+  const SINGLE_ONLY = { sweep: 1 };
+
+  const singleShape = u => {
+    const un = CT.unitById(u);
+    return !!un && un.shapes.length === 1;
+  };
+
+  const stepFits = (u, k) => !SINGLE_ONLY[k] || singleShape(u);
+
+  const coreFor = u => CORE.filter(s => stepFits(u, s.key));
+
+  Object.assign(CT, { STEPS, stepDef, SCREEN, PLAY, CORE, ADV, SCR, scrUnit, isScr, singleShape, stepFits, coreFor });
+})();
