@@ -13,7 +13,7 @@
     h.dataset.tc = light ? '#f5f1e8' : '#0a0c0f';
     h.dataset.look = A.settings.look === 'simple' ? 'simple' : 'bold';
     h.dataset.sb = 'default';
-    if (h.classList.contains('splash')) return; // the splash keeps the bars black and restores these when it ends
+    if (h.classList.contains('splash')) return; // the splash has its own bar colour and restores these when it ends
     const tc = document.getElementById('themecolor');
     if (tc) tc.setAttribute('content', h.dataset.tc);
     const sb = document.getElementById('statusbar');

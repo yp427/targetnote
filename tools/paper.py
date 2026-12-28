@@ -63,8 +63,8 @@ def torn(w, y, seed, fill, top=-5, amp=5, core=6, slope=0, up=False, h=None, sha
             f'<path d="M{pts(mid)}{close}" fill="{CORE2}" opacity=".6"/><path d="M{pts(a)}{over}" fill="{fill}"/>')
 
 
-def svg(w, h, body, par='none'):
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" preserveAspectRatio="{par}">{body}</svg>'
+def svg(w, h, body, par='none', x=0):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} 0 {w} {h}" preserveAspectRatio="{par}">{body}</svg>'
 
 
 def uri(s):
@@ -196,6 +196,33 @@ def drill(kind):
     return s
 
 
+PX = [195 + (i - 2.5) * 29.5 for i in range(6)]
+
+
+def splash_back():
+    """Behind the guitar on the launch splash: the body and the headstock paper. One sheet in the middle and half of
+    its mirror image on each side (viewBox -195 to 585), so the picture repeats sideways."""
+    half = f'<g id="t">{torn(390, 214, 91, ORANGE, amp=7, core=10, slope=16)}</g>'
+    return f'<rect x="-195" width="780" height="844" fill="{HOMETEAL}"/>{half}<use href="#t" transform="scale(-1 1)"/><use href="#t" transform="translate(780) scale(-1 1)"/>' + grain(780, 844, -195)
+
+
+def splash_guitar():
+    """The splash guitar, once, in the middle: neck, sound hole and strings. The pick lies on the sound hole (its shadow is drawn here)."""
+    a, _ = tear(390, 214, 91, 7, 10, slope=16)
+    s = rosette(195, 408, 102, 134, 38, seed=12)
+    s += f'<clipPath id="n"><path d="M{pts(a)}L394 -5L-4 -5z"/></clipPath><g clip-path="url(#n)">' + quad(93, -20, 297, 260, 31, WOOD, 2)
+    s += ''.join(f'<path d="M{91 + d} {y}L{299 - d} {y + k}L{299 - d} {y + k + 6}L{91 + d} {y + 5}z" fill="{BRASS}"/>' for y, k, d in ((26, 2, 0), (108, -2, 1), (190, 2, 0))) + '</g>'
+    return s + strings(-5, 850, CREAM, PX, .3, 1.02)
+
+
+def splash_front():
+    """Over the strings: the two sheets that the name sits on, laid out like splash_back. Each sheet is finished before the next goes on it."""
+    s = ''
+    for name, sheet in (('p', torn(390, 598, 92, PINK, amp=7, core=9, slope=-20, up=True, h=844)), ('c', torn(390, 626, 94, CREAM, amp=6, core=7, slope=10, up=True, h=844))):
+        s += f'<g id="{name}">{sheet}</g><use href="#{name}" transform="scale(-1 1)"/><use href="#{name}" transform="translate(780) scale(-1 1)"/>'
+    return s
+
+
 def strip(fill, seed, h, y, up=False, amp=2.4, core=3.6, w=390):
     return uri(svg(w, h, torn(w, y, seed, fill, amp=amp, core=core, up=up, h=h, shadow=.2)))
 
@@ -207,6 +234,9 @@ v = {
     '--drill-tap': uri(svg(390, 844, drill('tap') + grain(390, 844))),
     '--drill-play': uri(svg(390, 844, drill('play') + grain(390, 844))),
     '--drill-songs': uri(svg(390, 844, drill('songs') + grain(390, 844))),
+    '--splash-back': uri(svg(780, 844, splash_back(), 'xMidYMid', -195)),
+    '--splash-guitar': uri(svg(390, 844, splash_guitar(), 'xMidYMid')),
+    '--splash-front': uri(svg(780, 844, splash_front(), 'xMidYMid', -195)),
     '--rip-card': strip(CREAM, 71, 20, 9),
     '--rip-sheet': strip(CREAM, 72, 26, 16, up=True, amp=3.4, core=5),
     '--rip-bar': strip(CREAM, 73, 22, 14, up=True, amp=2.6, core=4),

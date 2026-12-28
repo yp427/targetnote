@@ -18,12 +18,12 @@ const ok = (c, m) => {
     p.evaluate(() => ({
       on: document.documentElement.classList.contains('splash'),
       vis: getComputedStyle(document.getElementById('splash')).display !== 'none',
-      bg: getComputedStyle(document.getElementById('splash')).backgroundColor,
+      art: getComputedStyle(document.getElementById('splash')).backgroundImage.split('data:image/svg').length - 1,
       tc: document.getElementById('themecolor').content,
       t: performance.now()
     }));
 
-  // 1. Fresh launch: splash covers the app, black in both themes, gone by ~3 s
+  // 1. Fresh launch: splash covers the app, the same in every theme and look, gone by ~3 s
   for (const theme of ['dark', 'light']) {
     const ctx = await mk(theme),
       p = await ctx.newPage(),
@@ -33,8 +33,8 @@ const ok = (c, m) => {
     await p.waitForTimeout(300);
     let s = await st(p);
     ok(s.on && s.vis, `${theme}: splash shows on fresh load`);
-    ok(s.bg === 'rgb(0, 0, 0)', `${theme}: splash background is black (${s.bg})`);
-    ok(s.tc === '#000000', `${theme}: theme-color is black during splash`);
+    ok(s.art === 3, `${theme}: splash shows the paper guitar (${s.art} layers)`);
+    ok(s.tc === '#f05a28', `${theme}: theme-color is orange during splash`);
     const hit = await p.evaluate(() => {
       const r = document.querySelector('[data-act=pick-path]').getBoundingClientRect();
       const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
