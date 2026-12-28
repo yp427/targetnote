@@ -1,27 +1,77 @@
 /* Splash timing: the app plays Yash's recorded arpeggio (splash-sound.js) and calls tnSplash.go()
    CT.SPLASH_LEAD before its first note (second note in the plain fret-tap fallback), which starts the ripple; the
-   splash fades once the ripple finishes while the chord fades under the main screen. The pick visibly bends from
+   splash turns into the home screen once the ripple has left the pick, while the chord fades. The pick visibly bends from
    about 7% to 75% of RUN, which spans the first note to just past the last. Phones only allow sound after a tap, so
    the app may first ask for one (tnSplash.hint). If the app never calls go(), the splash ends on its own. */
 (function () {
-  var h = document.documentElement,
+  var h0 = document.documentElement,
     el = document.getElementById('splash');
-  if (!h.classList.contains('splash')) return;
+  if (!h0.classList.contains('splash')) return;
   var FADE = 450,
-    RUN0 = 3200,
+    EXIT = 1200,
+    RUN0 = 2750,
     ended = false;
   var SP = (window.tnSplash = { shown: true, done: false, started: false, start: 1e12 });
+  /* The guitar is drawn in the units of the home screen art (390 x 844) round its sound hole, at 307.5, 432. It starts
+     large in the middle of the splash. */
+  var CX = 307.5,
+    CY = 432,
+    guitar = el.querySelector('.spl-guitar'),
+    unit = 1;
+  /* where the home screen shows its sound hole, and its size: from the page, or worked out as look.css does */
+  function home() {
+    var W = el.clientWidth,
+      H = el.clientHeight,
+      arts = document.querySelectorAll('.landing .homeart');
+    for (var i = 0; i < arts.length; i++) {
+      var m = arts[i].getBoundingClientRect().height && arts[i].getScreenCTM();
+      if (m) return { x: m.a * CX + m.e, y: m.d * CY + m.f, s: m.a };
+    }
+    if (W / H >= 0.6) return { x: W - ((390 - CX) * H) / 844, y: (CY * H) / 844, s: H / 844 };
+    var s = Math.max(W / 390, H / 844);
+    return { x: W / 2 + (CX - 195) * s, y: H / 2 + (CY - 422) * s, s: s };
+  }
+  /* size the drawing, and cut it to what shows between here and the home screen: a smaller picture to move */
+  function place() {
+    if (ended) return;
+    var W = el.clientWidth,
+      H = el.clientHeight,
+      h = home();
+    unit = (1.4 * H) / 844;
+    var x0 = Math.max(-1560, CX - Math.max(W / 2 / unit, h.x / h.s) - 8),
+      x1 = Math.min(1170, CX + Math.max(W / 2 / unit, (W - h.x) / h.s) + 8);
+    fit('.spl-base', x0, CY - h.y / h.s - 8, x1, CY + (H - h.y) / h.s + 8);
+    fit('.spl-late', 212, 80, 404, 756);
+  }
+  function fit(name, x0, y0, x1, y1) {
+    var s = guitar.querySelector(name);
+    s.setAttribute('viewBox', [x0, y0, x1 - x0, y1 - y0].join(' '));
+    s.style.cssText =
+      'left:' + (x0 - CX) * unit + 'px;top:' + (y0 - CY) * unit + 'px;width:' + (x1 - x0) * unit + 'px;height:' + (y1 - y0) * unit + 'px';
+  }
+  place();
+  window.addEventListener('resize', place);
+  /* The way out (timings in splash.css): the guitar moves to its place on the home screen while the pick and the
+     name fade, then the ring, the chord and the bridge fade in, then the splash fades off the same picture underneath. */
   function end() {
     if (ended) return;
+    var h = home(),
+      r = guitar.getBoundingClientRect(),
+      calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     ended = true;
+    window.removeEventListener('resize', place);
+    if (!calm) guitar.style.transform = 'translate(' + (h.x - r.left) + 'px,' + (h.y - r.top) + 'px) scale(' + h.s / unit + ')';
     el.classList.add('out');
-    setTimeout(function () {
-      h.classList.remove('splash');
-      el.classList.remove('out');
-      document.getElementById('themecolor').setAttribute('content', h.dataset.tc);
-      document.getElementById('statusbar').setAttribute('content', h.dataset.sb);
-      SP.done = true;
-    }, FADE);
+    setTimeout(
+      function () {
+        h0.classList.remove('splash');
+        el.classList.remove('out');
+        document.getElementById('themecolor').setAttribute('content', h0.dataset.tc);
+        document.getElementById('statusbar').setAttribute('content', h0.dataset.sb);
+        SP.done = true;
+      },
+      calm ? FADE : EXIT
+    );
   }
   SP.go = function () {
     if (SP.started) return;

@@ -109,6 +109,7 @@ def build_page():
     mark, wordmark = splash_svgs(lockup)
     parts = {
         '<!--BRAND-->': lockup,
+        '<!--SPLASH-ART-->': read('src/shell/splash-art.html').strip(),
         '<!--SPLASH-MARK-->': mark,
         '<!--SPLASH-WORD-->': wordmark,
         '/*CSS*/': join('src/styles/{}.css', STYLES, glob('src/styles/*.css')),
