@@ -272,7 +272,7 @@
             p.kind === 'nylon' ? 'nylon' : p.bus[0],
             p.sound || p.kind,
             t,
-            this.grip(c, !end),
+            this.gripFor(c, !end),
             dur,
             v,
             'd',

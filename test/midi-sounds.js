@@ -19,7 +19,17 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       CT.midiParts(id)
         .map(p => p[2])
         .join();
-    const want = { jazz: 'Drums,Bass,Piano', afro: 'Drums,Bass,Piano', gypsy: 'Bass,Guitar', bossa: 'Guitar', lofi: '' };
+    const want = {
+      jazz: 'Drums,Bass,Piano',
+      afro: 'Drums,Bass,Piano',
+      gypsy: 'Bass,Guitar',
+      bossa: 'Drums,Bass,Piano,Guitar',
+      rnb: 'Drums,Bass,Rhodes,Guitar',
+      gospel: 'Drums,Bass,Piano',
+      reggaeton: 'Drums,Rhodes',
+      long: 'Rhodes',
+      lofi: ''
+    };
     for (const id in want) if (parts(id) !== want[id]) out.push(id + ' offers ' + parts(id));
     await CT.loadRecorded(Object.keys(CT.RECORDED));
 
@@ -32,11 +42,25 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     async function level(id, key, on, comp) {
       CT.setAllStyleOpts({});
       ['drums', 'bass', 'comp'].forEach(k => k !== PART[key] && CT.setStyleOpt(id, k, k === 'comp' ? 'none' : false));
-      if (PART[key] === 'comp') CT.setStyleOpt(id, 'comp', comp);
+      const S = CT.STYLES[id];
+      if (S.stage) S.players.forEach((p, i) => CT.setStyleOpt(id, i ? 'second' : 'first', PART[key] === 'comp' && p.midi === key));
+      else if (PART[key] === 'comp') CT.setStyleOpt(id, 'comp', comp);
       CT.setStyleOpt(id, 'compAmt', 1);
       CT.setStyleOpt(id, 'arp', 'off');
       CT.setStyleOpt(id, key, on);
-      if (on && key !== 'midiDrums' && CT.recordedFor(id).length !== (CT.STYLES[id].recorded || [1]).length - 1 + CT.kitFiles(id).length)
+      if (
+        on &&
+        S.stage &&
+        key !== 'midiDrums' &&
+        CT.recordedFor(id).some(x => (key === 'midiBass' ? /bass/ : /piano|rhodes|strat|nylon|archtop|driven/).test(x))
+      )
+        out.push(id + ' ' + key + ' still downloads');
+      if (
+        on &&
+        !S.stage &&
+        key !== 'midiDrums' &&
+        CT.recordedFor(id).length !== (CT.STYLES[id].recorded || [1]).length - 1 + CT.kitFiles(id).length
+      )
         out.push(id + ' ' + key + ' still downloads');
       if (on && key === 'midiDrums' && CT.recordedFor(id).some(x => /^drum|perc/.test(x))) out.push(id + ' still downloads drums');
       used = new Set();
@@ -71,9 +95,14 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       ['ballad', 'midiDrums'],
       ['waltz', 'midiDrums'],
       ['modern', 'midiDrums'],
-      ['rnb', 'midiGuitar', 'guitar'],
-      ['funk', 'midiGuitar', 'guitar'],
-      ['bossa', 'midiGuitar', 'guitar']
+      ['bossa', 'midiGuitar'],
+      ['bossa', 'midiDrums'],
+      ['rnb', 'midiKeys'],
+      ['shuffle', 'midiGuitar'],
+      ['soul', 'midiDrums'],
+      ['road', 'midiBass'],
+      ['road', 'midiGuitar'],
+      ['son', 'midiDrums']
     ];
     for (const [id, key, comp] of cases) {
       const rec = await level(id, key, false, comp),

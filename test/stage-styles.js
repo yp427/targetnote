@@ -26,7 +26,9 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     const chord = (root, q) => ({ root, q, third: CT.QUAL[q].third, fifth: CT.QUAL[q].fifth });
 
     // the playing is checked without sound (render-styles.js renders it), one band a style
-    CT.playRecorded = (ctx, inst, midi, set, t, dur, vel) => {
+    CT.playRecorded = (ctx, inst, midi, set, t, dur, vel, dest, o) => {
+      if (o && o.str != null && !Object.values(CT.RECORDED).some(r => (r.notes[inst] || []).some(n => n[2] === o.str)))
+        out.add('no ' + inst + ' recording on string ' + o.str);
       if (![midi, t, vel].every(isFinite) || (dur != null && !(dur >= 0))) out.add('bad ' + inst + ' note ' + [midi, t, dur, vel]);
       return null;
     };

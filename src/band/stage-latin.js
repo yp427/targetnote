@@ -7,7 +7,7 @@
 
   // the nylon guitar plays a rhythm: [beat, length, touch, , busy]
   function nylonHits(band, X, i, list, bars) {
-    band.phrase(X, i, list, bars, (t, c, secs, v) => band.hit('nylon', 'nylon', t, band.grip(c, false), secs, v, 'd'), {
+    band.phrase(X, i, list, bars, (t, c, secs, v) => band.hit('nylon', 'nylon', t, band.gripFor(c, false), secs, v, 'd'), {
       who: 'ny',
       ms: 1,
       loose: 1.5,
@@ -290,7 +290,7 @@
           const c = b < X.len && X.chordAt(b);
           if (!c || !X.on(1, q)) return;
           const id = c.root + c.q,
-            g = (held[id] = held[id] || this.grip(c, false)),
+            g = (held[id] = held[id] || this.gripFor(c, false)),
             end = Math.min(3.85, X.lasts(b, c));
           this.hit('nylon', 'nylon', X.at(b) + this.lean('ny', 1, 1.5), [g[Math.min(i, g.length - 1)]], X.at(end) - X.at(b), v * X.a, 'p', {
             rel: 0.09

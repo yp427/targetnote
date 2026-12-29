@@ -113,7 +113,7 @@
 
   // ---- grips
   // three strings high on the neck, or four in the middle, moving as little as the hand can
-  P.grip = function (c, light, dir) {
+  P.gripFor = function (c, light, dir) {
     const s = CT.nextShape(this.hand, c, light, dir || 0),
       strings = s.strings || [5, 4, 3, 2, 1].slice(-s.notes.length);
     return s.notes.map((m, i) => [strings[i], m]);

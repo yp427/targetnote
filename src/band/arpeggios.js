@@ -51,7 +51,10 @@
       const dur = (i + 1 < hits.length ? Math.min(nb - b + 0.35, 1.6) : Math.max(0.6, len - b + 0.15)) * spb;
       if (this.style.stage) {
         const p = this.style.players[0];
-        if (A.gtr) this.hit(p.kind === 'nylon' ? 'nylon' : p.bus[0], p.kind, t, [[i % 6, m]], dur, v * 1.5, 'p', { rel: 0.09 });
+        if (A.gtr)
+          this.hit(p.kind === 'nylon' ? 'nylon' : p.bus[0], p.kind, t, [[Math.max(1, 5 - A.notes.indexOf(m)), m]], dur, v * 1.5, 'p', {
+            rel: 0.09
+          });
         else this.epiano(t, [m], dur, v * 1.5, {});
       } else if (A.gtr) this.guitarNote(t, m, dur, v, dest);
       else this.rhodes(t, m, dur, v * 0.9, 0.012, dest);

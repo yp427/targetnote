@@ -14,7 +14,7 @@ band/band band/drum-voices band/drum-kit band/jazz-kit band/stage-kits band/lati
 band/band-options audio/guitar-samples audio/fret-sound audio/splash-sound
 band/song-bars band/keys-phrasing band/meters band/arpeggios
 band/recorded-mix band/stage-mix band/voicings band/jazz-phrases band/jazz-players band/archtop band/guitars band/midi band/midi-grooves band/upright band/jazz band/jazz-straight
-band/stage-keys band/stage-guitar band/stage band/stage-soul band/stage-blues band/stage-rock band/stage-latin band/stage-practice
+band/stage-keys band/stage-guitar band/stage band/stage-soul band/stage-funk band/stage-blues band/stage-rock band/stage-latin band/stage-practice
 pathway/steps pathway/scoring pathway/mastery pathway/stats
 practice/metronome practice/session practice/prompts practice/answers practice/landings
 ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit

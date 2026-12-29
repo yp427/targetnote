@@ -27,22 +27,19 @@ function wav(path, L, R, sr) {
   fs.writeFileSync(path, Buffer.concat([h, pcm]));
 }
 const JOBS = [
-  { name: 'rock-dreams-keys', style: 'rock', opts: { comp: 'keys' }, bpm: 92, meter: '4/4' },
-  { name: 'rock-dreams-guitar', style: 'rock', opts: { comp: 'guitar' }, bpm: 92, meter: '4/4' },
-  { name: 'rock-dreams-shuffle', style: 'rock', opts: { comp: 'keys', shuffle: true, shufAmt: 0.8 }, bpm: 104, meter: '4/4' },
-  { name: 'rock-bass-sections', style: 'rock', opts: { comp: 'keys' }, bpm: 116, meter: '4/4', bars: 32 },
-  { name: 'rock-arps-always', style: 'rock', opts: { comp: 'keys', arp: 'on', arpAmt: 1 }, bpm: 92, meter: '4/4' },
-  { name: 'rock-arps-guitar-half', style: 'rock', opts: { comp: 'guitar', arp: 'on', arpAmt: 0.5 }, bpm: 92, meter: '4/4' },
-  { name: 'bossa-arps-default', style: 'bossa', opts: {}, bpm: 88, meter: '4/4' },
+  { name: 'rock-dreams', style: 'rock', opts: {}, bpm: 92, meter: '4/4' },
+  { name: 'rock-dreams-shuffle', style: 'rock', opts: { shuffle: true, shufAmt: 0.8 }, bpm: 104, meter: '4/4' },
+  { name: 'rock-arps-always', style: 'rock', opts: { arp: 'on', arpAmt: 1 }, bpm: 92, meter: '4/4' },
+  { name: 'bossa-arps', style: 'bossa', opts: { arp: 'on' }, bpm: 88, meter: '4/4' },
   { name: 'lofi-arps-always', style: 'lofi', opts: { arp: 'on', arpAmt: 1 }, bpm: 74, meter: '4/4' },
   { name: 'rnb-arps-12-8', style: 'rnb', opts: { arp: 'on', arpAmt: 0.6 }, bpm: 60, meter: '12/8' },
   { name: 'jazz-straight', style: 'jazz', opts: { comp: 'keys', shuffle: false }, bpm: 120, meter: '4/4' },
-  { name: 'rnb-shuffle', style: 'rnb', opts: { comp: 'keys', shuffle: true, shufAmt: 0.7 }, bpm: 66, meter: '4/4' },
+  { name: 'rnb-shuffle', style: 'rnb', opts: { shuffle: true, shufAmt: 0.7 }, bpm: 66, meter: '4/4' },
   { name: 'jazz-waltz-3-4', style: 'jazz', opts: { comp: 'keys' }, bpm: 132, meter: '3/4' },
-  { name: 'rock-6-8', style: 'rock', opts: { comp: 'guitar' }, bpm: 84, meter: '6/8' },
-  { name: 'rock-7-8', style: 'rock', opts: { comp: 'keys' }, bpm: 110, meter: '7/8' },
-  { name: 'funk-5-4', style: 'funk', opts: { comp: 'keys' }, bpm: 96, meter: '5/4' },
-  { name: 'rnb-12-8', style: 'rnb', opts: { comp: 'keys' }, bpm: 60, meter: '12/8' },
+  { name: 'rock-6-8', style: 'rock', opts: {}, bpm: 84, meter: '6/8' },
+  { name: 'rock-7-8', style: 'rock', opts: {}, bpm: 110, meter: '7/8' },
+  { name: 'funk-5-4', style: 'funk', opts: {}, bpm: 96, meter: '5/4' },
+  { name: 'rnb-12-8', style: 'rnb', opts: {}, bpm: 60, meter: '12/8' },
   { name: 'bossa-5-8', style: 'bossa', opts: {}, bpm: 100, meter: '5/8' },
   { name: 'lofi-2-4', style: 'lofi', opts: {}, bpm: 80, meter: '2/4' }
 ];
@@ -135,6 +132,12 @@ const JOBS = [
         band.chordHit = function () {
           chords++;
           return ch0.apply(null, arguments);
+        };
+        // a picked chord in a stage style
+        const hit0 = band.hit;
+        band.hit = function (who, kind, t, grip) {
+          if (grip.length > 1) chords++;
+          return hit0.apply(band, arguments);
         };
         const hits = [];
         ['kick', 'snare', 'snap', 'xstick', 'jazzKick'].forEach(n => {

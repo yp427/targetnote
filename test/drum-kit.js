@@ -1,4 +1,4 @@
-// The recorded drum kit: each cymbal choice downloads and plays its own recordings and no synthesized drum, in every
+// The recorded drum kit of the jazz styles (stage-styles.js tests the others): each cymbal choice downloads and plays its own recordings and no synthesized drum, in every
 // meter and feel, brushes circle the snare, a song ends on a ringing cymbal, and the synthesized kit covers until the
 // recordings arrive.
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
@@ -68,7 +68,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
 
     if (play('jazz', {}, null, 2).hits.length || !synth) out.add('no cover while the recordings download');
 
-    const ids = Object.keys(CT.STYLES).filter(id => CT.STYLES[id].kit);
+    const ids = Object.keys(CT.STYLES).filter(id => CT.STYLES[id].kit === 'jazz');
     if (ids.join() !== 'jazz,ballad,waltz,modern,afro') out.add('kits in ' + ids);
     const need = { ride: ['drum-core', 'drum-sticks'], brushes: ['drum-core', 'drum-brushes'] };
     for (const id of ids)
