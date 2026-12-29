@@ -1,4 +1,4 @@
-/* Theme before first paint: dark (default), light or auto (follows the system). */
+/* Theme before first paint: dark (default), light or auto (follows the system). Only the simple look has a light theme. */
 (function () {
   var t = 'dark',
     k = 'bold';
@@ -8,10 +8,10 @@
     if (S.look === 'simple') k = 'simple';
   } catch (e) {}
   if (t === 'auto') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  var L = t === 'light',
+  var L = k === 'simple' && t === 'light',
     h = document.documentElement;
   h.setAttribute('data-theme', L ? 'light' : 'dark');
-  h.dataset.tc = L ? '#f5f1e8' : '#0a0c0f';
+  h.dataset.tc = k === 'bold' ? '#f05a28' : L ? '#f5f1e8' : '#0a0c0f';
   h.dataset.look = k;
   h.dataset.sb = 'default';
   /* Splash: once per app launch. sessionStorage lives as long as the tab or home-screen app process, so a reload,
