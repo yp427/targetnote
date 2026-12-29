@@ -137,9 +137,20 @@
       list.filter(x => x[x.length - 1] <= 76),
       tgt
     );
-    if (light && v.length > 3) v = v.slice(1);
     J.top = v[v.length - 1];
-    return v;
+    return lowGrip(c, v, light);
+  }
+  // The same grip an octave down, where close notes turn to mud. The third, the seventh and the top note stay. A
+  // fourth note goes if it crowds a neighbour, or if the chord should be light.
+  function lowGrip(c, v, light) {
+    const keep = [mod(c.root + Q(c).third, 12), sevenOf(c, pcsOf(c))],
+      g = uniq(v.map(m => (m - 12 < 40 ? m : m - 12))).sort((x, y) => x - y), // the low E string is 40
+      top = v[v.length - 1] - 12,
+      room = i => Math.min(i ? g[i] - g[i - 1] : 99, i < g.length - 1 ? g[i + 1] - g[i] : 99),
+      spare = g.map((m, i) => i).filter(i => g[i] !== top && !keep.includes(mod(g[i], 12)));
+    const i = spare.sort((x, y) => room(x) - room(y))[0];
+    if (g.length > 3 && i != null && (light || room(i) < 4)) g.splice(i, 1);
+    return g;
   }
 
   // Gypsy grips, as [string, note]: found on the neck so that a hand can hold them. The first guitar has the root
