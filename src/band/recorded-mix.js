@@ -57,7 +57,7 @@
   P.openRecorded = function (cfg) {
     const ctx = this.ctx,
       m = this.master,
-      o = Object.assign({ hall: 1.3, wet: 0.45, bass: 1, gtr: 0.6, gtrRoom: 0.34, gtrHall: 0.2, gtrPan: -0.2 }, this.style.mix),
+      o = Object.assign({ hall: 1.3, wet: 0.45, bass: 1, gtr: 0.52, gtrRoom: 0.34, gtrHall: 0.5, gtrPan: -0.2 }, this.style.mix),
       wet = cfg.reverb / 0.35,
       sr = ctx.sampleRate;
     const G = v => {
