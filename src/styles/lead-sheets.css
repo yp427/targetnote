@@ -145,6 +145,17 @@
 .sgrow.off .sgplic {
   color: var(--dim);
 }
+/* tap and hold: the lifted playlist follows the finger and the others make room */
+.sgplists.dragging .sgrow:not(.drag) {
+  transition: transform 0.18s ease;
+}
+.sgrow.drag {
+  z-index: 2;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.sgrow.drag.settle {
+  transition: transform 0.18s ease;
+}
 .sgplic {
   color: var(--acc);
   display: flex;
@@ -184,6 +195,9 @@
 /* library: chips spread evenly, circled-check Select at the end, floating + bottom right */
 .sgv-lib .sgsort {
   justify-content: space-between;
+}
+.sgv-lib .sgplsort {
+  justify-content: flex-start;
 }
 .sgselb {
   flex: none;

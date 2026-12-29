@@ -205,7 +205,8 @@
       tiers: tiers(),
       styleOpts: get('styleOpts', {}),
       songs: get('songs', []),
-      playlists: get('playlists', [])
+      playlists: get('playlists', []),
+      playlistSort: get('playlistSort', 'custom')
     });
   }
   function importAll(text) {
@@ -220,6 +221,7 @@
     if (Array.isArray(o.songs)) set('songs', o.songs);
     if (Array.isArray(o.playlists)) set('playlists', o.playlists);
     else if (Array.isArray(o.songs)) set('playlists', []);
+    if (o.playlistSort) set('playlistSort', o.playlistSort);
   }
   function exportCSV() {
     const rows = logAll();

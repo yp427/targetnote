@@ -2847,6 +2847,17 @@ html.fit #view {
 .sgrow.off .sgplic {
   color: var(--dim);
 }
+/* tap and hold: the lifted playlist follows the finger and the others make room */
+.sgplists.dragging .sgrow:not(.drag) {
+  transition: transform 0.18s ease;
+}
+.sgrow.drag {
+  z-index: 2;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.sgrow.drag.settle {
+  transition: transform 0.18s ease;
+}
 .sgplic {
   color: var(--acc);
   display: flex;
@@ -2886,6 +2897,9 @@ html.fit #view {
 /* library: chips spread evenly, circled-check Select at the end, floating + bottom right */
 .sgv-lib .sgsort {
   justify-content: space-between;
+}
+.sgv-lib .sgplsort {
+  justify-content: flex-start;
 }
 .sgselb {
   flex: none;
@@ -4420,6 +4434,8 @@ html[data-look='bold'] .boardwrap > svg:not(.staffcard) { --bad: #ffd9cc }
 html[data-look='bold'] :is(body, #topedge) { background: var(--bg) }
 html[data-look='bold'] :is(#app, #songroot) { background: var(--art) 0 0/100% 100% no-repeat, var(--bg) }
 html[data-look='bold'] .sess { background: var(--drill) 0 0/100% 100% no-repeat, var(--bg) }
+/* the fixed strip behind the status bar carries on the page's strings; it keeps a solid colour for iOS (header.css) */
+html[data-look='bold'] #topedge { background: var(--art) 50% 0/min(100%, 760px) 100vh no-repeat, var(--bg) }
 html[data-look='bold'] #tabs { --dim: #d9c49c; --acc: #fff6e0; border: 0; background: #17120f }
 html[data-look='bold'] #tabs button { font: 900 12.5px/1 var(--cut); letter-spacing: 0.02em; position: relative; gap: 9px; padding: 9px 0 8px }
 html[data-look='bold'] #tabs button svg { position: relative }
@@ -5452,7 +5468,8 @@ CT.util = {
       tiers: tiers(),
       styleOpts: get('styleOpts', {}),
       songs: get('songs', []),
-      playlists: get('playlists', [])
+      playlists: get('playlists', []),
+      playlistSort: get('playlistSort', 'custom')
     });
   }
   function importAll(text) {
@@ -5467,6 +5484,7 @@ CT.util = {
     if (Array.isArray(o.songs)) set('songs', o.songs);
     if (Array.isArray(o.playlists)) set('playlists', o.playlists);
     else if (Array.isArray(o.songs)) set('playlists', []);
+    if (o.playlistSort) set('playlistSort', o.playlistSort);
   }
   function exportCSV() {
     const rows = logAll();
@@ -6718,6 +6736,24 @@ CT.util = {
     return store().set('playlists', pl);
   }
 
+  // playlists by name, newest added first, or as stored (custom)
+  function sortLists(pl, by) {
+    const name = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true });
+    if (by === 'name') return pl.slice().sort(name);
+    if (by === 'added')
+      return pl
+        .slice()
+        .reverse()
+        .sort((a, b) => b.created - a.created);
+    return pl;
+  }
+
+  // stores the playlists in the order of these ids
+  function orderLists(ids) {
+    const at = p => ids.indexOf(p.id) + 1 || ids.length + 1;
+    return saveLists(lists().sort((a, b) => at(a) - at(b)));
+  }
+
   function getList(id) {
     return lists().find(p => p.id === id) || null;
   }
@@ -6878,6 +6914,8 @@ CT.util = {
     duplicate,
     lists,
     saveLists,
+    sortLists,
+    orderLists,
     getList,
     listByName,
     listSongs,
@@ -19470,6 +19508,202 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
   Object.assign(UI, { swipeRow, SW, swSet, swDown, swMove, swUp });
 })();
 
+// The Playlists tab's list: its sort chips, and tap and hold to drag a playlist to a new place.
+(function () {
+  const S = CT.songs;
+  const G = CT.songState;
+  const UI = CT.songUI;
+  const { $, $$, esc } = CT.ui;
+  const { I } = CT.kit;
+  const { songIcon, toast, snapshot, plural, swipeRow, SW } = UI;
+
+  const SORTS = [
+    ['custom', 'Custom'],
+    ['name', 'A to Z'],
+    ['added', 'Date added']
+  ];
+  const HOLD_MS = 400;
+  const EDGE = 70; // px from the top or bottom of the list where a drag scrolls it
+
+  const sortBy = () => CT.store.get('playlistSort', 'custom');
+
+  // playlists in the order the tab shows them; the stored order is the custom one
+  const sortedLists = () => S.sortLists(S.lists(), sortBy());
+
+  function row(p) {
+    return swipeRow(
+      `<button class="sgopen" data-act="sg-pl" data-id="${esc(p.id)}"><span class="sgplic">${songIcon(p.hidden ? 'eyeoff' : 'list', 20)}</span><div class="grow"><b>${esc(p.name)}</b><div class="small">${plural(S.listSongs(p.id).length, 'song')}${p.hidden ? ' · hidden' : ''}</div></div>${I('chev', 18)}</button>`,
+      p.id,
+      [
+        {
+          act: 'sg-plhide',
+          label: p.hidden ? 'Unhide' : 'Hide',
+          icon: songIcon(p.hidden ? 'eye' : 'eyeoff', 22),
+          cls: 'sghide'
+        },
+        { act: 'sg-swpldel', label: 'Delete' }
+      ],
+      p.hidden
+    );
+  }
+
+  function playlistsHTML() {
+    const lists = sortedLists(),
+      by = sortBy();
+    const chips =
+      lists.length > 1
+        ? `<div class="sgsort sgplsort"><span class="small">Sort</span>${SORTS.map(
+            x => `<button class="chip${by === x[0] ? ' on' : ''}" data-act="sg-plsort" data-v="${x[0]}">${x[1]}</button>`
+          ).join('')}</div>`
+        : '';
+    return `${chips}<div class="sglist sgplists">${lists.map(row).join('')}</div><div class="small sgcount">${plural(lists.length, 'playlist')}</div>`;
+  }
+
+  // ---- tap and hold, then drag
+  let hold = null, // { row, x, y, timer } while waiting for the hold
+    drag = null; // { row, rows, tops, h, from, to, y0, y, scroller, scroll0, raf } once a row is lifted
+
+  function dropHold() {
+    if (hold) clearTimeout(hold.timer);
+    hold = null;
+  }
+
+  function down(e) {
+    dropHold();
+    if (drag) return;
+    const r = e.target.closest && e.target.closest('.sgplists .sgrow');
+    // SW.swallow: this touch closed a swiped row
+    if (!r || !e.isPrimary || e.button || SW.swallow || e.target.closest('.sgacts') || r.parentNode.children.length < 2) return;
+    hold = { row: r, x: e.clientX, y: e.clientY, timer: setTimeout(lift, HOLD_MS) };
+  }
+
+  function lift() {
+    const { row: r, y } = hold;
+    hold = null;
+    if (!r.isConnected || SW.on) return;
+    SW.el = null;
+    // a toast that ends mid-drag would redraw the list
+    G.toast = null;
+    const t = $('#songroot .sgtoast');
+    if (t) t.remove();
+    const rows = $$('.sgrow', r.parentNode),
+      scroller = r.closest('.sgscroll'),
+      from = rows.indexOf(r);
+    drag = {
+      row: r,
+      rows,
+      tops: rows.map(x => x.offsetTop),
+      h: r.offsetHeight,
+      from,
+      to: from,
+      y0: y,
+      y,
+      scroller,
+      scroll0: scroller.scrollTop
+    };
+    r.parentNode.classList.add('dragging');
+    r.classList.add('drag');
+    drag.raf = requestAnimationFrame(edgeScroll);
+  }
+
+  function place() {
+    const { row: r, rows, tops, h, from, scroller } = drag,
+      last = rows.length - 1,
+      end = tops[last] + rows[last].offsetHeight - h;
+    const top = Math.max(tops[0], Math.min(end, tops[from] + drag.y - drag.y0 + scroller.scrollTop - drag.scroll0));
+    let to = from;
+    rows.forEach((x, i) => {
+      const c = tops[i] + x.offsetHeight / 2;
+      if (i < from && top < c) to = Math.min(to, i);
+      if (i > from && top + h > c) to = Math.max(to, i);
+    });
+    drag.to = to;
+    rows.forEach((x, i) => {
+      const by = x === r ? top - tops[from] : i > from && i <= to ? -h : i < from && i >= to ? h : 0;
+      x.style.transform = by ? `translateY(${by}px)` : '';
+    });
+  }
+
+  function edgeScroll() {
+    if (!drag) return;
+    if (!drag.row.isConnected) {
+      drag = null;
+      return;
+    }
+    const b = drag.scroller.getBoundingClientRect(),
+      over = Math.min(0, drag.y - b.top - EDGE) + Math.max(0, drag.y - b.bottom + EDGE);
+    if (over && drag.y !== drag.y0) {
+      const was = drag.scroller.scrollTop;
+      drag.scroller.scrollTop += Math.max(-12, Math.min(12, over / 5));
+      if (drag.scroller.scrollTop !== was) place();
+    }
+    drag.raf = requestAnimationFrame(edgeScroll);
+  }
+
+  function move(e) {
+    if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) dropHold();
+    if (!drag || !e.isPrimary) return;
+    drag.y = e.clientY;
+    place();
+  }
+
+  function finish(keep) {
+    dropHold();
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    cancelAnimationFrame(d.raf);
+    if (!d.row.isConnected) return;
+    SW.swallow = true; // the tap that ends a drag doesn't open the playlist
+    const id = r => r.querySelector('.sgopen').dataset.id,
+      moved = id(d.row),
+      at = d.row.getBoundingClientRect().top;
+    if (keep && d.to !== d.from) {
+      const ids = d.rows.map(id),
+        by = sortBy(),
+        undo = snapshot();
+      ids.splice(d.to, 0, ids.splice(d.from, 1)[0]);
+      S.orderLists(ids);
+      CT.store.set('playlistSort', 'custom');
+      // from another sort, the order on screen replaces the custom one, so offer the old one back
+      if (by !== 'custom')
+        toast('Saved as your custom order', () => {
+          undo();
+          CT.store.set('playlistSort', by);
+        });
+      else UI.draw();
+    } else UI.draw();
+    // slide from where it was let go into its place
+    const r = $$('.sgplists .sgrow').find(x => id(x) === moved);
+    if (!r) return;
+    const gap = at - r.getBoundingClientRect().top;
+    r.classList.add('drag');
+    r.style.transform = `translateY(${gap}px)`;
+    r.getBoundingClientRect();
+    r.classList.add('settle');
+    r.style.transform = '';
+    setTimeout(() => r.classList.remove('drag', 'settle'), 180);
+  }
+
+  document.addEventListener('pointerdown', down);
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', () => finish(true));
+  document.addEventListener('pointercancel', () => finish(false));
+  // keeps the page still under a lifted row; the listener has to be there before the touch starts
+  document.addEventListener('touchmove', e => drag && e.cancelable && e.preventDefault(), { passive: false });
+  document.addEventListener('contextmenu', e => (drag || hold) && e.preventDefault());
+
+  Object.assign(UI.actions, {
+    'sg-plsort'(d) {
+      CT.store.set('playlistSort', d.v);
+      G.keepScroll = false;
+      UI.draw();
+    }
+  });
+
+  Object.assign(UI, { playlistsHTML, sortedLists });
+})();
+
 // Listening to a lead sheet: play, stop, follow the chart, and tempo, key and style changes while it plays.
 (function () {
   const S = CT.songs;
@@ -19807,26 +20041,7 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
       h += `<div class="sgtabs"><div class="seg"><button data-act="sg-tab" data-v="songs">Songs</button><button class="on" data-act="sg-tab" data-v="lists">Playlists</button></div></div><div class="sgscroll">`;
       if (!lists.length)
         h += `<div class="sgempty sm"><span class="pico big">${songIcon('list', 40)}</span><b>No playlists yet</b><div class="small">Import a playlist from a chart app, or make one and add songs to it.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-plnew">${I('plus', 18)}New playlist</button></div></div>`;
-      else
-        h += `<div class="sglist">${lists
-          .map(p => {
-            const n = S.listSongs(p.id).length;
-            return swipeRow(
-              `<button class="sgopen" data-act="sg-pl" data-id="${esc(p.id)}"><span class="sgplic">${songIcon(p.hidden ? 'eyeoff' : 'list', 20)}</span><div class="grow"><b>${esc(p.name)}</b><div class="small">${plural(n, 'song')}${p.hidden ? ' · hidden' : ''}</div></div>${I('chev', 18)}</button>`,
-              p.id,
-              [
-                {
-                  act: 'sg-plhide',
-                  label: p.hidden ? 'Unhide' : 'Hide',
-                  icon: songIcon(p.hidden ? 'eye' : 'eyeoff', 22),
-                  cls: 'sghide'
-                },
-                { act: 'sg-swpldel', label: 'Delete' }
-              ],
-              p.hidden
-            );
-          })
-          .join('')}</div><div class="small sgcount">${plural(lists.length, 'playlist')}</div>`;
+      else h += UI.playlistsHTML();
       return h + '</div>' + fab;
     }
     // ---- songs (whole library or one playlist)
@@ -19930,7 +20145,7 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
     if (sh.type === 'target') {
       // pick the playlist to add to or move to; op toggle (chart view) switches membership for one song
       const pl = curList(),
-        lists = S.lists().filter(p => sh.op !== 'move' || !pl || p.id !== pl.id),
+        lists = UI.sortedLists().filter(p => sh.op !== 'move' || !pl || p.id !== pl.id),
         ids = sh.ids;
       const title = sh.op === 'move' ? 'Move to playlist' : sh.op === 'toggle' ? 'Playlists' : 'Add to playlist';
       const sub = sh.op === 'toggle' ? 'Tap a playlist to add or remove this song.' : plural(ids.length, 'song');
@@ -21569,13 +21784,13 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
       G.view = 'lib';
       body = libHTML();
     }
-    const sc = $('#sgscroll'),
+    const sc = $('#songroot .sgscroll'),
       top = sc ? sc.scrollTop : 0;
     r.className = 'sgv-' + G.view + (G.edit ? ' editing' : '');
     const T = G.toast,
       longT = T && T.t.length > 40;
     r.innerHTML = `<div class="sgwrap">${body}</div>${sheetHTML()}${T && !(longT && G.edit && G.view === 'chart' && !G.sheet) ? `<div class="sgtoast${T.undo ? ' act' : ''}${longT ? ' long' : ''}"><span>${esc(T.t)}</span>${T.undo ? '<button data-act="sg-undodel">Undo</button>' : ''}</div>` : ''}`;
-    const sc2 = $('#sgscroll');
+    const sc2 = $('#songroot .sgscroll');
     if (sc2 && G.keepScroll !== false) sc2.scrollTop = top;
     G.keepScroll = true;
     G.hlBar = undefined;
@@ -21631,6 +21846,7 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
     if (t.id === 'sgq') {
       G.q = t.value;
       const pos = t.selectionStart;
+      G.keepScroll = false;
       draw();
       const n = $('#sgq');
       if (n) {
