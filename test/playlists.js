@@ -391,6 +391,54 @@ const ok = (c, m) => {
   await tab('songs');
   now = await titles();
   ok(now.join('|') === before.join('|'), 'songs after unhide ' + now);
+  // playlist sorting: custom is the stored order, then A to Z and newest first
+  await tab('lists');
+  const custom = 'Gig Set|Practice List|Slow ones|Fresh';
+  ok((await titles()).join('|') === custom, 'custom order ' + (await titles()));
+  await page.click('[data-act=sg-plsort][data-v=name]');
+  ok((await titles()).join('|') === 'Fresh|Gig Set|Practice List|Slow ones', 'A to Z ' + (await titles()));
+  await shot('13-playlist-sort');
+  await page.click('[data-act=sg-plsort][data-v=added]');
+  ok((await titles()).join('|') === 'Fresh|Slow ones|Practice List|Gig Set', 'date added ' + (await titles()));
+  // tap and hold lifts a playlist, by touch, and letting go stores the new order
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const dragRow = async (name, to, holdMs = 550, mid) => {
+    const a = await page.locator(`.sgrow:has-text("${name}")`).boundingBox(),
+      b = await page.locator(`.sgrow:has-text("${to}")`).boundingBox();
+    const x = a.x + 120,
+      y = a.y + a.height / 2,
+      end = b.y + b.height / 2;
+    await touch('touchStart', x, y);
+    await page.waitForTimeout(holdMs);
+    for (let i = 1; i <= 10; i++) {
+      await touch('touchMove', x, y + ((end - y) * i) / 10);
+      await page.waitForTimeout(16);
+    }
+    if (mid) await mid();
+    await touch('touchEnd');
+    await page.waitForTimeout(300);
+  };
+  await page.click('[data-act=sg-plsort][data-v=custom]');
+  await dragRow('Fresh', 'Gig Set', 550, () => shot('13-playlist-drag'));
+  ok((await titles()).join('|') === 'Fresh|Gig Set|Practice List|Slow ones', 'drag up ' + (await titles()));
+  ok(await ev(() => !CT.songState.pl), 'a drag does not open the playlist');
+  await dragRow('Fresh', 'Slow ones');
+  ok((await titles()).join('|') === custom, 'drag down ' + (await titles()));
+  await dragRow('Fresh', 'Gig Set', 30);
+  ok((await titles()).join('|') === custom, 'a quick swipe up does not drag ' + (await titles()));
+  // a drag in another sort becomes the custom order; Undo brings back the sort and the old order
+  await page.click('[data-act=sg-plsort][data-v=name]');
+  await dragRow('Slow ones', 'Fresh');
+  ok((await titles()).join('|') === 'Slow ones|Fresh|Gig Set|Practice List', 'drag from A to Z ' + (await titles()));
+  ok(await ev(() => CT.store.get('playlistSort') === 'custom'), 'the drag switches to custom');
+  await page.click('[data-act=sg-undodel]');
+  ok(await ev(() => CT.store.get('playlistSort') === 'name'), 'undo restores the sort');
+  await page.click('[data-act=sg-plsort][data-v=custom]');
+  ok((await titles()).join('|') === custom, 'undo restores the custom order ' + (await titles()));
+  // a tap still opens a playlist
+  await page.tap('.sgrow:has-text("Fresh") .sgopen');
+  ok(await ev(() => !!CT.songState.pl), 'tap opens');
   // bulk export as a targetnote file, then read it back
   await tab('songs');
   await page.click('[data-act=sg-pick]');

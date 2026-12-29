@@ -138,13 +138,13 @@
       G.view = 'lib';
       body = libHTML();
     }
-    const sc = $('#sgscroll'),
+    const sc = $('#songroot .sgscroll'),
       top = sc ? sc.scrollTop : 0;
     r.className = 'sgv-' + G.view + (G.edit ? ' editing' : '');
     const T = G.toast,
       longT = T && T.t.length > 40;
     r.innerHTML = `<div class="sgwrap">${body}</div>${sheetHTML()}${T && !(longT && G.edit && G.view === 'chart' && !G.sheet) ? `<div class="sgtoast${T.undo ? ' act' : ''}${longT ? ' long' : ''}"><span>${esc(T.t)}</span>${T.undo ? '<button data-act="sg-undodel">Undo</button>' : ''}</div>` : ''}`;
-    const sc2 = $('#sgscroll');
+    const sc2 = $('#songroot .sgscroll');
     if (sc2 && G.keepScroll !== false) sc2.scrollTop = top;
     G.keepScroll = true;
     G.hlBar = undefined;
@@ -202,6 +202,7 @@
     if (t.id === 'sgq') {
       G.q = t.value;
       const pos = t.selectionStart;
+      G.keepScroll = false;
       draw();
       const n = $('#sgq');
       if (n) {

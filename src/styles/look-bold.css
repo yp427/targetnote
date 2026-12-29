@@ -28,6 +28,8 @@ html[data-look='bold'] .boardwrap > svg:not(.staffcard) { --bad: #ffd9cc }
 html[data-look='bold'] :is(body, #topedge) { background: var(--bg) }
 html[data-look='bold'] :is(#app, #songroot) { background: var(--art) 0 0/100% 100% no-repeat, var(--bg) }
 html[data-look='bold'] .sess { background: var(--drill) 0 0/100% 100% no-repeat, var(--bg) }
+/* the fixed strip behind the status bar carries on the page's strings; it keeps a solid colour for iOS (header.css) */
+html[data-look='bold'] #topedge { background: var(--art) 50% 0/min(100%, 760px) 100vh no-repeat, var(--bg) }
 html[data-look='bold'] #tabs { --dim: #d9c49c; --acc: #fff6e0; border: 0; background: #17120f }
 html[data-look='bold'] #tabs button { font: 900 12.5px/1 var(--cut); letter-spacing: 0.02em; position: relative; gap: 9px; padding: 9px 0 8px }
 html[data-look='bold'] #tabs button svg { position: relative }

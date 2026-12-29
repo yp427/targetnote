@@ -207,6 +207,24 @@
     return store().set('playlists', pl);
   }
 
+  // playlists by name, newest added first, or as stored (custom)
+  function sortLists(pl, by) {
+    const name = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true });
+    if (by === 'name') return pl.slice().sort(name);
+    if (by === 'added')
+      return pl
+        .slice()
+        .reverse()
+        .sort((a, b) => b.created - a.created);
+    return pl;
+  }
+
+  // stores the playlists in the order of these ids
+  function orderLists(ids) {
+    const at = p => ids.indexOf(p.id) + 1 || ids.length + 1;
+    return saveLists(lists().sort((a, b) => at(a) - at(b)));
+  }
+
   function getList(id) {
     return lists().find(p => p.id === id) || null;
   }
@@ -367,6 +385,8 @@
     duplicate,
     lists,
     saveLists,
+    sortLists,
+    orderLists,
     getList,
     listByName,
     listSongs,

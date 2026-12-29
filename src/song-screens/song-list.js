@@ -72,26 +72,7 @@
       h += `<div class="sgtabs"><div class="seg"><button data-act="sg-tab" data-v="songs">Songs</button><button class="on" data-act="sg-tab" data-v="lists">Playlists</button></div></div><div class="sgscroll">`;
       if (!lists.length)
         h += `<div class="sgempty sm"><span class="pico big">${songIcon('list', 40)}</span><b>No playlists yet</b><div class="small">Import a playlist from a chart app, or make one and add songs to it.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-plnew">${I('plus', 18)}New playlist</button></div></div>`;
-      else
-        h += `<div class="sglist">${lists
-          .map(p => {
-            const n = S.listSongs(p.id).length;
-            return swipeRow(
-              `<button class="sgopen" data-act="sg-pl" data-id="${esc(p.id)}"><span class="sgplic">${songIcon(p.hidden ? 'eyeoff' : 'list', 20)}</span><div class="grow"><b>${esc(p.name)}</b><div class="small">${plural(n, 'song')}${p.hidden ? ' · hidden' : ''}</div></div>${I('chev', 18)}</button>`,
-              p.id,
-              [
-                {
-                  act: 'sg-plhide',
-                  label: p.hidden ? 'Unhide' : 'Hide',
-                  icon: songIcon(p.hidden ? 'eye' : 'eyeoff', 22),
-                  cls: 'sghide'
-                },
-                { act: 'sg-swpldel', label: 'Delete' }
-              ],
-              p.hidden
-            );
-          })
-          .join('')}</div><div class="small sgcount">${plural(lists.length, 'playlist')}</div>`;
+      else h += UI.playlistsHTML();
       return h + '</div>' + fab;
     }
     // ---- songs (whole library or one playlist)
@@ -195,7 +176,7 @@
     if (sh.type === 'target') {
       // pick the playlist to add to or move to; op toggle (chart view) switches membership for one song
       const pl = curList(),
-        lists = S.lists().filter(p => sh.op !== 'move' || !pl || p.id !== pl.id),
+        lists = UI.sortedLists().filter(p => sh.op !== 'move' || !pl || p.id !== pl.id),
         ids = sh.ids;
       const title = sh.op === 'move' ? 'Move to playlist' : sh.op === 'toggle' ? 'Playlists' : 'Add to playlist';
       const sub = sh.op === 'toggle' ? 'Tap a playlist to add or remove this song.' : plural(ids.length, 'song');
