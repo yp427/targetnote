@@ -77,9 +77,7 @@
       )}</div>`;
       if (f.plan === 'fixed')
         h += `<div class="field"><label>Degree</label><div class="chips">${['R', '3', '5'].map(d => chip('free-set', `data-k="deg" data-v="${d}"`, `<span class="dg-${d}">${d}</span>`, f.deg === d)).join('')}</div></div>`;
-      h += `<div class="field"><label>Style</label><div class="chips">${Object.values(CT.STYLES)
-        .map(s => chip('set', `data-k="style" data-v="${s.id}"`, s.name, st.style === s.id))
-        .join('')}</div></div>`;
+      h += `<div class="field"><label>Style</label>${CT.styleUI.styleMenu(s => chip('set', `data-k="style" data-v="${s.id}"`, s.name, st.style === s.id), 'chips')}</div>`;
       h += `<div class="field"><label>Band</label>${CT.styleUI.summary(st.style, freeBpm(), freeSong())}</div>`;
       h += `<div class="field"><label>Where to land</label>${seg(
         'set',

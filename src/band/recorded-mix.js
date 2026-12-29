@@ -66,11 +66,11 @@
   };
   const cached = (key, make) => (irs[key] = irs[key] || make());
 
-  // style.mix: { hall (s), wet, bass, gtr, gtrRoom, gtrHall, gtrPan, steel } (steel: the two gypsy guitars)
+  // style.mix: { hall (s), wet, bass, gtr, gtrRoom, gtrHall, gtrPan, piano, steel } (steel: the two gypsy guitars)
   P.openRecorded = function (cfg) {
     const ctx = this.ctx,
       m = this.master,
-      o = Object.assign({ hall: 1.3, wet: 0.45, bass: 1, gtr: 0.63, gtrRoom: 0.34, gtrHall: 0.28, gtrPan: -0.2 }, this.style.mix),
+      o = Object.assign({ hall: 1.3, wet: 0.45, bass: 1, gtr: 0.63, gtrRoom: 0.34, gtrHall: 0.28, gtrPan: -0.2, piano: 1 }, this.style.mix),
       wet = cfg.reverb / 0.35,
       sr = ctx.sampleRate;
     const G = v => {
@@ -103,15 +103,21 @@
     chain(hall, filt('highpass', 200, 0.5), filt('lowpass', 6000, 0.4), G(3.2 * o.wet * wet), m);
     chain(room, filt('highpass', 130, 0.5), G(2.2 * Math.sqrt(wet)), m);
     // an instrument: its tone, its level, a volume the band options move, then the desk and its two rooms
-    const bus = (nodes, level, toRoom, toHall, pan) => {
+    const bus = (nodes, level, toRoom, toHall, pan, otherHall) => {
       const inp = G(1),
         vol = G(1),
         p = ctx.createStereoPanner ? ctx.createStereoPanner() : G(1);
       if (p.pan) p.pan.value = pan || 0;
-      chain(inp, ...nodes, G(level), vol, p);
+      // an effect with its own wiring is { inp, out }
+      let n = inp;
+      nodes.forEach(x => {
+        n.connect(x.inp || x);
+        n = x.out || x;
+      });
+      chain(n, G(level), vol, p);
       p.connect(m);
       chain(p, G(toRoom), room);
-      chain(p, G(toHall), hall);
+      chain(p, G(toHall), otherHall || hall);
       return { inp, vol };
     };
     const shine = 5 * ((cfg.brightness - 0.6) / 0.4); // the Brightness setting, 0 dB at its default
@@ -133,13 +139,18 @@
           filt('highshelf', 3200, 0.6, -5 + shine),
           squeeze(-30, 14, 2.6, 0.014, 0.35)
         ],
-        0.095,
+        0.095 * o.piano,
         0.34,
         0.31,
         -0.06
       ),
       perc: bus([filt('highpass', 90, 0.5), filt('lowpass', 7500, 0.5)], 0.5, 0.35, 0.24, 0.22)
     };
+    this.desk = { bus, filt, squeeze, chain, G, wet, shine, hallIR: sec => cached('hall' + sec + '/' + sr, () => hallIR(ctx, sec)) };
+    if (this.style.stage) {
+      this.rb = B;
+      return this.openStage(cfg);
+    }
     if (o.steel) {
       B.g1 = bus(
         [
@@ -187,6 +198,7 @@
   P.mixRecorded = function (set, L, keys, m) {
     const B = this.rb;
     set(B.bass.vol, (L.bass / 0.75) * m('vBass'));
+    if (this.style.stage) return this.mixStage(set, L, keys, m);
     set(B.perc.vol, (L.drums / 0.8) * m('vDrums'));
     ['piano', 'g1', 'g2'].forEach(k => B[k] && set(B[k].vol, (keys / 0.7) * m('vComp')));
   };

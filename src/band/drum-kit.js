@@ -3,7 +3,7 @@
 // leaves out, and as the MIDI choice.
 //
 // CT.addKit(name, kit) registers one:
-//   files(o)   the sample files (names in audio/drum-notes.js) it needs with the style's options o. A kit can mix
+//   files(o, id)  the sample files (names in audio/drum-notes.js) style id needs with its options o. A kit can mix
 //              several files, and only the ones listed here download.
 //   level(band)  how loud all its hits play
 //   calls      { snare(t, v) {...} }: what each drum call plays, with the band as `this`. Return false to leave a
@@ -20,7 +20,7 @@
   function kitFiles(id) {
     const K = kitOf(CT.STYLES[id]),
       o = CT.styleOpts(id);
-    return K && !o.midiDrums ? K.files(o) : [];
+    return K && !o.midiDrums ? K.files(o, id) : [];
   }
 
   // loudness in dB for a stroke of strength v: `at` when v is `ref`, and `k` dB more for ten times the strength
@@ -31,12 +31,21 @@
     hasDrum(inst) {
       return !!kitOf(this.style) && this.recorded(inst, 'Drums');
     },
-    // one hit at `db` on the scale the kit was recorded at. o: { rate, pan }. False when it can't play.
+    // one hit at `db` on the scale the kit was recorded at. o: { rate, pan, gain }. False when it can't play.
     drumHit(t, inst, db, o) {
       if (!this.hasDrum(inst)) return false;
       const last = this.lastHit || (this.lastHit = {}),
         near = db + (Math.random() - 0.5) * 1.6;
-      return (last[inst] = CT.playHit(this.ctx, inst, t, near, kitOf(this.style).level(this), this.drums, last[inst] && last[inst].row, o));
+      return (last[inst] = CT.playHit(
+        this.ctx,
+        inst,
+        t,
+        near,
+        kitOf(this.style).level(this),
+        this.kitOut || this.drums,
+        last[inst] && last[inst].row,
+        o
+      ));
     },
     // a stick landing on a ringing cymbal takes some of the old ring away
     cymbalHit(t, inst, db, o) {
@@ -58,7 +67,7 @@
     }
   });
 
-  ['kick', 'jazzKick', 'snare', 'rim', 'xstick', 'hat', 'ride', 'crash', 'shaker', 'snap'].forEach(name => {
+  ['kick', 'jazzKick', 'snare', 'rim', 'xstick', 'hat', 'ride', 'crash', 'shaker', 'snap', 'tamb', 'tom'].forEach(name => {
     const synth = P[name];
     P[name] = function () {
       const K = kitOf(this.style),

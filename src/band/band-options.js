@@ -21,28 +21,6 @@
       ['hat', 'Hi-hat'],
       ['ride', 'Ride'],
       ['none', 'None']
-    ],
-    rnb: [
-      ['shaker', 'Shaker'],
-      ['hat', 'Hi-hat'],
-      ['ride', 'Ride'],
-      ['none', 'None']
-    ],
-    funk: [
-      ['hat', 'Hi-hat'],
-      ['ride', 'Ride'],
-      ['none', 'None']
-    ],
-    bossa: [
-      ['shaker', 'Shaker'],
-      ['hat', 'Hi-hat'],
-      ['ride', 'Ride'],
-      ['none', 'None']
-    ],
-    rock: [
-      ['hat', 'Hi-hat'],
-      ['ride', 'Ride'],
-      ['none', 'None']
     ]
   };
   // shuffle: swung eighths on or off, shufAmt how far (0 straight to 1 the full tempo-scaled triplet feel).
@@ -64,7 +42,13 @@
     midiDrums: false,
     midiBass: false,
     midiKeys: false,
-    midiGuitar: false
+    midiGuitar: false,
+    // the chord instruments of a stage style: on or off, the second one's volume, and which one the comping slider moves
+    // ('first', 'second' or 'both')
+    first: true,
+    second: true,
+    vComp2: 1,
+    busyOn: 'first'
   };
   const STYLE_DEFAULTS = {
     jazz: Object.assign({}, BASE, { cymbal: 'ride', shuffle: true, shufAmt: 1 }),
@@ -73,14 +57,16 @@
     modern: Object.assign({}, BASE, { cymbal: 'ride' }),
     gypsy: Object.assign({}, BASE, { cymbal: null, comp: 'guitar', shuffle: true, shufAmt: 1 }),
     afro: Object.assign({}, BASE, { cymbal: 'ride', shuffle: true, shufAmt: 0.8 }),
-    lofi: Object.assign({}, BASE, { cymbal: 'hat', shufAmt: 0.45, arp: 'on' }),
-    rnb: Object.assign({}, BASE, { cymbal: 'shaker' }),
-    funk: Object.assign({}, BASE, { cymbal: 'hat' }),
-    bossa: Object.assign({}, BASE, { cymbal: 'shaker', comp: 'guitar', arp: 'mix' }),
-    rock: Object.assign({}, BASE, { cymbal: 'hat' })
+    lofi: Object.assign({}, BASE, { cymbal: 'hat', shufAmt: 0.45, arp: 'on' })
   };
+  // the Contemporary, Latin and Practice styles describe their own choices (stage-styles.js)
+  const STAGE = Object.values(CT.STYLES).filter(s => s.stage);
+  STAGE.forEach(s => {
+    CYMBALS[s.id] = s.cymbals;
+    STYLE_DEFAULTS[s.id] = Object.assign({}, BASE, { cymbal: s.cymbals.length ? s.cymbals[0][0] : null }, s.defaults);
+  });
   // arpeggios (rock, lo-fi, R&B, bossa): arp 'on' | 'off', arpAmt from less (0.05) to always (1).
-  // Bossa (Yash, 2026-12-14) and lo-fi (2026-12-16) are on by default, at the slider's default amount. Older stored values (some/lots/mix) count as on.
+  // Lo-fi's are on by default (Yash, 2026-12-16), at the slider's default amount. Older stored values (some/lots/mix) count as on.
   const ARP_STYLES = ['rock', 'lofi', 'bossa', 'rnb'];
   ARP_STYLES.forEach(id => {
     const d = STYLE_DEFAULTS[id];
@@ -104,12 +90,33 @@
     'midiDrums',
     'midiBass',
     'midiKeys',
-    'midiGuitar'
+    'midiGuitar',
+    'first',
+    'second',
+    'vComp2',
+    'busyOn'
   ];
+  // Options saved before a stage style had its instruments as separate switches: turn the old comping choice into them.
+  const OLD_COMP = {
+    rnb: { guitar: { first: false, second: true } },
+    funk: { guitar: { first: false, second: true } },
+    bossa: { keys: { first: false, second: true } }
+  };
+  function upgrade(a) {
+    STAGE.forEach(s => {
+      const o = a[s.id];
+      if (!o || !('comp' in o)) return;
+      if (o.comp === 'none') Object.assign(o, { first: false, second: false });
+      else Object.assign(o, (OLD_COMP[s.id] || {})[o.comp]);
+      delete o.comp;
+    });
+    return a;
+  }
   let cache = null;
   function all() {
     if (!cache) {
       cache = CT.store.get('styleOpts', null);
+      if (cache) upgrade(cache);
       if (!cache) {
         cache = {};
         // carry over the old global instrument mutes, once, into every style
@@ -117,6 +124,7 @@
           m = s.mute || {};
         if (m.drums || m.bass || m.keys)
           for (const id in STYLE_DEFAULTS) cache[id] = { drums: !m.drums, bass: !m.bass, comp: m.keys ? 'none' : 'keys' };
+        upgrade(cache);
         CT.store.set('styleOpts', cache);
       }
     }
@@ -126,6 +134,8 @@
     const o = Object.assign({}, STYLE_DEFAULTS[id] || BASE, all()[id] || {});
     if (!CYMBALS[id] || !CYMBALS[id].some(c => c[0] === o.cymbal)) o.cymbal = (STYLE_DEFAULTS[id] || {}).cymbal;
     if (o.bpm == null) o.bpm = null;
+    const S = CT.STYLES[id];
+    if (S && S.stage) o.comp = S.players.some((p, i) => o[i ? 'second' : 'first']) ? 'keys' : 'none';
     if (o.arp && o.arp !== 'off' && o.arp !== 'on') o.arp = 'on';
     return o;
   }
@@ -157,7 +167,7 @@
     return o.shuffle ? Math.max(0, Math.min(1, +o.shufAmt || 0)) : 0;
   }
   function setAllStyleOpts(v) {
-    cache = v && typeof v === 'object' ? v : {};
+    cache = upgrade(v && typeof v === 'object' ? v : {});
     CT.store.set('styleOpts', cache);
   }
 

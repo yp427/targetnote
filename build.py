@@ -9,11 +9,12 @@ SCRIPTS = '''
 core/util core/theory core/store
 songs/chord-symbols songs/chart-format songs/play-order songs/chart-sharing songs/song-library songs/stock-songs
 audio/mic audio/speaker audio/latency audio/output audio/recorded-notes audio/drum-notes audio/recorded audio/recorded-hits
-band/chords band/styles band/progressions band/ride-sample
-band/band band/drum-voices band/drum-kit band/jazz-kit band/instruments band/drum-patterns band/bass-lines band/comping band/bossa
+band/chords band/styles band/stage-styles band/progressions band/ride-sample
+band/band band/drum-voices band/drum-kit band/jazz-kit band/stage-kits band/latin-grooves band/latin-kit band/instruments band/drum-patterns band/bass-lines band/comping
 band/band-options audio/guitar-samples audio/fret-sound audio/splash-sound
-band/song-bars band/keys-phrasing band/rock band/meters band/arpeggios
-band/recorded-mix band/voicings band/jazz-phrases band/jazz-players band/archtop band/guitars band/midi band/midi-grooves band/upright band/jazz band/jazz-straight
+band/song-bars band/keys-phrasing band/meters band/arpeggios
+band/recorded-mix band/stage-mix band/voicings band/jazz-phrases band/jazz-players band/archtop band/guitars band/midi band/midi-grooves band/upright band/jazz band/jazz-straight
+band/stage-keys band/stage-guitar band/stage band/stage-soul band/stage-funk band/stage-blues band/stage-rock band/stage-latin band/stage-practice
 pathway/steps pathway/scoring pathway/mastery pathway/stats
 practice/metronome practice/session practice/prompts practice/answers practice/landings
 ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit

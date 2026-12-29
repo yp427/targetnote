@@ -25,7 +25,7 @@
   };
   // chord tones from the voicing up, with the ninth on top when the chord has one (else the octave; always for rock)
   P.arpNotes = function (ch, spb) {
-    const gtr = this.hasGuitar();
+    const gtr = this.style.stage ? this.style.players[0].kind !== 'rhodes' : this.hasGuitar();
     let notes = gtr ? CT.nextShape(this.hand, ch, false, 0).notes.slice() : CT.voicing(ch, this.prevVoicing, null).slice();
     if (!gtr) this.prevVoicing = notes;
     notes = Array.from(new Set(notes)).sort((a, b) => a - b);
@@ -49,7 +49,14 @@
         t = info.t0 + b * spb + 0.008 + (Math.random() - 0.5) * 0.006;
       const v = (i === 0 ? 0.34 : 0.28) * (0.88 + Math.random() * 0.2);
       const dur = (i + 1 < hits.length ? Math.min(nb - b + 0.35, 1.6) : Math.max(0.6, len - b + 0.15)) * spb;
-      if (A.gtr) this.guitarNote(t, m, dur, v, dest);
+      if (this.style.stage) {
+        const p = this.style.players[0];
+        if (A.gtr)
+          this.hit(p.kind === 'nylon' ? 'nylon' : p.bus[0], p.kind, t, [[Math.max(1, 5 - A.notes.indexOf(m)), m]], dur, v * 1.5, 'p', {
+            rel: 0.09
+          });
+        else this.epiano(t, [m], dur, v * 1.5, {});
+      } else if (A.gtr) this.guitarNote(t, m, dur, v, dest);
       else this.rhodes(t, m, dur, v * 0.9, 0.012, dest);
     });
   };
@@ -151,6 +158,22 @@
       return [];
     }
     return compPart.call(this, info);
+  };
+  // a bar of a stage style (stage.js) broken up on the style's main instrument. False when it stays chords.
+  P.stageArp = function (X) {
+    if (X.arp == null) {
+      X.arp = this.arpPick(X.info);
+      const list = PATS[this.style.id === 'rock' ? 'rock' : 'slow'];
+      if (X.arp)
+        X.segs.forEach(s => {
+          if (!s.c || s.b >= X.beats - 1e-6) return;
+          const info = Object.assign({}, X.info, { t0: X.info.t0 + CT.sw8(s.b, X.off) * X.spb, chord: s.c }),
+            d = Math.min(s.d, X.beats - s.b);
+          if (X.u !== 1) return this.arpMeter(Object.assign(info, { b0: s.b, d }), X.M);
+          this.arpPlay(info, list[Math.floor(Math.random() * list.length)], d);
+        });
+    }
+    return X.arp;
   };
   // the time-signature groove (meters.js): eighths in quarter meters, every pulse in eighth meters, with a gap now and then
   P.arpMeter = function (si, M) {
