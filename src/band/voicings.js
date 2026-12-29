@@ -120,28 +120,6 @@
     return v;
   }
 
-  // Archtop: three or four notes on the middle strings, close together or with the second voice dropped
-  function archtopGrip(J, c, light, dir) {
-    let tgt = J.top + dir * 2;
-    if (tgt > 74) tgt = 71;
-    if (tgt < 62) tgt = 65;
-    const P = pcsOf(c),
-      list = closed(P, 51, 62);
-    closed(P, 57, 66).forEach(v => {
-      const d = v.slice();
-      d[d.length - 2] -= 12;
-      d.sort((x, y) => x - y);
-      if (d[0] >= 50 && d[d.length - 1] <= 76) list.push(d);
-    });
-    let v = best(
-      list.filter(x => x[x.length - 1] <= 76),
-      tgt
-    );
-    if (light && v.length > 3) v = v.slice(1);
-    J.top = v[v.length - 1];
-    return v;
-  }
-
   // Gypsy grips, as [string, note]: found on the neck so that a hand can hold them. The first guitar has the root
   // on a low string; the second plays higher up, so the two never double each other.
   const OPEN = { 6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64 };
@@ -193,5 +171,5 @@
     return (grips[id] = win || [[5, 45 + mod(c.root - 45, 12)]]);
   }
 
-  Object.assign(CT, { pcsOf, scaleOf, pianoVoicing, archtopGrip, gypsyGrip });
+  Object.assign(CT, { pcsOf, scaleOf, pianoVoicing, gypsyGrip });
 })();

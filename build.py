@@ -13,7 +13,7 @@ band/chords band/styles band/progressions band/ride-sample
 band/band band/drum-voices band/instruments band/drum-patterns band/bass-lines band/comping band/bossa
 band/band-options audio/guitar-samples audio/fret-sound audio/splash-sound
 band/song-bars band/keys-phrasing band/rock band/meters band/arpeggios
-band/recorded-mix band/voicings band/jazz-phrases band/jazz-players band/upright band/jazz band/jazz-straight
+band/recorded-mix band/voicings band/jazz-phrases band/jazz-players band/archtop band/upright band/jazz band/jazz-straight
 pathway/steps pathway/scoring pathway/mastery pathway/stats
 practice/metronome practice/session practice/prompts practice/answers practice/landings
 ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit

@@ -2,7 +2,7 @@
 (function () {
   const { clamp, chance, gauss } = CT.util;
   const gs = () => gauss() * 0.7;
-  const { pcsOf, scaleOf, pianoVoicing, archtopGrip } = CT;
+  const { pcsOf, scaleOf, pianoVoicing } = CT;
   const mod = CT.util.mod;
   const up = (pc, from) => from + mod(pc - from, 12);
   const same = (a, b) => a === b || !!(a && b && a.root === b.root && a.q === b.q);
@@ -46,52 +46,13 @@
       });
     },
 
-    // Archtop chord with one left hand: the last chord stops when the fingers leave it, a moment before this grip
-    // lands, so only the room lingers (Yash, 2026-12-28). o: { sp, rel }
-    archtopChord(t, notes, dur, v, o) {
-      o = o || {};
-      const lift = t - 0.05 - Math.random() * 0.025;
-      (this.grip || []).forEach(n => {
-        if (n.stop <= lift || n.t >= lift) return;
-        n.g.gain.cancelScheduledValues(lift);
-        n.g.gain.setTargetAtTime(0, lift, 0.011);
-        n.src.stop(lift + 0.12);
-      });
-      this.grip = [];
-      let x = t;
-      notes.forEach((m, i) => {
-        const e = clamp(v * (i === notes.length - 1 ? 1.1 : 0.86) * (1 + gs() * 0.06), 0.1, 1);
-        // the softer takes only, eased in so the thumb is heard and the pick isn't
-        const n = CT.playRecorded(
-          this.ctx,
-          'sge',
-          m,
-          e < 0.55 ? 0 : 1,
-          x,
-          t + dur - x + Math.random() * 0.006,
-          0.2 + 0.45 * e,
-          this.rb.g1.inp,
-          {
-            soft: 0.011,
-            rel: o.rel || 0.011,
-            cents: gs() * 1.5
-          }
-        );
-        if (n) this.grip.push(n);
-        x += (o.sp || 0.007) * (0.6 + Math.random() * 0.8);
-      });
-    },
-    onArchtop() {
-      return this.opts.comp === 'guitar' && !!this.rb.g1 && CT.hasRecorded('sge');
-    },
-
     // chords asked for by the shared code: odd meters and a song's last chord
     jazzChord(t, chord, dur, vel, o) {
       const J = this.jazzState(),
         end = !!(o && o.rolled),
         v = end ? 0.52 : vel * 1.7;
       if (this.style.id === 'gypsy') return this.pompeEnd(t, chord, Math.min(dur, 2.2));
-      if (this.onArchtop()) return this.archtopChord(t, archtopGrip(J, chord, false, 0), dur, v, end ? { sp: 0.024, rel: 0.25 } : null);
+      if (this.onArchtop()) return this.archtopChord(t, CT.archtopGrip(J, chord, false, 0), dur, v, end ? { sp: 0.024, rel: 0.25 } : null);
       this.pianoChord(
         t,
         pianoVoicing(J, chord, end ? 'd' : 'A', 0),
@@ -120,8 +81,8 @@
           secs = Math.max(0.09, X.at(Math.min(b + d, X.lasts(b, c))) - X.at(b));
         dir = dir || 0;
         if (gtr) {
-          const g = archtopGrip(J, c, v < 0.55 || 'gu'.includes(type), dir);
-          this.archtopChord(t, g, Math.max(secs, 0.14), v * a * 0.86, { sp: v < 0.55 ? 0.012 : 0.007 });
+          const g = CT.archtopGrip(J, c, v < 0.55 || 'gu'.includes(type), dir);
+          this.archtopChord(t, g, Math.max(secs, 0.17), v * a * 0.86, { up: b % 1 > 0.4 });
         } else if ('Llm'.includes(type)) {
           if (type === 'm') J.lineAt = J.top;
           if (type === 'L')

@@ -57,7 +57,7 @@
   P.openRecorded = function (cfg) {
     const ctx = this.ctx,
       m = this.master,
-      o = Object.assign({ hall: 1.3, wet: 0.45, bass: 1, gtr: 0.63, gtrRoom: 0.34, gtrHall: 0.28, gtrPan: -0.2 }, this.style.mix),
+      o = Object.assign({ hall: 1.3, wet: 0.45, bass: 1, gtr: 0.57, gtrRoom: 0.34, gtrHall: 0.28, gtrPan: -0.2 }, this.style.mix),
       wet = cfg.reverb / 0.35,
       sr = ctx.sampleRate;
     const G = v => {
@@ -81,6 +81,19 @@
       c.attack.value = att;
       c.release.value = rel;
       return c;
+    };
+    // all the strings through one amp: a soft bend, a little lopsided, that glues a chord together well before it
+    // sounds driven
+    const tubes = () => {
+      const w = ctx.createWaveShaper(),
+        c = new Float32Array(2049);
+      for (let i = 0; i < 2049; i++) {
+        const x = i / 1024 - 1;
+        c[i] = (Math.tanh(1.5 * x + 0.12) - Math.tanh(0.12)) / 1.5;
+      }
+      w.curve = c;
+      w.oversample = '2x';
+      return w;
     };
     const chain = (...a) => a.reduce((x, y) => (x.connect(y), y));
     const hall = ctx.createConvolver(),
@@ -152,6 +165,7 @@
       // around 1 kHz, with a little air left above, then a gentle compressor that catches the pick
       B.g1 = bus(
         [
+          tubes(),
           filt('lowshelf', 300, 0, 6),
           filt('peaking', 1050, 0.55, -15),
           filt('lowpass', 1300 * (0.4 + cfg.brightness), 0),

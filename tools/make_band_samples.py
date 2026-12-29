@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLICK, GAP = 0.25, 0.04
 OPEN = {'6': 40, '5': 45, '4': 50, '3': 55, '2': 59, '1': 64}
 # these keep their recorded dynamics; the others are evened out
-OWN = {'piano': 4.6, 'prel': 1, 'steel': 9, 'sge': 5}
+OWN = {'piano': 4.6, 'prel': 1, 'steel': 9, 'sge': 5, 'srel': 5}
 
 # sprite: (sample rate, channels, kbps, {instrument: {loudness set: (seconds, takes a key, which keys)}})
 ANY = lambda m: True
@@ -35,7 +35,7 @@ SPRITES = {
     'steel': (32000, 1, 64, {
         'steel': {0: (0.7, 1, frets), 1: (2.3, 1, frets), 2: (1.2, 1, frets)},
         'gmute': {0: (0.3, 2, ANY)}}),
-    'archtop': (24000, 1, 48, {'sge': {0: (2.8, 3, near(45, 75)), 1: (2.6, 2, near(45, 75))}}),
+    'archtop': (24000, 1, 48, {'sge': {0: (2.8, 3, near(45, 75)), 1: (2.6, 2, near(45, 75))}, 'srel': {0: (0.24, 3, near(45, 75))}}),
     'perc': (32000, 2, 80, {'cmute': {0: (0.8, 6, ANY)}, 'copen': {0: (1.0, 4, ANY), 1: (1.2, 5, ANY)}, 'tumba': {1: (1.0, 5, ANY)}, 'bell': {0: (0.6, 5, ANY)}}),
 }
 

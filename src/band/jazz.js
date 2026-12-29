@@ -164,7 +164,8 @@
   // ---- walking four, ride and a pushing piano
   P.swingBar = function (X) {
     const { at, a, o } = X;
-    const hits = o.comp !== 'none' ? this.compPhrase(X, this.nextPhrase(X, 'swing'), 4, { arc: () => a }) : [];
+    const hits =
+      o.comp !== 'none' ? this.compPhrase(X, this.nextPhrase(X, this.onArchtop() ? 'swingGuitar' : 'swing'), 4, { arc: () => a }) : [];
     if (o.bass) {
       if (o.feel === 'half') this.twoBeatBass(X, 0.82);
       else {

@@ -29,7 +29,7 @@ Design rules: DESIGN.md (read when the task touches the pathway, scoring or dril
 | core | helpers, music theory, saved data | theory, saved-data-upgrade, settings-undo |
 | songs | chart text, play order, sharing, library, song playback, PDF | songs, song-ending, song-meter, stock-songs, playlists, forum-browser, live |
 | audio | mic, loudspeaker fix, delay, limiter, samples | pitch, mic, mic-off, calibration, speaker, latency, audio-session, audio-reroute, fret-sound, headroom-fret |
-| band | the backing band, its styles and options. Jazz styles (recorded piano, bass, guitars): `jazz*.js`, `voicings`, `upright`, `recorded-mix` | band, jazz-styles, swing-feel, headroom, meters, band-options-audio, chords-as-written |
+| band | the backing band, its styles and options. Jazz styles (recorded piano, bass, guitars): `jazz*.js`, `voicings`, `archtop`, `upright`, `recorded-mix` | band, jazz-styles, swing-feel, headroom, meters, band-options-audio, chords-as-written |
 | pathway | steps, scoring, mastery, log summaries | guided-guitar, guided-landings, screen, screen-order |
 | practice | a session: prompts, judging answers, landings | play-drills, landings, landings-landscape, screen-timing, screen-variety, lifecycle |
 | ui | drawing: fretboard, staff, diagram, icons, band options sheet, count-in | landing-staff, band-options, count-in |

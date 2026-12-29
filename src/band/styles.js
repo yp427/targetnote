@@ -51,7 +51,7 @@
       step: 4,
       swing: 0.76,
       drumGain: 1.75,
-      mix: { gtr: 0.4 }, // the ballad's bass and drums are quiet, so the guitar sits lower too
+      mix: { gtr: 0.36 }, // the ballad's bass and drums are quiet, so the guitar sits lower too
       lp: 2500,
       trem: 0.18,
       tremRate: 4.2,
