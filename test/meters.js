@@ -75,7 +75,8 @@ const JOBS = [
     };
   });
   console.log('defaults', JSON.stringify(def));
-  if (def.r.jazz !== 1 || Object.keys(def.r).some(k => k !== 'jazz' && def.r[k] !== 0)) fails.push('shuffle defaults');
+  const swung = Object.keys(def.r).filter(k => def.r[k]);
+  if (swung.join() !== 'jazz,ballad,waltz,gypsy,afro,shuffle') fails.push('shuffle defaults');
   if (!(def.on > 0) || !def.changed || def.after !== 0) fails.push('shuffle toggle/restore');
   if (def.meter !== 'auto' || def.m44 !== '4/4' || def.m34song !== '3/4') fails.push('meter auto');
   if (!def.r.hasOwnProperty('rock')) fails.push('rock style missing');
