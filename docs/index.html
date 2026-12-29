@@ -21859,6 +21859,49 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
   Object.assign(A, { parseV, chip, seg, sw, range, RANGEFMT, fmtFor });
 })();
 
+// Notices when iOS has left the audio engine silent, so ensureAudio (audio-engine.js) can replace it on the next tap.
+// After the app has been in the background or a call has come in, the context can stay 'interrupted', or say
+// 'running' while its clock stands still, and resume() may never settle (WebKit bugs 263627, 273511, 281566).
+(function () {
+  const A = CT.app;
+  const SETTLE = 150; // ms a healthy clock needs to be seen moving after the app returns
+  let back = null; // the context's clock when the app last came back to the front
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && A.ctx) back = { ctx: A.ctx, clock: A.ctx.currentTime, at: performance.now() };
+  });
+
+  const songRun = () => CT.songState && CT.songState.run;
+  const playing = () => [A.session, songRun()].some(x => x && x.status === 'running');
+
+  function stuck() {
+    const c = A.ctx;
+    if (!c || playing()) return false;
+    if (c.state === 'interrupted') return true;
+    if (!back || back.ctx !== c || performance.now() - back.at < SETTLE) return false;
+    return c.state !== 'running' || c.currentTime === back.clock;
+  }
+
+  // the mic belongs to the old context; whatever is resumed opens it again
+  let onFail = null;
+  function dropMic() {
+    onFail = A.mic.onFail;
+    if (A.mic.running) A.mic.stop();
+  }
+  // a paused drill or song carries on with the new engine
+  function handOver() {
+    A.mic.onFail = onFail;
+    [A.session, songRun()].forEach(x => {
+      if (!x || x.status !== 'paused') return;
+      Object.assign(x.env, { ctx: A.ctx, band: A.band, mic: A.mic });
+      x.micOff = null;
+      x.metro = null;
+    });
+  }
+
+  CT.audioRecovery = { stuck, dropMic, handOver };
+})();
+
 // Opening the audio engine (context, mic, band, fret sounds) and keeping the screen awake.
 (function () {
   const A = CT.app;
@@ -21917,31 +21960,41 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
       } catch (e) {}
   }
 
+  const swap = () => {
+    if (A.demo) {
+      clearInterval(A.demo.timer);
+      A.demo = null;
+    }
+    try {
+      A.band.close();
+    } catch (e) {}
+    const old = A.ctx;
+    setTimeout(() => {
+      try {
+        old.close();
+      } catch (e) {}
+    }, 500);
+    A.ctx = null;
+  };
+
   // fresh: called as a drill, song or demo starts. Safari keeps the sample rate the output had when the
   // context was made; after the output changes (CarPlay, Bluetooth) to another rate its conversion puts small
   // breaks in the waveform, heard as crackle on bass and held chords until the app restarts (WebKit bugs
   // 258864, 259899). A new context takes the output's current rate, so if that differs, rebuild the engine.
+  // An engine that iOS left stuck (audio-recovery.js) is rebuilt on any call.
   function ensureAudio(fresh) {
+    const stuck = CT.audioRecovery.stuck();
+    if (stuck) {
+      CT.audioRecovery.dropMic();
+      swap();
+    }
     if (!(A.mic && A.mic.running)) audioSession('playback');
     const AC = window.AudioContext || window.webkitAudioContext;
     if (A.ctx && fresh && !(A.mic && A.mic.running) && !(A.session && A.session.status === 'running')) {
       try {
         const probe = new AC({ latencyHint: 'interactive' });
         if (probe.sampleRate !== A.ctx.sampleRate || A.ctx.state === 'closed') {
-          if (A.demo) {
-            clearInterval(A.demo.timer);
-            A.demo = null;
-          }
-          try {
-            A.band.close();
-          } catch (e) {}
-          const old = A.ctx;
-          setTimeout(() => {
-            try {
-              old.close();
-            } catch (e) {}
-          }, 500);
-          A.ctx = null;
+          swap();
           A.ctxFresh = probe;
         } else probe.close();
       } catch (e) {}
@@ -21955,6 +22008,7 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
       // build the shared output limiter now: a fresh compressor fades in over about 100 ms, which would
       // swallow the first splash note if it were created on the first tap
       CT.safeOut(A.ctx);
+      if (stuck) CT.audioRecovery.handOver();
     }
     if (A.ctx.state !== 'running') {
       try {
@@ -23255,7 +23309,10 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
       if (sh && sh.then === 'start') {
         coachSeen(sh.k);
         sh.run();
-      } else if (sh && sh.then === 'resume' && A.session) A.session.resume();
+      } else if (sh && sh.then === 'resume' && A.session) {
+        A.ensureAudio();
+        A.session.resume();
+      }
     },
     'start-step'(d) {
       const n = (A.sheet && A.sheet.count) || A.settings.promptCount;
@@ -23679,6 +23736,7 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
       A.session && A.session.pause();
     },
     's-resume'() {
+      A.ensureAudio();
       A.session && A.session.resume();
     },
     's-finish'() {
