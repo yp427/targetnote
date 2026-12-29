@@ -21,7 +21,7 @@ app/state app/theme app/look app/controls app/audio-engine app/fit-screen app/st
 app/home-screen app/open-screen app/log-screen app/settings-screen app/sheets
 app/landing-panel app/session-screen app/results-screen app/calibration app/open-band-options app/splash app/main
 songs/chart-drawing songs/song-player songs/chart-pdf songs/forum-browser
-song-screens/song-state song-screens/swipe-rows song-screens/song-playback song-screens/song-list
+song-screens/song-state song-screens/swipe-rows song-screens/playlist-order song-screens/song-playback song-screens/song-list
 song-screens/chart-editor song-screens/song-practice song-screens/song-files song-screens/song-main
 app/song-picker app/now-playing app/speaker-test
 '''.split()
