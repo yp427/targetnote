@@ -75,6 +75,7 @@
     if (!o.drums) return;
     // the drums listen: accents land with the piano's strong chords, chatter fills its holes
     const ride = o.cymbal !== 'hat24';
+    if (ride) [0, 2].forEach(b => this.stir(at(b), 2 * X.spb));
     for (let e = 0; e < 8 && ride; e++) {
       const x = e / 2,
         strong = hits.some(h => Math.abs(h.b - x) < 0.1 && h.v > 0.6);
@@ -215,6 +216,7 @@
           if (perc) CT.playRecorded(this.ctx, inst, 60, l, t, dur, v, perc, opt);
           else this.midiPerc(inst, t, v);
         };
+      [0, 6].forEach(x => x < stop && this.stir(at(x), 6 * p));
       BELL.forEach((x, i) => {
         if (o.cymbal !== 'none')
           this.ride(at(x) + this.lean('dr', 0), ([0.72, 0.46, 0.58, 0.4, 0.56, 0.5, 0.42][i] + gs() * 0.04) * a, this.br);

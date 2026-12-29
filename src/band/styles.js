@@ -20,11 +20,12 @@
   const s16b = (n, sw, spb) => Math.floor(n / 2) * 0.5 + (n % 2 ? 0.5 * swingFrac(sw, spb) : 0);
 
   const STYLES = {
-    // The jazz styles play recorded instruments (audio/recorded.js) over the synthesized kit. The Rhodes settings
+    // The jazz styles play recorded instruments (audio/recorded.js) and a recorded drum kit (drum-kit.js). The Rhodes settings
     // below (lp, trem, wet) only sound while the recordings download. drumGain: the kit against the quiet band.
-    // feels, comps, noShuffle: what the options pop-up leaves out.
+    // kit: its drums (jazz-kit.js). feels, comps, noShuffle: what the options pop-up leaves out.
     jazz: {
       id: 'jazz',
+      kit: 'jazz',
       name: 'Down the Middle',
       jazz: true,
       midiGroove: true, // the old Jazz drum part (midi-grooves.js)
@@ -40,10 +41,12 @@
       wet: 0.4,
       room: 0.26,
       vinyl: false,
+      mix: { bass: 0.8 },
       desc: 'Swinging ride, walking bass, short piano chords'
     },
     ballad: {
       id: 'ballad',
+      kit: 'jazz',
       name: 'Ballad',
       jazz: true,
       recorded: ['bass', 'piano'],
@@ -64,6 +67,7 @@
     },
     waltz: {
       id: 'waltz',
+      kit: 'jazz',
       name: 'Jazz Waltz',
       jazz: true,
       recorded: ['bass', 'piano'],
@@ -81,10 +85,12 @@
       wet: 0.4,
       room: 0.26,
       vinyl: false,
+      mix: { bass: 0.8 },
       desc: 'Three in a bar, light on the downbeat'
     },
     modern: {
       id: 'modern',
+      kit: 'jazz',
       name: 'Modern Straight',
       jazz: true,
       recorded: ['bass', 'piano'],
@@ -101,6 +107,7 @@
       wet: 0.4,
       room: 0.26,
       vinyl: false,
+      mix: { bass: 0.8 },
       desc: 'Even eighths, open fourths, a bass line that builds'
     },
     gypsy: {
@@ -126,6 +133,7 @@
     },
     afro: {
       id: 'afro',
+      kit: 'jazz',
       name: 'Afro 12/8',
       jazz: true,
       recorded: ['bass', 'piano', 'perc'],
@@ -142,6 +150,7 @@
       wet: 0.4,
       room: 0.26,
       vinyl: false,
+      mix: { bass: 0.8 },
       desc: 'Bell and congas in triplets, piano across the beat'
     },
     lofi: {
@@ -237,7 +246,10 @@
       gtr = o.comp === 'guitar',
       need = STYLES[id].recorded || (gtr ? [CT.guitarOf(id).sprite] : []);
     const midi = { perc: o.midiDrums, bass: o.midiBass, piano: o.midiKeys };
-    return need.map(x => (gtr && x === 'piano' ? 'archtop' : x)).filter(x => !(x in midi ? midi[x] : o.midiGuitar));
+    return need
+      .map(x => (gtr && x === 'piano' ? 'archtop' : x))
+      .filter(x => !(x in midi ? midi[x] : o.midiGuitar))
+      .concat(CT.kitFiles(id));
   }
   const RUNG_TEMPO_OFFSET = { 1: 0, 2: -4, 3: -4, 4: -6 };
 

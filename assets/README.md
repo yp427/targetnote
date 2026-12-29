@@ -11,3 +11,8 @@ them. Rebuild with `python3 tools/make_band_samples.py <samples folder>`, which 
 - steel: Meta-open-sound (facebookincubator on GitHub, CC0)
 - strat: nyanshell.strat (nyanshell on GitHub, MIT, notice in strat-license.txt)
 - nylon: spanish-classical-guitar (freepats on GitHub, CC0)
+
+band-drum-*.mp3: recorded drums, about 2 MB, downloaded by the same rule. Rebuild with
+`python3 tools/make_drum_samples.py <hits folder>`, which also writes src/audio/drum-notes.js.
+- core (kick, cross-stick) and sticks (flat ride, snare, hi-hat foot): virtuosity_drums, brushes: karoryfer.swirly-drums
+  (both sfzinstruments on GitHub, CC0)

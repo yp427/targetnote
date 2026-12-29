@@ -1,6 +1,6 @@
 // The jazz styles, a bar at a time. Here: Down the Middle, Ballad and Jazz Waltz. In jazz-straight.js: Modern Straight,
 // Gypsy Shuffle and Afro 12/8.
-// The drums and cymbals are the synthesized kit. A bar of three goes to the waltz groove in every style; other
+// The drums and cymbals are the recorded kit (jazz-kit.js). A bar of three goes to the waltz groove in every style; other
 // odd meters use the shared groove in meters.js with these instruments.
 (function () {
   const { pick, chance, clamp, gauss } = CT.util;
@@ -154,6 +154,7 @@
       hit = (b, v) => this.ride(at(b) + this.lean('dr', 0), v, this.br),
       alone = cy === 'hat24';
     if (!alone) {
+      [0, 2].forEach(b => this.stir(at(b), 2 * d.spb));
       [0.6, 0.8, 0.62, 0.82].forEach((v, i) => hit(i, v * X.a * (1 + gs() * 0.06)));
       [1, 3].forEach(i => chance(0.88) && hit(i + 0.5, (0.38 + gs() * 0.05) * X.a));
       [0, 2].forEach(i => chance(0.12) && hit(i + 0.5, 0.32 * X.a));
@@ -233,6 +234,7 @@
     }
     if (!o.drums) return;
     if (o.feel === 'double') return this.inFeel(X.info, 'double', d => this.swingRide(d, Object.assign({}, X, { a: 0.8 * a }), o.cymbal));
+    if (o.cymbal !== 'hat24') [0, 2].forEach(b => this.stir(at(b) + this.lean('dr', 3), 2 * X.spb));
     for (let i = 0; i < 4 && o.cymbal !== 'hat24'; i++) {
       this.ride(at(i) + this.lean('dr', 3), (i % 2 ? 0.62 : 0.44) * a, this.br);
       if (chance(i % 2 ? 0.7 : 0.15)) this.ride(at(i + 0.5) + this.lean('dr', 3), 0.28 * a, this.br);
@@ -267,6 +269,7 @@
     const hat24 = o.cymbal === 'hat24',
       ride = (b, v) => !hat24 && this.ride(at(b) + this.lean('dr', 0), v * a, this.br);
     // 1, 2 and, 3, loosened so no two bars match
+    if (!hat24) this.stir(at(0), 3 * spb);
     ride(0, 0.72);
     ride(1, 0.56);
     if (chance(0.8)) ride(1.5, 0.36);

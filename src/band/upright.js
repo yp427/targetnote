@@ -58,7 +58,7 @@
     o = o || {};
     const at = t + this.lean('bass', o.lean == null ? -4 : o.lean, 1.3);
     m = Math.max(LO - 1, Math.min(54, m));
-    if (!this.recorded('bass', 'Bass')) return this.roundBass(at, m, dur, v * 0.84, 0.5, 1);
+    if (!this.recorded('bass', 'Bass')) return this.roundBass(at, m, dur, v * 0.84 * ((this.style.mix || {}).bass || 1), 0.5, 1);
     CT.playRecorded(this.ctx, 'bass', m, v < 0.5 ? 0 : v < 0.86 ? 1 : 2, at, dur, v * v * 1.25, this.rb.bass.inp, {
       rel: o.rel || 0.045,
       lp: 900 + 2600 * v,

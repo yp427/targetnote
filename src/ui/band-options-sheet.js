@@ -156,7 +156,7 @@
       }
     } else if (act === 'so-set') {
       CT.setStyleOpt(id, d.k, d.v);
-      if (d.k === 'comp' && api.warmBand) api.warmBand();
+      if ((d.k === 'comp' || d.k === 'cymbal') && api.warmBand) api.warmBand();
     } else if (act === 'so-tog') {
       CT.setStyleOpt(id, d.k, !CT.styleOpts(id)[d.k]);
       if (/^midi/.test(d.k) && api.warmBand) api.warmBand();

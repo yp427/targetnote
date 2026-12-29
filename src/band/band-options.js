@@ -14,6 +14,7 @@
     gypsy: [],
     afro: [
       ['ride', 'Ride'],
+      ['brushes', 'Brushes'],
       ['none', 'Bell only']
     ],
     lofi: [

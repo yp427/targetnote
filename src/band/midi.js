@@ -11,8 +11,7 @@
       rec = S.recorded || [],
       comp = CT.styleOpts(id).comp;
     return [
-      S.midiGroove && ['midiDrums', 'drums', 'Drums'],
-      rec.includes('perc') && ['midiDrums', 'drums', 'Percussion'],
+      S.kit && ['midiDrums', 'drums', 'Drums'],
       rec.includes('bass') && ['midiBass', 'bass', 'Bass'],
       comp === 'keys' && rec.includes('piano') && ['midiKeys', 'keys', 'Piano'],
       comp === 'guitar' && ['midiGuitar', 'guitar', 'Guitar']

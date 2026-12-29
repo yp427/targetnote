@@ -19,13 +19,15 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       CT.midiParts(id)
         .map(p => p[2])
         .join();
-    const want = { jazz: 'Drums,Bass,Piano', afro: 'Percussion,Bass,Piano', gypsy: 'Bass,Guitar', bossa: 'Guitar', lofi: '' };
+    const want = { jazz: 'Drums,Bass,Piano', afro: 'Drums,Bass,Piano', gypsy: 'Bass,Guitar', bossa: 'Guitar', lofi: '' };
     for (const id in want) if (parts(id) !== want[id]) out.push(id + ' offers ' + parts(id));
     await CT.loadRecorded(Object.keys(CT.RECORDED));
 
     const play = CT.playRecorded;
     let used = new Set();
     CT.playRecorded = (ctx, inst, ...rest) => (used.add(inst), play(ctx, inst, ...rest));
+    const hit = CT.playHit;
+    CT.playHit = (ctx, inst, ...rest) => (used.add(inst), hit(ctx, inst, ...rest));
     const PART = { midiDrums: 'drums', midiBass: 'bass', midiKeys: 'comp', midiGuitar: 'comp' };
     async function level(id, key, on, comp) {
       CT.setAllStyleOpts({});
@@ -34,8 +36,9 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       CT.setStyleOpt(id, 'compAmt', 1);
       CT.setStyleOpt(id, 'arp', 'off');
       CT.setStyleOpt(id, key, on);
-      if (on && key !== 'midiDrums' && CT.recordedFor(id).length !== (CT.STYLES[id].recorded || [1]).length - 1)
+      if (on && key !== 'midiDrums' && CT.recordedFor(id).length !== (CT.STYLES[id].recorded || [1]).length - 1 + CT.kitFiles(id).length)
         out.push(id + ' ' + key + ' still downloads');
+      if (on && key === 'midiDrums' && CT.recordedFor(id).some(x => /^drum|perc/.test(x))) out.push(id + ' still downloads drums');
       used = new Set();
       const ctx = new OfflineAudioContext(1, 44100 * 14, 44100),
         band = new CT.Band(ctx),
@@ -65,6 +68,9 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       ['jazz', 'midiGuitar', 'guitar'],
       ['gypsy', 'midiGuitar', 'guitar'],
       ['afro', 'midiDrums'],
+      ['ballad', 'midiDrums'],
+      ['waltz', 'midiDrums'],
+      ['modern', 'midiDrums'],
       ['rnb', 'midiGuitar', 'guitar'],
       ['funk', 'midiGuitar', 'guitar'],
       ['bossa', 'midiGuitar', 'guitar']
@@ -89,6 +95,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     if (!bars) out.push('MIDI drums do not play the old groove');
     if (Math.abs(old.db - now.db) > 3) out.push('the old groove is ' + (old.db - now.db).toFixed(1) + ' dB from the new one');
     CT.playRecorded = play;
+    CT.playHit = hit;
     CT.setAllStyleOpts({});
     return out;
   });

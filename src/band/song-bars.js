@@ -103,6 +103,9 @@
     'crash',
     'jazzKick',
     'brushSweep',
+    'stir',
+    'drumHit',
+    'cymbalHit',
     'brush',
     'shaker',
     'snap',
@@ -111,7 +114,7 @@
     'chordHit',
     'muteStrum'
   ];
-  const DUR_ARG = { bassNote: 2, chordHit: 2, brushSweep: 1 };
+  const DUR_ARG = { bassNote: 2, chordHit: 2, brushSweep: 1, stir: 1 };
   const P = CT.Band.prototype;
   TIMED.forEach(name => {
     const orig = P[name];
@@ -226,7 +229,7 @@
     const o = this.opts || this.readOpts(),
       id = this.style.id,
       soft = !!this.br || id === 'bossa';
-    if (o.drums && !this.style.noDrums) {
+    if (o.drums && !this.style.noDrums && !this.kitEnd(t)) {
       // mallet-style swell over the last beat or two, bandpass rising so it opens into the hit
       const s0 = Math.max(t - Math.min(2 * spb, 1.3), c.currentTime + 0.02),
         sw = t - s0;

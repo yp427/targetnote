@@ -46,7 +46,8 @@
       }));
   }
   const loadRecorded = names => Promise.all((names || []).map(loadOne));
-  const hasRecorded = inst => !!(sprites[homeOf[inst]] || {}).buf;
+  const recordedSprite = inst => sprites[homeOf[inst]] || {}; // { buf, off }
+  const hasRecorded = inst => !!recordedSprite(inst).buf;
 
   // One note: the nearest recorded pitch in the asked loudness set, never the take that just played.
   // t is when the note itself sounds; the hammer or pick noise recorded before it starts earlier.
@@ -96,5 +97,5 @@
     return { g, src: s, t: t0, stop };
   }
 
-  Object.assign(CT, { loadRecorded, hasRecorded, playRecorded });
+  Object.assign(CT, { loadRecorded, hasRecorded, playRecorded, recordedSprite });
 })();

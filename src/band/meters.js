@@ -176,6 +176,7 @@
       at = i => (M.unit === 4 ? i / 2 : i * q);
     const groupStart = b => M.starts.some(s => Math.abs(s * q - b) < 1e-6);
     const keep = jazz ? null : cy;
+    if (jazz && cy !== 'hat24') M.starts.forEach((s, k) => this.stir(T(s * q), ((M.starts[k + 1] || M.n) - s) * q * info.spb));
     for (let i = 0; i < steps; i++) {
       const b = at(i),
         t = T(b) + lag + human(),
