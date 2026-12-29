@@ -32,7 +32,7 @@ Design rules: DESIGN.md (read when the task touches the pathway, scoring or dril
 | band | the backing band, its styles and options. Jazz styles: `jazz*.js`, `voicings`, `archtop`, `upright`, `recorded-mix`. Contemporary, Latin and Practice styles: `stage*.js`, `latin-*.js`. Lo-fi: `comping`, `keys-phrasing`, `bass-lines`, `drum-patterns`, `guitars`. Recorded drums: `drum-kit` (any kit), `jazz-kit`, `stage-kits`, `latin-kit`. Synthesized choices: `midi`, `midi-grooves` | band, jazz-styles, stage-styles, drum-kit, midi-sounds, swing-feel, headroom, meters, band-options-audio, chords-as-written |
 | pathway | steps, scoring, mastery, log summaries | guided-guitar, guided-landings, screen, screen-order |
 | practice | a session: prompts, judging answers, landings | play-drills, landings, landings-landscape, screen-timing, screen-variety, lifecycle |
-| ui | drawing: fretboard, staff, diagram, icons, band options sheet, count-in | landing-staff, band-options, count-in |
+| ui | drawing: fretboard, staff, diagram, icons, band options sheet, count-in | landing-staff, band-options, band-options-taps, count-in |
 | app | the pages, starting sessions, calibration, taps, start-up | all-screens, navigation, resume, fit-screen, step-pictures, splash, look-theme, now-playing, song-picker |
 | song-screens | lead sheet library, chart editor, playing and practising a song | songs, playlists, live |
 | shell | page template and the scripts that run before the app loads | splash |
