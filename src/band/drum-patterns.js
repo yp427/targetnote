@@ -1,7 +1,7 @@
-// Drum parts for lo-fi, R&B and funk.
+// The drum part of Lo-fi. The older grooves of other styles are in midi-grooves.js.
 (function () {
   const { chance } = CT.util;
-  const { swingFrac, sw8, s16b } = CT;
+  const { swingFrac } = CT;
 
   Object.assign(CT.Band.prototype, {
     drumPart(d, o) {
@@ -39,45 +39,6 @@
           if (chance(0.8)) this.ride(T(b + off) + lag + human(), 0.3);
         });
       }
-    },
-
-    rnbDrums(d, cy) {
-      const spb = d.spb,
-        off = swingFrac(d.swing, spb),
-        T = b => d.t0 + sw8(b, off) * spb,
-        human = () => (Math.random() - 0.5) * 0.012;
-      this.kick(T(0), 0.78);
-      if (chance(0.5)) this.kick(T(2.75), 0.5);
-      this.snap(T(2) + 0.012, 0.5);
-      if (chance(0.3)) this.snap(T(1) + 0.012, 0.22);
-      if (cy === 'shaker') {
-        for (let i = 0; i < 8; i++) if (chance(0.7)) this.shaker(T(i / 2) + human(), i % 2 ? 0.3 : 0.5);
-      } else if (cy === 'hat') {
-        for (let i = 0; i < 8; i++) if (chance(0.85)) this.hat(T(i / 2) + 0.01 + human(), i % 2 ? 0.2 : 0.32, false, false);
-      } else if (cy === 'ride') {
-        for (let b = 0; b < 4; b++) this.ride(T(b) + 0.01 + human(), b % 2 ? 0.42 : 0.36);
-      }
-      if (chance(0.25)) this.rim(T(3.5), 0.4);
-    },
-
-    funkDrums(d, cy) {
-      // tight: the kick, ghost notes and open hat hold for a 4-bar phrase (funkSetup), timing spread ±2 ms
-      const spb = d.spb,
-        T = b => d.t0 + b * spb,
-        sw = d.swing,
-        human = () => (Math.random() - 0.5) * 0.004,
-        F = this.fk || this.funkSetup();
-      const s16 = n => T(s16b(n, sw, spb));
-      if (cy === 'hat')
-        for (let n = 0; n < 16; n++) {
-          const accent = n % 4 === 0 ? 0.55 : n % 2 === 0 ? 0.4 : 0.22;
-          this.hat(s16(n) + human(), accent * (0.95 + Math.random() * 0.1), F.last && n === F.openHat);
-        }
-      else if (cy === 'ride') for (let n = 0; n < 16; n += 2) this.ride(s16(n) + human(), n % 4 === 0 ? 0.5 : 0.36);
-      F.kicks.forEach(n => this.kick(s16(n), 0.85));
-      this.snare(s16(4), 0.85);
-      this.snare(s16(12), 0.9);
-      F.ghosts.forEach(n => this.snare(s16(n), 0.2, true));
     }
   });
 })();

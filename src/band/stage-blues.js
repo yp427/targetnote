@@ -182,6 +182,7 @@
     '12/8'(X) {
       const stops = '888520001',
         fill = X.pos === 3,
+        stabs = fill || (X.pos === 1 && X.on(0, 0.75)),
         q = X.full / 4;
       if (this.plays(0))
         this.eachChord(X, (c, b, d) => {
@@ -190,7 +191,7 @@
             t = X.at(b);
           J.organTop = N[N.length - 1];
           // two short stabs answer the held chord in every fourth bar
-          if (fill && d > X.full - 0.1 && X.on(0, 0.4)) {
+          if (stabs && d > X.full - 0.1 && X.on(0, 0.4)) {
             this.organ(t, N, X.at(b + 1.85 * q) - t, 0.6 * X.a, stops);
             [2, 3].forEach(k => this.organ(X.at(k * q), N, X.at(k * q + 1.1) - X.at(k * q), 0.7 * X.a, stops, { perc: true }));
           } else this.organ(t, N, (X.at(b + d) - t) * 0.94, 0.62 * X.a, stops, { swell: d > 2 * q ? (X.at(b + d) - t) * 0.6 : 0 });

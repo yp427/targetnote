@@ -187,7 +187,7 @@
     const o = CT.styleOpts(id),
       gtr = o.comp === 'guitar',
       S = STYLES[id],
-      need = S.recorded || (gtr && !S.stage ? [CT.guitarOf(id).sprite] : []);
+      need = S.recorded || (gtr ? ['archtop'] : []);
     if (S.stage)
       return (S.bass === 'upright' || S.bass === 'ebass') && !o.midiBass
         ? [S.bass === 'upright' ? 'bass' : 'ebass'].concat(playerFiles(S, o), CT.kitFiles(id))

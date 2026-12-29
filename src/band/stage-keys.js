@@ -17,7 +17,7 @@
     notes.forEach((m, i) => {
       const nv = clamp(v * f * (i === n - 1 ? 1.08 : i ? 0.78 : 0.86) * (1 + gs() * 0.06), 0.05, 1),
         at = t + (o.spread ? i * o.spread * (0.7 + Math.random() * 0.6) : Math.random() * 0.009);
-      if (!rec) return this.rhodes(at, m, dur, nv * 0.62);
+      if (!rec) return this.rhodes(at, m, dur, nv * 0.44);
       CT.playRecorded(
         this.ctx,
         'rh',
@@ -191,7 +191,7 @@
     if (kind === 'synth' && !this.midi('Bass')) return this.synthBass(t, m, dur, v);
     // the note swells in under the fingertip, so the finger moves 8 ms early
     t += this.lean('bass', (o.ms || 0) - 8, 1.2);
-    if (!this.recorded('fb', 'Bass')) return this.roundBass(t + 0.008, m, dur, v * 0.8 * (this.style.desk.bass || 1), 0.7, 0.6);
+    if (!this.recorded('fb', 'Bass')) return this.roundBass(t + 0.008, m, dur, v * 0.62 * (this.style.desk.bass || 1), 0.7, 0.6);
     CT.playRecorded(this.ctx, 'fb', m, 0, t, dur, 0.35 + 0.65 * v, this.rb.ebass.inp, {
       str: m < 33 ? 4 : m < 38 ? 3 : m < 43 ? 2 : 1,
       near: 1,

@@ -96,25 +96,25 @@
   const PICKED = [
     [
       [0, 0],
-      [0.5, 2],
+      [0.5, 2, 0.3],
       [1, 3],
       [1.5, 1, 0.75],
       [2, 2, 0.75],
-      [2.5, 3],
+      [2.5, 3, 0.3],
       [3, 1, 0.75],
       [3.5, 2, 0.75]
     ],
     [
       [1, 2, 0.75],
       [2.5, 2],
-      [3, 3]
+      [3, 3, 0.3]
     ]
   ];
   // the same idea in six
   const PICKED6 = [
     [
       [0, 0],
-      [1, 2],
+      [1, 2, 0.3],
       [2, 3],
       [3, 1, 0.75],
       [4, 2],
@@ -251,6 +251,7 @@
           if (open)
             withChanges(X, [
               [0, 1.5, 0.85, 'd'],
+              [1, 0.5, 0.66, 'd', 0.75],
               [1.5, 1, 0.74, 'u'],
               [2.5, 0.5, 0.7, 'd', 0.4],
               [3, 0.5, 0.74, 'd', 0.4],
@@ -259,7 +260,7 @@
               const c = X.chordAt(b);
               if (c && X.on(0, q)) this.hit(g, 'heavy', t(b), powerChord(c), X.spb * d, v * X.a, how);
             });
-          else if (!i || X.n >= 4)
+          else if (!i || X.n >= 4 || X.on(0, 0.75))
             // the second guitar waits four bars
             for (let e = 0; e < 8; e++) {
               const c = X.chordAt(e / 2),

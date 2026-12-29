@@ -111,8 +111,7 @@
     'snap',
     'tick',
     'bassNote',
-    'chordHit',
-    'muteStrum'
+    'chordHit'
   ];
   const DUR_ARG = { bassNote: 2, chordHit: 2, brushSweep: 1, stir: 1 };
   const P = CT.Band.prototype;
@@ -152,7 +151,6 @@
     const first = segs.find(s => s.chord) || null;
     const o = (this.opts = this.readOpts());
     this.markPhrase(info.t0, beats * spb);
-    if (this.style.id === 'funk') this.funkSetup();
     this.compCell = null;
     const nextOf = k => {
       for (let j = k + 1; j < segs.length; j++) if (segs[j].chord) return segs[j].chord;
@@ -229,8 +227,7 @@
       ch = info.chord;
     if (!this.master || !ch) return;
     const o = this.opts || this.readOpts(),
-      id = this.style.id,
-      soft = !!this.br || id === 'bossa';
+      soft = !!this.br;
     if (o.drums && !this.style.noDrums && !this.kitEnd(t)) {
       // mallet-style swell over the last beat or two, bandpass rising so it opens into the hit
       const s0 = Math.max(t - Math.min(2 * spb, 1.3), c.currentTime + 0.02),
@@ -250,7 +247,7 @@
         bp.connect(g);
         g.connect(this.drums);
       }
-      if (this.style.jazz || id === 'bossa') this.jazzKick(t, 0.55);
+      if (this.style.jazz) this.jazzKick(t, 0.55);
       else this.kick(t, 0.7);
       this.ride(t, 0.85, soft);
       // the cymbal left ringing: dark filtered noise with a slow exponential tail

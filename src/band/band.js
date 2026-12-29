@@ -50,7 +50,7 @@
       if (!this.noiseBuf) this.noiseBuf = this.makeNoise();
       if (!this.ir) this.ir = this.makeIR(2.4, 2.8);
       const master = c.createGain();
-      master.gain.value = 0.6;
+      master.gain.value = 0.6 * Math.pow(10, (st.level || 0) / 20);
       // glue compressor, its makeup gain taken back off
       const comp = c.createDynamicsCompressor();
       comp.threshold.value = -10;
@@ -191,7 +191,6 @@
       this.barNo = 0;
       this.brushes = null; // sticks or brushes, held for the whole tune
       this.br = false;
-      this.bassPrev = null;
       this.lastCell = -1;
       this.feelBar = 0;
       this.drumBar = 0;
@@ -200,8 +199,6 @@
       this.gPlay = 0;
       this.gRest = 0;
       this.compCell = null;
-      this.bLast = [];
-      this.bBassAlt = false;
       this.opts = this.readOpts();
       this.keysGain = cfg.keysGain == null ? 1 : cfg.keysGain;
       // until the recordings have arrived the synthesized bass and keys cover
@@ -303,7 +300,6 @@
       const o = (this.opts = this.readOpts());
       this.applyMix();
       this.markPhrase(info.t0, 4 * info.spb);
-      if (st.id === 'funk') this.funkSetup();
       this.compCell = o.comp !== 'none' ? this.compPart(info) : null;
       if (o.drums) this.inFeel(info, o.feel, d => this.drumPart(d, o));
       if (o.bass) this.bassPart(info, o.feel);

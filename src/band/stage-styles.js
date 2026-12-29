@@ -4,6 +4,7 @@
 //             MIDI switch covers it) }. Each has a switch and a volume in the options pop-up.
 //   bass      ebass (fingered electric), upright, synth or none
 //   desk      the mix (stage-mix.js)
+//   level     dB that bring the whole style to the loudness of the others
 //   drumSet   its kit (stage-kits.js)
 //   swing16   where the second sixteenth of each eighth falls, 0.5 is even
 //   triplets  four beats of triplets on a 4/4 chart
@@ -50,6 +51,7 @@
   const LIST = [
     {
       id: 'rnb',
+      level: 1.5,
       group: 'Contemporary',
       name: 'Dreamy R&B',
       base: 56,
@@ -71,6 +73,7 @@
     },
     {
       id: 'neosoul',
+      level: 0.5,
       group: 'Contemporary',
       name: 'Neo Soul',
       base: 76,
@@ -86,6 +89,7 @@
     },
     {
       id: 'soul',
+      drumGain: 0.78,
       group: 'Contemporary',
       name: 'Vintage Soul',
       base: 96,
@@ -131,6 +135,7 @@
     },
     {
       id: 'shuffle',
+      drumGain: 0.78,
       group: 'Contemporary',
       name: 'Chicago Shuffle',
       base: 100,
@@ -146,6 +151,7 @@
     },
     {
       id: 'slowblues',
+      level: 1,
       group: 'Contemporary',
       name: 'Slow Blues',
       base: 54,
@@ -162,6 +168,7 @@
     },
     {
       id: 'road',
+      level: -1.5,
       group: 'Contemporary',
       name: 'Open Road Rock',
       base: 104,
@@ -204,6 +211,7 @@
     },
     {
       id: 'punk',
+      level: -2,
       group: 'Contemporary',
       name: 'Bubble Punk',
       base: 144,
@@ -224,6 +232,7 @@
     },
     Object.assign({}, LATIN, {
       id: 'bossa',
+      level: 0.5,
       name: 'Midnight Bossa',
       base: 88,
       step: 6,
@@ -265,6 +274,7 @@
     }),
     Object.assign({}, LATIN, {
       id: 'chacha',
+      level: 1,
       name: 'Cha Cha',
       base: 108,
       step: 5,
@@ -276,6 +286,7 @@
     }),
     Object.assign({}, LATIN, {
       id: 'bolero',
+      level: 2,
       name: 'Bolero',
       base: 76,
       step: 4,
@@ -297,6 +308,7 @@
     }),
     Object.assign({}, LATIN, {
       id: 'reggaeton',
+      level: 2,
       name: 'Reggaeton',
       base: 84,
       step: 4,
@@ -308,6 +320,7 @@
     }),
     {
       id: 'long',
+      level: 8,
       group: 'Practice',
       name: 'Long Notes',
       base: 60,
@@ -323,6 +336,7 @@
     },
     {
       id: 'click',
+      level: 4,
       group: 'Practice',
       name: 'Click on 2 & 4',
       base: 80,

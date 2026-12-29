@@ -11,19 +11,19 @@
       [0, 3.2, 0.56, 'A', null, 0],
       [2.75, 1.1, 0.46, 'A', 0.75, 1],
       [4, 1.8, 0.54, 'd', null, 0],
-      [6, 1.9, 0.54, 'A', null, -1],
+      [6, 1.9, 0.54, 'A', 0.3, -1],
       [8, 1.4, 0.54, 'A', null, 1],
       [9.5, 2.4, 0.58, 'A', null, 1],
       [12, 1.8, 0.54, 'A', null, -1],
-      [13.75, 2, 0.58, 'A', null, 0]
+      [13.75, 2, 0.58, 'A', 0.3, 0]
     ],
     [
       [0, 1.4, 0.54, 'd', 0.75, 1],
       [1.5, 2.3, 0.56, 'A', null, 1],
-      [5.75, 2.1, 0.56, 'A', null, -1],
+      [5.75, 2.1, 0.56, 'A', 0.3, -1],
       [8, 3.6, 0.56, 'A', null, 0],
       [12, 1.3, 0.52, 'A', null, 1],
-      [13.5, 2.3, 0.58, 'A', null, 1],
+      [13.5, 2.3, 0.58, 'A', 0.3, 1],
       [14.75, 1.1, 0.46, 'A', 0.75, 1]
     ]
   );
@@ -97,10 +97,10 @@
     [
       [0, 1.5, 0.58, 'A', null, 0],
       [1.75, 0.2, 0.46, 'A', 0.75, 0],
-      [2, 1.7, 0.56, 'A', null, 1],
+      [2, 1.7, 0.56, 'A', 0.3, 1],
       [4.75, 2.6, 0.62, 'A', null, 0],
       [7.75, 1.6, 0.6, 'A', 0.75, -1],
-      [10, 0.4, 0.58, 'A', null, 1],
+      [10, 0.4, 0.58, 'A', 0.3, 1],
       [10.75, 1, 0.6, 'A', null, 1],
       [12.75, 2.6, 0.6, 'd', null, 0],
       [15.5, 0.22, 0.44, 'u', 0.75, 1]
@@ -109,10 +109,10 @@
       [0.75, 2.4, 0.62, 'd', null, 1],
       [3.5, 0.22, 0.46, 'A', 0.75, 0],
       [4.75, 1.2, 0.58, 'A', null, -1],
-      [6.75, 1.1, 0.56, 'A', null, -1],
+      [6.75, 1.1, 0.56, 'A', 0.3, -1],
       [8, 2.6, 0.58, 'A', null, 1],
       [11.25, 0.22, 0.5, 'A', 0.75, 1],
-      [14, 1.8, 0.6, 'A', null, -1]
+      [14, 1.8, 0.6, 'A', 0.3, -1]
     ]
   );
   // half a bar each
@@ -212,7 +212,8 @@
       [3.5, 0.45, '<<', 0.6]
     ]
   ];
-  // three pairs of sixths up to (or down to) the chord's root on top, by steps of its scale
+  // three pairs of sixths up to (or down to) the chord's root on top, by steps of its scale. Only where the scale has seven
+  // notes, so the last pair is the root and the third.
   function sixths(c, dir, n) {
     const S = scaleOf(c).map(x => mod(c.root + x, 12)),
       step = (m, by) => {
@@ -257,7 +258,8 @@
         { s: 5, t: 3 }
       );
       if (this.plays(0)) {
-        const answer = X.pos === 3 && X.on(0, 0.45),
+        const c4 = X.chordAt(fill ? 3.9 : 2.5),
+          answer = X.pos === 3 && X.on(0, 0.45) && !!c4 && scaleOf(c4).length === 7,
           chop = (b, d, v, how) => {
             const c = X.chordAt(b);
             if (c) this.hit('gtr', 'chop', X.at(b) + this.lean('g1', 2, 1.5), this.grip(c, true), X.spb * d, v * X.a, how);
@@ -265,9 +267,8 @@
         // chops on the snare, not every one, so there is somewhere to play
         (X.on(0, 0.75) ? [1, 3] : [[1, 3], [3], [1, 3], [1]][X.pos]).forEach(b => !(answer && b === 3) && chop(b, 0.26, 0.62, 'd'));
         if (X.on(0, 0.7) && X.n % 2) chop(2.5, 0.2, 0.36, 'u');
-        const c = X.chordAt(fill ? 3.9 : 2.5);
-        if (answer && c)
-          sixths(c, fill ? -1 : 1, 3).forEach((g, i) => {
+        if (answer)
+          sixths(c4, fill ? -1 : 1, 3).forEach((g, i) => {
             const t = X.at(2.5 + i * 0.5) + this.lean('g1', 2, 1.5);
             // a hammer-on: the note below is picked and the finger lands a moment later
             if (!i)
@@ -362,7 +363,7 @@
     const q = X.full / 4,
       J = band.jazzState(),
       stops = X.pos === 3 ? '888653003' : '888520001', // two more drawbars for the lifts
-      split = [[1], X.on(0, 0.6) ? [2, 2] : [1], [2, 2], [2, 1, 1]][X.pos];
+      split = [[1], X.on(0, 0.6) ? [2, 2] : [1], X.on(0, 0.3) ? [2, 2] : [1], X.on(0, 0.3) ? [2, 1, 1] : [2, 2]][X.pos];
     band.eachChord(X, (c, b, d) => {
       const parts = d < 3.9 * q || split.length === 1 ? [d] : split.map(x => (x === 1 ? q : 2 * q)),
         loud = b ? 0.06 : 0;
