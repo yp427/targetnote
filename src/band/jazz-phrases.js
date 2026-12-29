@@ -57,44 +57,31 @@
       [13.5, 0.28, 0.7, 'A', 0],
       [15.5, 0.28, 0.78, 'A', 1]
     ],
-    // Guitar, after Wes Montgomery and Jim Hall: chords that sound for a beat or two and short answers to them
+    // Guitar, after Wes Montgomery behind a soloist: a chord on the beat, left to sound, and an easy push into the
+    // next bar. One round in four is Freddie Green's: a light chord on every beat, 2 and 4 cut shorter.
     wes1: [
-      [0, 1.35, 0.66, 'A', 0],
-      [1.5, 0.45, 0.58, 'u', 0],
-      [5.5, 1.8, 0.72, 'A', 1],
-      [8, 0.9, 0.56, 'u', 0],
-      [9.5, 0.45, 0.7, 'A', 1],
-      [11.5, 1.4, 0.62, 'A', -1],
-      [14, 0.5, 0.54, 'u', 0],
-      [15.5, 1.2, 0.72, 'A', -1]
+      [0, 1.8, 0.62, 'A', 0],
+      [3.5, 2.4, 0.66, 'A', 1],
+      [8, 1.8, 0.6, 'A', 0],
+      [11.5, 2.4, 0.66, 'A', -1],
+      [15, 0.8, 0.52, 'u', 0]
     ],
     wes2: [
-      [1, 0.5, 0.58, 'u', 0],
-      [2.5, 1.6, 0.72, 'A', 1],
-      [6.5, 0.45, 0.62, 'A', 0],
-      [7.5, 1.7, 0.68, 'A', -1],
-      [10.5, 0.45, 0.6, 'u', 1],
-      [11, 0.8, 0.66, 'A', 1],
-      [13.5, 1.9, 0.7, 'A', -1]
+      [0, 2.8, 0.62, 'A', 1],
+      [5.5, 1.9, 0.6, 'A', 0],
+      [8, 2.8, 0.64, 'A', -1],
+      [12, 0.8, 0.54, 'u', 0],
+      [13, 2.2, 0.62, 'A', 0]
     ],
-    hall1: [
-      [0.5, 2.2, 0.6, 'A', 0],
-      [4, 0.9, 0.56, 'u', 1],
-      [5.5, 0.5, 0.66, 'A', 1],
-      [8, 1.9, 0.62, 'A', -1],
-      [11.5, 0.5, 0.7, 'A', 1],
-      [12.5, 0.5, 0.54, 'u', 0],
-      [13.5, 1.6, 0.66, 'A', -1]
+    wes3: [
+      [1, 0.8, 0.54, 'u', 0],
+      [2, 1.8, 0.62, 'A', 0],
+      [5.5, 2.2, 0.64, 'A', 1],
+      [9, 0.8, 0.54, 'u', 0],
+      [10, 1.8, 0.62, 'A', 0],
+      [13.5, 2.2, 0.66, 'A', -1]
     ],
-    hall2: [
-      [1.5, 1.9, 0.68, 'A', 1],
-      [5, 0.5, 0.56, 'u', 0],
-      [5.5, 1.4, 0.64, 'A', 0],
-      [9.5, 0.45, 0.72, 'A', 1],
-      [10.5, 1.3, 0.62, 'A', -1],
-      [14.5, 0.45, 0.6, 'u', 0],
-      [15.5, 1.3, 0.72, 'A', 1]
-    ],
+    green: Array.from({ length: 16 }, (_, b) => [b, b % 2 ? 0.55 : 0.82, b % 2 ? 0.54 : 0.48, 'u', 0]),
     // Ballads, written at the default density, with about a fifth of the time left silent.
     // Bill Evans: a held shell in the left hand while the right hand's top voice keeps moving, chords that arrive
     // early and hang across the beat, quarter-note triplets coming down
@@ -250,7 +237,7 @@
   // which phrases a style plays, and whether they are written at the middle of the comping slider already
   const PHRASE_SETS = {
     swing: { list: ['garland1', 'garland2', 'oscar', 'kelly'] },
-    swingGuitar: { list: ['wes1', 'hall1', 'wes2', 'hall2'] },
+    swingGuitar: { list: ['wes1', 'wes2', 'green', 'wes3'], written: true },
     ballad: { list: ['evansB', 'garlandB', 'oscarB'], written: true },
     waltz: { list: ['float', 'airW', 'lineW', 'hemi'], written: true, bpb: 3 },
     modern: { list: ['herbie1', 'herbie2', 'herbie3', 'herbie4', 'herbie5'], ordered: true }

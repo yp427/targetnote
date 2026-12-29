@@ -53,6 +53,8 @@
   // The next shape: its top note goes where the line goes, and the hand moves as little as it can.
   // J.top is the last top note, J.fret where the hand is.
   function archtopGrip(J, c, light, dir) {
+    const id = c.root + c.q + !!light;
+    if (!dir && J.held && J.held.id === id) return J.held.notes; // the hand stays where it is
     let tgt = J.top + dir * 2;
     if (tgt > 74) tgt = 71;
     if (tgt < 62) tgt = 65;
@@ -70,6 +72,7 @@
     const s = list.map(x => [cost(x), x]).sort((a, b) => a[0] - b[0])[0][1];
     J.top = top(s);
     J.fret = s.pos;
+    J.held = { id, notes: s.notes };
     return s.notes;
   }
 

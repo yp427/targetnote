@@ -57,7 +57,7 @@
   P.openRecorded = function (cfg) {
     const ctx = this.ctx,
       m = this.master,
-      o = Object.assign({ hall: 1.3, wet: 0.45, bass: 1, gtr: 0.57, gtrRoom: 0.34, gtrHall: 0.28, gtrPan: -0.2 }, this.style.mix),
+      o = Object.assign({ hall: 1.3, wet: 0.45, bass: 1, gtr: 0.48, gtrRoom: 0.34, gtrHall: 0.28, gtrPan: -0.2 }, this.style.mix),
       wet = cfg.reverb / 0.35,
       sr = ctx.sampleRate;
     const G = v => {
@@ -161,15 +161,15 @@
         0.45
       );
     } else {
-      // archtop: matched to two Wes Montgomery style clips from Yash (2026-12-28). Full below 400 Hz, scooped
-      // around 1 kHz, with a little air left above, then a gentle compressor that catches the pick
+      // archtop: flatwound strings recorded straight from the pickups, which already sit close to two Wes Montgomery
+      // clips from Yash (2026-12-28). So the tone is shaped lightly: some body, fewer mids, the tone knob down a bit,
+      // then a gentle compressor
       B.g1 = bus(
         [
           tubes(),
-          filt('lowshelf', 300, 0, 6),
-          filt('peaking', 1050, 0.55, -15),
-          filt('lowpass', 1300 * (0.4 + cfg.brightness), 0),
-          filt('lowpass', 2500, 0),
+          filt('lowshelf', 190, 0, 5),
+          filt('peaking', 780, 0.9, -5),
+          filt('lowpass', 2300 * (0.4 + cfg.brightness), 0),
           squeeze(-32, 18, 2.8, 0.003, 0.22),
           filt('highpass', 75, 0.5)
         ],
