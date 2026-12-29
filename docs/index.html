@@ -6978,144 +6978,303 @@ CT.util = {
   } catch (e) {}
 })();
 
-// The microphone: opening it, the noise gate, and turning its signal into notes.
-// yin() estimates pitch, Tracker decides when a note has been played, MicInput owns the mic stream.
+// Turns the mic signal into guitar notes, also while the backing plays from the same phone. The app knows what it
+// is playing, so it learns how much of that reaches the mic, takes it off the spectrum, and names the note that was
+// added since the moment before the pluck. Strings and chords that were already ringing don't count.
 (function () {
-  // ---- YIN pitch estimator ------------------------------------------------
-  function yin(buf, sr, opts) {
-    opts = opts || {};
-    const minF = opts.minF || 70,
-      maxF = opts.maxF || 1250,
-      thr = opts.thr || 0.15;
-    const W = 1024;
-    const tauMax = Math.min(Math.floor(sr / minF), buf.length - W - 2);
-    const tauMin = Math.max(2, Math.floor(sr / maxF));
-    if (tauMax <= tauMin + 2) return null;
-    const base = buf.length - W - tauMax - 1;
-    const d = new Float32Array(tauMax + 1);
-    for (let tau = 1; tau <= tauMax; tau++) {
-      let sum = 0;
-      for (let j = 0; j < W; j++) {
-        const diff = buf[base + j] - buf[base + j + tau];
-        sum += diff * diff;
-      }
-      d[tau] = sum;
-    }
-    const cm = new Float32Array(tauMax + 1);
-    cm[0] = 1;
-    let run = 0;
-    for (let tau = 1; tau <= tauMax; tau++) {
-      run += d[tau];
-      cm[tau] = run === 0 ? 1 : (d[tau] * tau) / run;
-    }
-    let tau = -1;
-    for (let t = tauMin; t < tauMax; t++) {
-      if (cm[t] < thr) {
-        while (t + 1 < tauMax && cm[t + 1] < cm[t]) t++;
-        tau = t;
-        break;
-      }
-    }
-    if (tau < 0) {
-      let m = 1,
-        mt = -1;
-      for (let t = tauMin; t < tauMax; t++)
-        if (cm[t] < m) {
-          m = cm[t];
-          mt = t;
-        }
-      if (mt < 0 || m > 0.35) return null;
-      tau = mt;
-    }
-    let t2 = tau;
-    if (tau > 1 && tau < tauMax) {
-      const a = cm[tau - 1],
-        b = cm[tau],
-        c = cm[tau + 1];
-      const den = a + c - 2 * b;
-      if (Math.abs(den) > 1e-9) t2 = tau + (a - c) / (2 * den);
-    }
-    const f = sr / t2;
-    return { f, clarity: 1 - cm[tau], midi: 69 + 12 * Math.log2(f / 440) };
-  }
+  const N = 4096, // samples per look, about 85 ms
+    HOP = 0.016, // seconds between looks
+    TOP = 5200, // Hz, enough for the harmonics of the highest frets
+    LOW = 38, // lowest and highest note looked for: dropped D to the 24th fret
+    HIGH = 88,
+    MAX_LAG = 26, // looks between a sound leaving the app and reaching the mic, about 0.4 s
+    FADE = 0.84; // how much less each harmonic counts than the one below
 
-  // ---- onset + pitch tracker ----------------------------------------------
-  // process(buf, t) is called every ~16-25 ms with the most recent samples (buf[last] is newest)
-  class Tracker {
-    constructor(opt) {
-      this.sr = opt.sampleRate;
-      this.gate = opt.gate || 0.02;
-      this.onNote = opt.onNote || (() => {});
-      this.onLevel = opt.onLevel || null;
-      this.hist = [];
-      this.lastOnset = -9;
-      this.pend = null;
+  // FFT of two real signals at once: x in the real part, y in the imaginary part
+  function makeFFT(n) {
+    const cos = new Float64Array(n / 2),
+      sin = new Float64Array(n / 2),
+      rev = new Uint32Array(n),
+      re = new Float64Array(n),
+      im = new Float64Array(n),
+      bits = Math.log2(n);
+    for (let i = 0; i < n / 2; i++) {
+      cos[i] = Math.cos((2 * Math.PI * i) / n);
+      sin[i] = Math.sin((2 * Math.PI * i) / n);
     }
+    for (let i = 0; i < n; i++) for (let j = 0; j < bits; j++) rev[i] |= ((i >> j) & 1) << (bits - 1 - j);
+    return (x, y) => {
+      for (let i = 0; i < n; i++) {
+        re[rev[i]] = x[i];
+        im[rev[i]] = y[i];
+      }
+      for (let len = 2; len <= n; len <<= 1) {
+        const half = len >> 1,
+          step = n / len;
+        for (let i = 0; i < n; i += len)
+          for (let j = 0, k = 0; j < half; j++, k += step) {
+            const a = i + j,
+              b = a + half,
+              tr = re[b] * cos[k] + im[b] * sin[k],
+              ti = im[b] * cos[k] - re[b] * sin[k];
+            re[b] = re[a] - tr;
+            im[b] = im[a] - ti;
+            re[a] += tr;
+            im[a] += ti;
+          }
+      }
+      return [re, im];
+    };
+  }
+  const quantile = (list, p) => list.sort((a, b) => a - b)[Math.floor(list.length * p)];
+  const rise = (now, before) => Math.min(1.5, Math.max(0, Math.log((now + 1e-9) / (before + 1e-9))));
+
+  // process(mic, backing, t) takes the newest N samples of both every HOP seconds. backing may be null.
+  class NoteFinder {
+    constructor(o) {
+      this.sr = o.sampleRate;
+      this.gate = o.gate || 0.02;
+      this.onNote = o.onNote || (() => {});
+      this.onLevel = o.onLevel || null;
+      this.fft = makeFFT(N);
+      this.bins = Math.floor((TOP / this.sr) * N);
+      this.first = Math.ceil((70 / this.sr) * N);
+      this.win = new Float64Array(N);
+      let power = 0;
+      for (let i = 0; i < N; i++) {
+        this.win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N);
+        power += this.win[i] ** 2;
+      }
+      this.scale = 2 / (N * power);
+      this.x = new Float64Array(N);
+      this.y = new Float64Array(N);
+      // bands a third of an octave wide
+      this.band = new Uint8Array(this.bins);
+      this.bandSize = [];
+      for (let k = 0, b = 0, lim = 140; k < this.bins; k++) {
+        if ((k * this.sr) / N > lim) {
+          b++;
+          lim *= 1.26;
+        }
+        this.band[k] = b;
+        this.bandSize[b] = (this.bandSize[b] || 0) + 1;
+      }
+      this.bands = this.bandSize.length;
+      this.leak = new Float64Array(this.bands); // share of the backing's power that the mic hears
+      this.noise = new Float64Array(this.bands);
+      this.levels = []; // band powers of mic and backing over the last 3 s
+      this.backing = []; // recent backing spectra
+      this.clean = []; // recent mic spectra with the backing taken off
+      this.match = new Float64Array(MAX_LAG + 1);
+      this.lag = 6;
+      this.looks = 0;
+      this.last = -9;
+      this.pluck = null;
+    }
+
     setGate(g) {
       this.gate = g;
     }
-    process(buf, t) {
-      const n = buf.length,
-        w = 512;
+
+    process(mic, backing, t) {
       let sum = 0;
-      for (let i = n - w; i < n; i++) sum += buf[i] * buf[i];
-      const rms = Math.sqrt(sum / w);
+      for (let i = N - 512; i < N; i++) sum += mic[i] * mic[i];
+      const rms = Math.sqrt(sum / 512);
       if (this.onLevel) this.onLevel(rms, t);
-      const h = this.hist;
-      const prevAvg = h.length ? h.slice(-4).reduce((a, b) => a + b, 0) / Math.min(4, h.length) : 0;
-      const prevMin = h.length ? Math.min.apply(null, h.slice(-10)) : 0;
-      h.push(rms);
-      if (h.length > 14) h.shift();
-      const sinceOnset = t - this.lastOnset;
-      const onset =
-        rms > this.gate &&
-        sinceOnset > 0.09 &&
-        (rms > prevAvg * 1.5 || (h.length > 6 && rms > Math.max(prevMin * 3, this.gate * 1.2) && rms > prevAvg * 1.18));
-      if (onset) {
-        this.lastOnset = t;
-        this.pend = { t0: t, est: [], frames: 0, rms };
-        return;
+      const [M, R] = this.spectra(mic, backing);
+      this.looks++;
+      this.learn(M, R, !!backing);
+      const now = this.takeOff(M, !!backing);
+      this.clean.push(now);
+      if (this.clean.length > 10) this.clean.shift();
+      const n = this.clean.length;
+      if (n < 8) return;
+      if (!this.pluck && t - this.last > 0.1 && now.level > this.gate * 0.7 && this.jump() > 0.35) {
+        this.last = t;
+        // the look only shows a pluck once it fills part of the window
+        this.pluck = { t: t - 0.026, rms, looks: 0, before: [this.clean[n - 6].P, this.clean[n - 5].P], votes: null, sum: null };
       }
-      if (this.pend) {
-        const p = this.pend;
-        p.frames++;
-        if (rms < this.gate * 0.4 && p.frames > 3) {
-          this.pend = null;
-          return;
-        }
-        if (p.frames >= 2) {
-          const r = yin(buf, this.sr);
-          if (r && r.clarity > 0.72) p.est.push(r.midi);
-        }
-        const e = p.est;
-        let done = false,
-          midi = null;
-        if (e.length >= 3) {
-          const last = e.slice(-3).sort((a, b) => a - b);
-          if (last[2] - last[0] < 0.9) {
-            midi = last[1];
-            done = true;
-          }
-        }
-        if (!done && p.frames >= 9) {
-          if (e.length >= 2) {
-            const s = e.slice().sort((a, b) => a - b);
-            midi = s[Math.floor(s.length / 2)];
-            done = true;
-          } else {
-            this.pend = null;
-            return;
-          }
-        }
-        if (done) {
-          this.pend = null;
-          const m = Math.round(midi);
-          this.onNote({ t: p.t0, midi: m, cents: Math.round((midi - m) * 100), rms: p.rms, pc: ((m % 12) + 12) % 12 });
-        }
+      if (this.pluck) this.listen(now);
+    }
+
+    spectra(mic, backing) {
+      const { x, y, win, bins, scale } = this;
+      for (let i = 0; i < N; i++) {
+        x[i] = mic[i] * win[i];
+        y[i] = backing ? backing[i] * win[i] : 0;
       }
+      const [re, im] = this.fft(x, y),
+        M = new Float64Array(bins),
+        R = new Float64Array(bins);
+      for (let k = 1; k < bins; k++) {
+        const j = N - k,
+          a = (re[k] + re[j]) / 2,
+          b = (im[k] - im[j]) / 2,
+          c = (im[k] + im[j]) / 2,
+          d = (re[j] - re[k]) / 2;
+        M[k] = (a * a + b * b) * scale;
+        R[k] = (c * c + d * d) * scale;
+      }
+      return [M, R];
+    }
+
+    // How late, and how loud in each band, the backing arrives at the mic
+    learn(M, R, playing) {
+      const m = new Float64Array(this.bands),
+        r = new Float64Array(this.bands),
+        L = this.levels;
+      for (let k = 1; k < this.bins; k++) {
+        m[this.band[k]] += M[k];
+        r[this.band[k]] += R[k];
+      }
+      this.backing.push(R);
+      if (this.backing.length > MAX_LAG + 6) this.backing.shift();
+      L.push({ m, r });
+      if (L.length > 190) L.shift();
+      const n = L.length;
+      if (playing && n > MAX_LAG + 3) {
+        // the delay at which attacks in the backing line up with attacks at the mic
+        for (let lag = 0; lag <= MAX_LAG; lag++) {
+          let s = 0;
+          for (let b = 2; b < this.bands; b++) s += rise(m[b], L[n - 3].m[b]) * rise(L[n - 1 - lag].r[b], L[n - 3 - lag].r[b]);
+          this.match[lag] = this.match[lag] * 0.997 + s;
+        }
+        this.lag = this.match.indexOf(Math.max(...this.match));
+      }
+      if (this.looks % 8 || n <= 20) return;
+      for (let b = 0; b < this.bands; b++) {
+        const heard = [],
+          ratio = [];
+        for (let i = this.lag; i < n; i++) {
+          const played = L[i - this.lag].r[b];
+          heard.push(L[i].m[b]);
+          if (played > 1e-7) ratio.push(L[i].m[b] / played);
+        }
+        this.noise[b] = heard.length ? quantile(heard, 0.05) : 0;
+        // the guitar only adds to the mic, so the lower ratios are the backing alone
+        this.leak[b] = ratio.length > 20 ? quantile(ratio, 0.3) : 0;
+      }
+    }
+
+    // The mic's spectrum without the backing and the room noise
+    takeOff(M, playing) {
+      const P = new Float64Array(this.bins),
+        n = this.backing.length,
+        near = [];
+      if (playing)
+        for (let d = -1; d <= 2; d++) {
+          const s = this.backing[n - 1 - this.lag - d];
+          if (s) near.push(s);
+        }
+      let total = 0;
+      for (let k = this.first; k < this.bins; k++) {
+        const b = this.band[k];
+        let r = 0;
+        for (const s of near) r = Math.max(r, s[k], s[k - 1] * 0.5, (s[k + 1] || 0) * 0.5);
+        P[k] = Math.max(0, M[k] - 2.2 * this.leak[b] * r - (3 * this.noise[b]) / this.bandSize[b]);
+        total += P[k];
+      }
+      return { P, level: Math.sqrt(total) };
+    }
+
+    // How much was added to the sound over the last three looks, next to what was there
+    jump() {
+      const c = this.clean,
+        n = c.length,
+        P = c[n - 1].P,
+        a = c[n - 4].P,
+        b = c[n - 3].P;
+      let added = 0,
+        had = 1e-5;
+      for (let k = this.first; k < this.bins; k++) {
+        const now = Math.sqrt(P[k]),
+          was = Math.sqrt(Math.max(a[k], b[k]));
+        if (now > was) added += now - was;
+        had += was;
+      }
+      return added / had;
+    }
+
+    // After a pluck: add up the votes of five looks, then name the note
+    listen(now) {
+      const p = this.pluck;
+      if (++p.looks < 3) return;
+      const D = new Float64Array(this.bins);
+      for (let k = this.first; k < this.bins; k++) D[k] = Math.sqrt(Math.max(0, now.P[k] - Math.max(p.before[0][k], p.before[1][k])));
+      p.sum = p.sum ? p.sum.map((v, k) => v + D[k]) : D;
+      if (p.looks < 7) return;
+      this.pluck = null;
+      const votes = this.votes(p.sum);
+      let best = 0,
+        second = 0;
+      votes.forEach((v, i) => {
+        if (v > votes[best]) best = i;
+      });
+      votes.forEach((v, i) => {
+        if ((i - best) % 12 && Math.abs(i - best) > 1) second = Math.max(second, v);
+      });
+      const top = votes[best];
+      // too weak, or no clear winner: say nothing rather than guess
+      if (!(top / 7 > this.gate * 0.55) || second > top * 0.88) return;
+      const midi = LOW + best;
+      this.onNote({ t: p.t, midi, cents: this.cents(p.sum, midi), rms: p.rms, pc: midi % 12 });
+    }
+
+    // Bin of harmonic h; a stiff string's harmonics run slightly sharp
+    bin(midi, h) {
+      return ((440 * Math.pow(2, (midi - 69) / 12) * h * Math.sqrt(1 + 0.00006 * h * h)) / this.sr) * N;
+    }
+
+    // For every note, how well its harmonics are there and the gaps between them empty
+    votes(D) {
+      const out = [];
+      for (let midi = LOW; midi <= HIGH; midi++) {
+        let v = 0;
+        for (let h = 1; h <= 10; h++) {
+          const at = this.bin(midi, h);
+          if (at > this.bins - 2) break;
+          const half = Math.max(0.6, at * 0.018);
+          let peak = 0;
+          for (let k = Math.max(1, Math.floor(at - half)); k <= Math.ceil(at + half); k++)
+            peak = Math.max(peak, D[k] * Math.min(1, Math.max(0, 1 - (Math.abs(k - at) - half))));
+          v += peak * Math.pow(FADE, h - 1);
+        }
+        for (let h = 1; h <= 6; h++) {
+          const gap = Math.round(this.bin(midi, h + 0.5));
+          if (gap > this.bins - 2) break;
+          v -= 0.5 * D[gap] * Math.pow(FADE, h - 1);
+        }
+        out.push(Math.max(0, v));
+      }
+      return out;
+    }
+
+    // How far off pitch, from the strongest of the first six harmonics
+    cents(D, midi) {
+      let best = 0,
+        cents = 0;
+      for (let h = 1; h <= 6; h++) {
+        const at = this.bin(midi, h);
+        if (at > this.bins - 3) break;
+        const half = Math.max(1, at * 0.03);
+        let k = Math.round(at);
+        for (let i = Math.max(2, Math.floor(at - half)); i <= Math.ceil(at + half); i++) if (D[i] > D[k]) k = i;
+        if (!(D[k] * h > best)) continue;
+        const a = D[k - 1],
+          c = D[k + 1],
+          den = a + c - 2 * D[k];
+        best = D[k] * h; // higher harmonics show the pitch more finely
+        cents = 1200 * Math.log2((k + (den ? (0.5 * (a - c)) / den : 0)) / at);
+      }
+      return Math.max(-50, Math.min(50, Math.round(cents)));
     }
   }
 
+  Object.assign(CT, { NoteFinder, NOTE_LOOK: N, NOTE_HOP: HOP });
+})();
+
+// The microphone: opening it, the noise gate, and passing its sound (with what the app plays) to note-finder.js.
+(function () {
   // ---- microphone input (browser) -----------------------------------------
   const SENS = { low: 1.6, normal: 1, high: 0.55, max: 0.3 };
   // level meter position on a -60..0 dBFS scale, so a quiet phone mic still moves it
@@ -7136,6 +7295,7 @@ CT.util = {
       this.stream = null;
       this.src = null;
       this.an = null;
+      this.out = null;
       this.timer = null;
       this.listeners = [];
       this.levelListeners = [];
@@ -7165,11 +7325,15 @@ CT.util = {
       if (CT.speaker && (route === 'raw' || route === 'nudge')) CT.speaker.micOn(route === 'nudge');
       this.src = this.ctx.createMediaStreamSource(this.stream);
       this.an = this.ctx.createAnalyser();
-      this.an.fftSize = 2048;
-      this.an.smoothingTimeConstant = 0;
+      this.an.fftSize = 8192;
       this.src.connect(this.an);
+      // what the app itself plays, so the note finder can tell it from the guitar
+      this.out = this.ctx.createAnalyser();
+      this.out.fftSize = 8192;
+      CT.safeOut(this.ctx).last.connect(this.out);
       this.buf = new Float32Array(this.an.fftSize);
-      this.tracker = new Tracker({
+      this.outBuf = new Float32Array(this.an.fftSize);
+      this.tracker = new CT.NoteFinder({
         sampleRate: this.ctx.sampleRate,
         gate: this.effGate(),
         onNote: n => {
@@ -7179,11 +7343,8 @@ CT.util = {
         onLevel: (r, t) => this.levelListeners.forEach(f => f(r, t))
       });
       this.running = true;
-      this.timer = setInterval(() => {
-        if (!this.running) return;
-        this.an.getFloatTimeDomainData(this.buf);
-        this.tracker.process(this.buf, this.ctx.currentTime);
-      }, 16);
+      this.heardTo = this.ctx.currentTime;
+      this.timer = setInterval(() => this.listen(), 16);
       // watch for a dead stream (permission revoked, tab audio focus lost)
       const tr = this.stream.getAudioTracks()[0];
       if (tr) {
@@ -7191,6 +7352,24 @@ CT.util = {
         tr.onmute = () => this.fail('Microphone muted');
       }
       return true;
+    }
+    // Looks at the sound in even steps, however unevenly the timer fires, by reading further back when it is late
+    listen() {
+      if (!this.running) return;
+      const now = this.ctx.currentTime,
+        sr = this.ctx.sampleRate,
+        size = this.buf.length,
+        look = CT.NOTE_LOOK,
+        hop = CT.NOTE_HOP;
+      if (now - this.heardTo < hop) return;
+      this.heardTo = Math.max(this.heardTo, now - (size - look) / sr);
+      this.an.getFloatTimeDomainData(this.buf);
+      this.out.getFloatTimeDomainData(this.outBuf);
+      while (now - this.heardTo >= hop) {
+        this.heardTo += hop;
+        const end = size - Math.round((now - this.heardTo) * sr);
+        this.tracker.process(this.buf.subarray(end - look, end), this.outBuf.subarray(end - look, end), this.heardTo);
+      }
     }
     fail(msg) {
       if (this.onFail) this.onFail(msg);
@@ -7235,10 +7414,14 @@ CT.util = {
       try {
         this.src && this.src.disconnect();
       } catch (e) {}
+      try {
+        this.out && CT.safeOut(this.ctx).last.disconnect(this.out);
+      } catch (e) {}
       if (this.stream) this.stream.getTracks().forEach(t => t.stop());
       this.stream = null;
       this.src = null;
       this.an = null;
+      this.out = null;
       this.listeners = [];
       this.levelListeners = [];
       if (CT.speaker) CT.speaker.micOff();
@@ -7259,7 +7442,7 @@ CT.util = {
     }
   }
 
-  Object.assign(CT, { yin, Tracker, MicInput, levelPct, bleedGate });
+  Object.assign(CT, { MicInput, levelPct, bleedGate });
 })();
 
 // Keeps the backing on the iPhone loudspeaker while the mic is open. Opening the mic puts iOS in call mode,
@@ -7442,7 +7625,7 @@ CT.util = {
   // Beats after a landing before it is judged (s): the window closes at 0.6 of a beat, and a note played at the
   // edge still needs its measured offset and the pitch tracker's time to arrive.
   function judgeAfter(spb, st) {
-    return Math.max(0.75 * spb, 0.6 * spb + 0.15 + Math.max(0, (st && st.micOffsetMs) || 0) / 1000);
+    return Math.max(0.75 * spb, 0.6 * spb + 0.2 + Math.max(0, (st && st.micOffsetMs) || 0) / 1000);
   }
   // Why landings were missed: ls [{ t, spb, pcs, ok }], notes [{ t, midi }]
   function missReport(ls, notes) {
@@ -7518,6 +7701,7 @@ CT.util = {
       keep.connect(lim);
       keep.start();
     }
+    lim.last = clip; // what leaves for the speaker, which the mic also listens to
     ctx.__tnOut = lim;
     return lim;
   }

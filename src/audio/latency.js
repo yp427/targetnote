@@ -8,7 +8,7 @@
   // Beats after a landing before it is judged (s): the window closes at 0.6 of a beat, and a note played at the
   // edge still needs its measured offset and the pitch tracker's time to arrive.
   function judgeAfter(spb, st) {
-    return Math.max(0.75 * spb, 0.6 * spb + 0.15 + Math.max(0, (st && st.micOffsetMs) || 0) / 1000);
+    return Math.max(0.75 * spb, 0.6 * spb + 0.2 + Math.max(0, (st && st.micOffsetMs) || 0) / 1000);
   }
   // Why landings were missed: ls [{ t, spb, pcs, ok }], notes [{ t, midi }]
   function missReport(ls, notes) {
