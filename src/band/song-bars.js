@@ -103,15 +103,17 @@
     'crash',
     'jazzKick',
     'brushSweep',
+    'stir',
+    'drumHit',
+    'cymbalHit',
     'brush',
     'shaker',
     'snap',
     'tick',
     'bassNote',
-    'chordHit',
-    'muteStrum'
+    'chordHit'
   ];
-  const DUR_ARG = { bassNote: 2, chordHit: 2, brushSweep: 1 };
+  const DUR_ARG = { bassNote: 2, chordHit: 2, brushSweep: 1, stir: 1 };
   const P = CT.Band.prototype;
   TIMED.forEach(name => {
     const orig = P[name];
@@ -143,12 +145,12 @@
       return;
     }
     if (this.style.jazz) return this.jazzBar(info);
+    if (this.style.stage) return this.stageBar(info);
     const segs = info.segs,
       whole = beats === 4 && segs.length === 1;
     const first = segs.find(s => s.chord) || null;
     const o = (this.opts = this.readOpts());
     this.markPhrase(info.t0, beats * spb);
-    if (this.style.id === 'funk') this.funkSetup();
     this.compCell = null;
     const nextOf = k => {
       for (let j = k + 1; j < segs.length; j++) if (segs[j].chord) return segs[j].chord;
@@ -217,6 +219,7 @@
   // downbeat and then washes out over `ring` seconds. Every sound decays on its own (no looped samples).
   // info: { t0, spb, chord (band chord), ring }
   P.songEnd = function (info) {
+    if (this.style.stage) return this.stageEnd(info);
     const c = this.ctx,
       t = info.t0,
       spb = info.spb,
@@ -224,9 +227,8 @@
       ch = info.chord;
     if (!this.master || !ch) return;
     const o = this.opts || this.readOpts(),
-      id = this.style.id,
-      soft = !!this.br || id === 'bossa';
-    if (o.drums && !this.style.noDrums) {
+      soft = !!this.br;
+    if (o.drums && !this.style.noDrums && !this.kitEnd(t)) {
       // mallet-style swell over the last beat or two, bandpass rising so it opens into the hit
       const s0 = Math.max(t - Math.min(2 * spb, 1.3), c.currentTime + 0.02),
         sw = t - s0;
@@ -245,7 +247,7 @@
         bp.connect(g);
         g.connect(this.drums);
       }
-      if (this.style.jazz || id === 'bossa') this.jazzKick(t, 0.55);
+      if (this.style.jazz) this.jazzKick(t, 0.55);
       else this.kick(t, 0.7);
       this.ride(t, 0.85, soft);
       // the cymbal left ringing: dark filtered noise with a slow exponential tail

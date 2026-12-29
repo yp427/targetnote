@@ -51,7 +51,7 @@
       this.items.forEach(it => {
         const M = CT.meterFor(it.ts, o.meter, o.style);
         if (!o.meter && M.id === '4/4') return;
-        it.segs = CT.remapSegs(it.segs, it.beats, M);
+        if (!M.triplets || it.beats !== M.beats) it.segs = CT.remapSegs(it.segs, it.beats, M);
         it.beats = M.beats;
         it.meter = M;
       });

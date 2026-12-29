@@ -1,61 +1,36 @@
-// Chord rhythms for keys and guitar.
+// Chord rhythms for keys and guitar in Lo-fi.
 (function () {
   const { clamp, pick, chance } = CT.util;
   const { swingFrac, sw8 } = CT;
 
   Object.assign(CT.Band.prototype, {
     compPart(info) {
-      const id = this.style.id,
-        spb = info.spb,
-        off = swingFrac(info.swing, spb);
+      const off = swingFrac(info.swing, info.spb);
       const keys = !(this.opts && this.opts.comp === 'guitar');
-      // keys in lo-fi and R&B: one gesture per bar mixing short stabs with held chords (keys-phrasing.js)
-      if (keys && (id === 'lofi' || id === 'rnb')) return this.keysGesture(info, off);
-      if (id === 'funk') return this.funkComp(info);
-      if (id === 'lofi')
-        return this.comp(
-          info,
+      // keys: one gesture per bar mixing short stabs with held chords (keys-phrasing.js)
+      if (keys) return this.keysGesture(info, off);
+      return this.comp(
+        info,
+        [
           [
-            [
-              { b: 0, d: 2.6 },
-              { b: 2 + off, d: 1.4 }
-            ],
-            [
-              { b: 0, d: 1.8 },
-              { b: 2, d: 1.8 }
-            ],
-            [{ b: 0, d: 3.8 }],
-            [
-              { b: off, d: 1.5 },
-              { b: 2 + off, d: 1.3 },
-              { b: 3 + off, d: 0.5, next: true }
-            ]
+            { b: 0, d: 2.6 },
+            { b: 2 + off, d: 1.4 }
           ],
-          0.018,
-          0.34,
-          { roll: 0.022 }
-        );
-      if (id === 'bossa') return this.bossaComp(info);
-      if (id === 'rock') return this.rockComp(info, off);
-      if (id === 'rnb')
-        return this.comp(
-          info,
           [
-            [{ b: 0, d: 3.9, att: 0.07 }],
-            [
-              { b: 0, d: 2.2, att: 0.05 },
-              { b: 2.5, d: 1.5 }
-            ],
-            [
-              { b: 0, d: 3.9, att: 0.09 },
-              { b: 3.5, d: 0.5, next: true }
-            ]
+            { b: 0, d: 1.8 },
+            { b: 2, d: 1.8 }
           ],
-          0.01,
-          0.33,
-          { roll: 0.03 }
-        );
-      return this.comp(info, [], 0, 0.36, {});
+          [{ b: 0, d: 3.8 }],
+          [
+            { b: off, d: 1.5 },
+            { b: 2 + off, d: 1.3 },
+            { b: 3 + off, d: 0.5, next: true }
+          ]
+        ],
+        0.018,
+        0.34,
+        { roll: 0.022 }
+      );
     },
 
     comp(info, cells, lag, vel, o) {
@@ -78,7 +53,7 @@
       const gtr = this.opts && this.opts.comp === 'guitar';
       // shuffle: straight upbeat eighths in a cell move to the swung spot (cells already written swung are left alone)
       const offC = swingFrac(info.swing, spb);
-      let hits = cell.map(h => Object.assign({}, h, { b: this.style.id === 'funk' ? h.b : sw8(h.b, offC) }));
+      let hits = cell.map(h => Object.assign({}, h, { b: sw8(h.b, offC) }));
       // every style: the 1 of each 4-bar phrase gets a firm chord on the downbeat
       if (!info.sustain && !info.sliceIdx && this.isPhraseTop(info.t0)) {
         const first = hits.length ? Math.min(...hits.map(h => h.b)) : 4;
@@ -87,14 +62,7 @@
             if (h.b < 0.05) h.v = Math.max(h.v || 1, 1.1);
           });
         else {
-          const funk = this.style.id === 'funk';
-          hits.unshift({
-            b: 0,
-            d: funk ? 0.13 : clamp(first - 0.12, 0.2, 1.8),
-            v: 1.1,
-            att: funk ? 0.004 : undefined,
-            roll: funk ? 0.002 : undefined
-          });
+          hits.unshift({ b: 0, d: clamp(first - 0.12, 0.2, 1.8), v: 1.1 });
         }
       }
       if (gtr && !info.sustain && !o.cell) {
@@ -109,35 +77,23 @@
         const ch = h.next ? info.next || info.chord : info.chord;
         const t = info.t0 + h.b * spb + lag + (Math.random() - 0.5) * jit;
         const tt = Math.max(info.t0 - 0.2 * spb, t);
-        // funk guitar: now and then a muted scratch just before the chord
-        if (
-          gtr &&
-          !info.sustain &&
-          !o.cell &&
-          this.style.id === 'funk' &&
-          h.b >= 1 &&
-          chance(0.16) &&
-          !hits.some(x => x !== h && x.b < h.b && x.b > h.b - 0.8)
-        )
-          this.muteStrum(tt - spb * 0.25, vel * 0.6);
         this.chordHit(tt, ch, h.d * spb, vel * (h.v || 1) * (0.88 + Math.random() * 0.24), {
           roll: h.roll != null ? h.roll : o.roll,
           att: h.att,
-          up: this.style.id === 'funk' ? (h.b * 4) % 2 > 0.5 : h.b % 1 > 0.3 // a strumming hand goes up between the beats
+          up: h.b % 1 > 0.3 // a strumming hand goes up between the beats
         });
       });
       return cell;
     },
 
-    // The comping slider for the synthesized styles: 0.5 plays the pattern as written. Lower leaves chords out,
-    // higher adds short ones on free upbeats. Funk repeats its groove, so there the choice holds for the phrase.
+    // The comping slider: 0.5 plays the pattern as written. Lower leaves chords out,
+    // higher adds short ones on free upbeats.
     compDensity(hits, info) {
       const amt = this.opts && this.opts.compAmt != null ? +this.opts.compAmt : 0.5;
       if (Math.abs(amt - 0.5) < 0.01) return hits;
       const beats = info.d || 4,
         top = this.isPhraseTop(info.t0);
-      if (this.style.id !== 'funk' || top || !this.densDice) this.densDice = Array.from({ length: 10 }, Math.random);
-      const dice = this.densDice;
+      const dice = Array.from({ length: 10 }, Math.random);
       if (amt < 0.5) {
         const keep = 0.25 + 1.5 * amt; // a quarter of the chords at the sparse end
         return hits.filter((h, i) => (top && h.b < 0.05) || dice[i % 10] < keep);

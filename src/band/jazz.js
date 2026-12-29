@@ -1,6 +1,6 @@
 // The jazz styles, a bar at a time. Here: Down the Middle, Ballad and Jazz Waltz. In jazz-straight.js: Modern Straight,
 // Gypsy Shuffle and Afro 12/8.
-// The drums and cymbals are the synthesized kit. A bar of three goes to the waltz groove in every style; other
+// The drums and cymbals are the recorded kit (jazz-kit.js). A bar of three goes to the waltz groove in every style; other
 // odd meters use the shared groove in meters.js with these instruments.
 (function () {
   const { pick, chance, clamp, gauss } = CT.util;
@@ -14,6 +14,47 @@
 
   P.jazzState = function () {
     return this.jz || (this.jz = { top: 66, lineAt: 74, bp: 40, from: null, pv: null, early: false, round: -1, name: null });
+  };
+
+  // What a player needs to know about a bar: its chords and what follows, where a beat falls, and how busy to be.
+  P.barContext = function (info, M, beats) {
+    const spb = info.spb;
+    const segs = info.segs.map(s => ({ b: s.b, d: s.d, c: s.chord })),
+      off = CT.swingFrac(info.swing || 0, spb),
+      next =
+        info.next ||
+        segs
+          .map(s => s.c)
+          .filter(Boolean)
+          .pop() ||
+        null;
+    return {
+      info,
+      M,
+      spb,
+      beats,
+      off,
+      segs,
+      next,
+      o: this.opts,
+      n: this.barNo,
+      pos: this.barNo % 4,
+      a: arc(this.barNo),
+      amt: this.opts.compAmt == null ? 0.5 : +this.opts.compAmt,
+      at: b => info.t0 + CT.sw8(b, off) * spb,
+      chordAt(b) {
+        if (b >= beats - 1e-6) return next;
+        const s = segs.filter(x => x.b <= b + 1e-6).pop();
+        return s ? s.c : null;
+      },
+      // the beat where a chord struck at b has to let go: where the harmony moves on. What follows the next
+      // bar's first chord is unknown here, so a chord held over the barline lasts two beats into it at most.
+      lasts(b, c) {
+        const later = segs.filter(s => s.b > b + 0.56);
+        for (const s of later) if (!sameChord(s.c, c)) return s.b;
+        return sameChord(next, c) ? beats + 2 : beats;
+      }
+    };
   };
 
   // info: a lead sheet bar (song-bars.js)
@@ -39,42 +80,7 @@
     if (!groove) return this.meterBar(info);
     this.applyMix();
     this.markPhrase(info.t0, beats * spb);
-    const segs = info.segs.map(s => ({ b: s.b, d: s.d, c: s.chord })),
-      off = CT.swingFrac(info.swing, spb),
-      next =
-        info.next ||
-        segs
-          .map(s => s.c)
-          .filter(Boolean)
-          .pop() ||
-        null;
-    const X = {
-      info,
-      M,
-      spb,
-      beats,
-      off,
-      segs,
-      next,
-      o,
-      n: this.barNo,
-      pos: this.barNo % 4,
-      a: arc(this.barNo),
-      amt: o.compAmt == null ? 0.5 : +o.compAmt,
-      at: b => info.t0 + CT.sw8(b, off) * spb,
-      chordAt(b) {
-        if (b >= beats - 1e-6) return next;
-        const s = segs.filter(x => x.b <= b + 1e-6).pop();
-        return s ? s.c : null;
-      },
-      // the beat where a chord struck at b has to let go: where the harmony moves on. What follows the next
-      // bar's first chord is unknown here, so a chord held over the barline lasts two beats into it at most.
-      lasts(b, c) {
-        const later = segs.filter(s => s.b > b + 0.56);
-        for (const s of later) if (!sameChord(s.c, c)) return s.b;
-        return sameChord(next, c) ? beats + 2 : beats;
-      }
-    };
+    const X = this.barContext(info, M, beats);
     // a bar cut short (the last bar of a song) silences the drums where it stops
     this.gateWin = beats < M.beats ? [info.t0 - 0.3 * spb, info.t0 + beats * spb - 0.01, 0] : null;
     try {
@@ -154,6 +160,7 @@
       hit = (b, v) => this.ride(at(b) + this.lean('dr', 0), v, this.br),
       alone = cy === 'hat24';
     if (!alone) {
+      [0, 2].forEach(b => this.stir(at(b), 2 * d.spb));
       [0.6, 0.8, 0.62, 0.82].forEach((v, i) => hit(i, v * X.a * (1 + gs() * 0.06)));
       [1, 3].forEach(i => chance(0.88) && hit(i + 0.5, (0.38 + gs() * 0.05) * X.a));
       [0, 2].forEach(i => chance(0.12) && hit(i + 0.5, 0.32 * X.a));
@@ -233,6 +240,7 @@
     }
     if (!o.drums) return;
     if (o.feel === 'double') return this.inFeel(X.info, 'double', d => this.swingRide(d, Object.assign({}, X, { a: 0.8 * a }), o.cymbal));
+    if (o.cymbal !== 'hat24') [0, 2].forEach(b => this.stir(at(b) + this.lean('dr', 3), 2 * X.spb));
     for (let i = 0; i < 4 && o.cymbal !== 'hat24'; i++) {
       this.ride(at(i) + this.lean('dr', 3), (i % 2 ? 0.62 : 0.44) * a, this.br);
       if (chance(i % 2 ? 0.7 : 0.15)) this.ride(at(i + 0.5) + this.lean('dr', 3), 0.28 * a, this.br);
@@ -267,6 +275,7 @@
     const hat24 = o.cymbal === 'hat24',
       ride = (b, v) => !hat24 && this.ride(at(b) + this.lean('dr', 0), v * a, this.br);
     // 1, 2 and, 3, loosened so no two bars match
+    if (!hat24) this.stir(at(0), 3 * spb);
     ride(0, 0.72);
     ride(1, 0.56);
     if (chance(0.8)) ride(1.5, 0.36);

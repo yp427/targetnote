@@ -103,7 +103,7 @@
     },
 
     // One stroke. Down from the low string, up from the high string, about 25 ms from first to last with the thumb.
-    // kit: { notes, release, soft, rel, perString } (guitars.js). o: { sp (s between strings), rel, up, dest }
+    // kit: { notes, release, soft, rel } (guitars.js). o: { sp (s between strings), rel, up, dest }
     guitarStroke(t, shape, dur, v, kit, o) {
       this.liftGrip(t - 0.035 - Math.random() * 0.025);
       const notes = shape.notes,
@@ -121,8 +121,6 @@
           : CT.playRecorded(this.ctx, kit.notes, notes[i], e < 0.55 ? 0 : 1, x, end - x, 0.2 + 0.45 * e, o.dest, {
               soft: kit.soft,
               rel: o.rel || kit.rel,
-              str: kit.perString && shape.strings ? shape.strings[i] : null,
-              near: kit.near,
               cents: gs() * 3
             });
         if (note)
@@ -142,7 +140,7 @@
 
     archtopChord(t, notes, dur, v, o) {
       o = o || {};
-      this.guitarStroke(t, { notes }, dur, v, CT.GUITARS.archtop, {
+      this.guitarStroke(t, { notes }, dur, v, CT.ARCHTOP, {
         sp: o.sp || (o.up ? 0.0065 : 0.0085),
         up: o.up,
         rel: o.rel,

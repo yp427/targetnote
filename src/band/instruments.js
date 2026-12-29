@@ -4,20 +4,15 @@
   const { voicing } = CT;
 
   Object.assign(CT.Band.prototype, {
-    bassNote(t, midi, dur, v, style) {
+    bassNote(t, midi, dur, v) {
       if (this.style.jazz) return this.upright(t, midi, dur, v);
-      // round bass for every other style; ring = how long the note takes to fade, bright = pluck amount
+      if (this.style.stage) return this.style.bass ? this.stageBass(t, midi, dur, v) : null;
+      // Lo-fi: a round bass
       if (this.isPhraseTop(t, 0.03)) v = Math.min(1, v * 1.12); // the 1 of each 4-bar phrase is firm
-      const P = {
-        lofi: { ring: 0.9, bright: 0.6 },
-        rnb: { ring: 1.2, bright: 0.4 },
-        funk: { ring: 0.3, bright: 1.3 },
-        bossa: { ring: 0.75, bright: 0.45 },
-        rock: { ring: 0.45, bright: 0.8 }
-      }[style] || { ring: 0.6, bright: 1 };
-      this.roundBass(t, midi, dur, v, P.ring, P.bright);
+      this.roundBass(t, midi, dur, v, 0.9, 0.6);
     },
 
+    // ring: how long the note takes to fade, bright: how much pluck
     roundBass(t, midi, dur, v, ring, bright) {
       // mostly sine with a quieter octave partial so it reads on small speakers without pushing the low end into distortion
       const c = this.ctx,
@@ -113,6 +108,7 @@
 
     chordHit(t, chord, dur, vel, o) {
       if (this.style.jazz) return this.jazzChord(t, chord, dur, vel, o);
+      if (this.style.stage) return this.stageChord(t, chord, dur, vel, o);
       o = o || {};
       if (this.hasGuitar()) return this.strum(t, chord, dur, vel, o);
       const notes = voicing(chord, this.prevVoicing, this.cfg.variety === 0 ? this.form : null);

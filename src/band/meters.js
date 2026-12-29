@@ -40,6 +40,9 @@
     // where the staff draws a beat slash, in quarter beats: every quarter, or every group in eighth meters
     M.slashes = M.unit === 4 ? Array.from({ length: M.n }, (_, i) => i) : M.starts.map(s => s * M.q);
   });
+  // a bar of four in twelve triplets, for the styles with a triplet feel (Sunday Gospel, Slow Blues) on a 4/4 chart: the
+  // tempo still counts the four beats
+  const TRIPLETS = Object.assign({}, METERS['12/8'], { q: 1 / 3, beats: 4, slashes: [0, 1, 2, 3], triplets: true });
   // a song's own meter by lead sheet time signature code (2/2 is a bar of four quarters)
   const NATIVE = {
     22: '4/4',
@@ -61,20 +64,24 @@
     return METERS[s.meter] ? s.meter : 'auto';
   };
   // Jazz Waltz (oddMeters) plays odd meters only. Any other saved choice counts as 'auto' there and stays saved for
-  // the other styles.
-  const fits = (id, style) => !(CT.STYLES[style] || {}).oddMeters || METERS[id].n % 2 === 1;
+  // the other styles. noMeters: what a style leaves out.
+  const fits = (id, style) => {
+    const S = CT.STYLES[style] || {};
+    return (!S.oddMeters || METERS[id].n % 2 === 1) && !(S.noMeters || []).includes(id);
+  };
   const metersOf = style => IDS.filter(id => fits(id, style)); // the ones the pop-up offers
   const chosen = (choice, style) => (METERS[choice] && fits(choice, style) ? choice : 'auto');
   // the meter to play. Drills (no ts): the playback setting, 4/4 on 'auto'. Songs: the time signature on the
   // chart (ts), unless this song has its own playback choice.
   // A style with a meter of its own (Jazz Waltz) plays in it unless one was chosen.
+  // One with a triplet feel plays four beats of triplets where the bar has four beats, unless 4/4 was chosen.
   function meterFor(ts, choice, style) {
-    const own = (CT.STYLES[style] || {}).meter;
-    if (ts == null) {
-      const m = chosen(setting(), style);
-      return METERS[m === 'auto' ? own || '4/4' : m];
-    }
-    return METERS[chosen(choice, style)] || METERS[own || NATIVE[ts] || '4/4'];
+    const S = CT.STYLES[style] || {},
+      written = S.meter || (ts == null ? '4/4' : NATIVE[ts] || '4/4'),
+      m = chosen(ts == null ? setting() : choice, style),
+      id = METERS[m] ? m : written;
+    if (S.triplets && written === '4/4' && (m === 'auto' || m === '12/8')) return TRIPLETS;
+    return METERS[id];
   }
   // a lead sheet bar of `beats` quarter beats played as one bar of meter M: chord changes keep their place
   // in the bar, moved to the nearest beat (or group start in eighth meters)
@@ -100,6 +107,7 @@
     const M = info.meter;
     if (!M || M.id === '4/4') return songBar.call(this, info);
     if (this.style.jazz && !info.countIn) return this.jazzBar(info);
+    if (this.style.stage && !info.countIn) return this.stageBar(info);
     return this.meterBar(info);
   };
   P.loopBar = function (info) {
@@ -175,7 +183,8 @@
     const steps = M.unit === 4 ? M.n * 2 : M.n,
       at = i => (M.unit === 4 ? i / 2 : i * q);
     const groupStart = b => M.starts.some(s => Math.abs(s * q - b) < 1e-6);
-    const keep = jazz ? null : cy;
+    const keep = jazz ? null : cy === 'auto' || (cy == null && this.style.stage) ? 'hat' : cy;
+    if (jazz && cy !== 'hat24') M.starts.forEach((s, k) => this.stir(T(s * q), ((M.starts[k + 1] || M.n) - s) * q * info.spb));
     for (let i = 0; i < steps; i++) {
       const b = at(i),
         t = T(b) + lag + human(),
@@ -309,5 +318,5 @@
     return this.comp(base, [], lag, 0.35, { roll: kind === 'hold' ? 0.02 : 0.006, jit: 0.006, cell });
   };
 
-  Object.assign(CT, { METERS, metersOf, meterChosen: chosen, meterFor, meterSetting: setting, remapSegs });
+  Object.assign(CT, { METERS, TRIPLETS, metersOf, meterChosen: chosen, meterFor, meterSetting: setting, remapSegs });
 })();

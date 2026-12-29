@@ -9,10 +9,20 @@
   function midiParts(id) {
     const S = CT.STYLES[id] || {},
       rec = S.recorded || [],
-      comp = CT.styleOpts(id).comp;
+      o = CT.styleOpts(id),
+      comp = o.comp;
+    if (S.stage) {
+      const on = S.players.filter((p, i) => o[i ? 'second' : 'first'] && p.midi),
+        has = k => on.find(p => p.midi === k);
+      return [
+        S.kit && ['midiDrums', 'drums', 'Drums'],
+        S.bass && S.bass !== 'synth' && ['midiBass', 'bass', 'Bass'],
+        has('midiKeys') && ['midiKeys', 'keys', has('midiKeys').name],
+        has('midiGuitar') && ['midiGuitar', 'guitar', 'Guitar']
+      ].filter(Boolean);
+    }
     return [
-      S.midiGroove && ['midiDrums', 'drums', 'Drums'],
-      rec.includes('perc') && ['midiDrums', 'drums', 'Percussion'],
+      S.kit && ['midiDrums', 'drums', 'Drums'],
       rec.includes('bass') && ['midiBass', 'bass', 'Bass'],
       comp === 'keys' && rec.includes('piano') && ['midiKeys', 'keys', 'Piano'],
       comp === 'guitar' && ['midiGuitar', 'guitar', 'Guitar']
@@ -20,7 +30,22 @@
   }
 
   // the MIDI guitar's level in each style, as loud as the recorded guitar there
-  const LEVEL = { jazz: 0.56, ballad: 0.42, gypsy: 0.44, lofi: 0.34, rnb: 0.34, funk: 0.53, bossa: 0.35, rock: 0.34 };
+  const LEVEL = {
+    jazz: 0.56,
+    ballad: 0.42,
+    gypsy: 0.44,
+    lofi: 0.34,
+    rnb: 0.34,
+    soul: 0.28,
+    funk: 0.28,
+    shuffle: 0.33,
+    road: 0.29,
+    rock: 0.31,
+    punk: 0.27,
+    bossa: 0.19,
+    samba: 0.19,
+    bolero: 0.19
+  };
 
   // One note of the MIDI guitar, added up from partials: a strong fundamental, the second about 7 dB down and the rest
   // far below, each dying faster the higher it is, with a soft finger thump in front.

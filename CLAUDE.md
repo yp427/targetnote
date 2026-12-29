@@ -7,7 +7,7 @@ Design rules: DESIGN.md (read when the task touches the pathway, scoring or dril
 - `.claude/skills/`: motion guidance (`emil-design-eng`, and `apple-design` for swipes and gestures). Open one only when Yash asks for motion work.
 - `src/styles/look-bold-art.css`, `src/ui/home-art.js`, `src/shell/splash-art.html`: drawings written by `tools/paper.py`.
 - `docs/`, `dist/`: build output of `src/`. Rebuild them, don't read or diff them.
-- `src/audio/recorded-notes.js`: written by `tools/make_band_samples.py`.
+- `src/audio/recorded-notes.js`: written by `tools/make_band_samples.py`. `src/audio/drum-notes.js`: by `tools/make_drum_samples.py`.
 - `assets/*.mp3`, `assets/fonts/`, `icons/*.png`.
 - When diffing a branch, start with `git diff --stat`, then `git diff A...B -- src/<file>`.
 
@@ -29,7 +29,7 @@ Design rules: DESIGN.md (read when the task touches the pathway, scoring or dril
 | core | helpers, music theory, saved data | theory, saved-data-upgrade, settings-undo |
 | songs | chart text, play order, sharing, library, song playback, PDF | songs, song-ending, song-meter, stock-songs, playlists, forum-browser, live |
 | audio | mic, loudspeaker fix, delay, limiter, samples | pitch, mic, mic-off, calibration, speaker, latency, audio-session, audio-reroute, fret-sound, headroom-fret |
-| band | the backing band, its styles and options. Jazz styles (recorded piano, bass, guitars): `jazz*.js`, `voicings`, `archtop`, `guitars` (every other style’s guitar), `upright`, `recorded-mix`. Synthesized choices: `midi`, `midi-grooves` | band, jazz-styles, midi-sounds, swing-feel, headroom, meters, band-options-audio, chords-as-written |
+| band | the backing band, its styles and options. Jazz styles: `jazz*.js`, `voicings`, `archtop`, `upright`, `recorded-mix`. Contemporary, Latin and Practice styles: `stage*.js`, `latin-*.js`. Lo-fi: `comping`, `keys-phrasing`, `bass-lines`, `drum-patterns`, `guitars`. Recorded drums: `drum-kit` (any kit), `jazz-kit`, `stage-kits`, `latin-kit`. Synthesized choices: `midi`, `midi-grooves` | band, jazz-styles, stage-styles, drum-kit, midi-sounds, swing-feel, headroom, meters, band-options-audio, chords-as-written |
 | pathway | steps, scoring, mastery, log summaries | guided-guitar, guided-landings, screen, screen-order |
 | practice | a session: prompts, judging answers, landings | play-drills, landings, landings-landscape, screen-timing, screen-variety, lifecycle |
 | ui | drawing: fretboard, staff, diagram, icons, band options sheet, count-in | landing-staff, band-options, count-in |
@@ -47,7 +47,10 @@ Design rules: DESIGN.md (read when the task touches the pathway, scoring or dril
 - `python3 tools/paper.py` draws the bold look's paper art, both home screens and the splash. It writes `look-bold-art.css`, `ui/home-art.js` and `shell/splash-art.html`: change the script, never those files.
 - Internal names that differ from the screen: Tap is `screen`, Play is `guitar`, Open mode is `free`, the storage prefix is `ct1.`.
 - A style with `jazz: true` plays whole bars through `Band.jazzBar` and downloads its instruments (`recorded` in `band/styles.js`) when it is picked. Until they arrive the synthesized bass and Rhodes play the same parts.
-- MIDI sounds (`band/midi.js`) are the synthesized instruments as an option, one per part for every style. A part that plays recordings asks `band.recorded(instrument, 'Drums' | 'Bass' | 'Keys' | 'Guitar')` first, and `CT.midiParts` lists it for the menu. The drums are still synthesized everywhere: a recorded kit has to keep both that kit and each style's existing groove as its MIDI choice (Yash wants the old grooves kept). `midi-grooves.js` has the old Jazz groove, for Down the Middle.
+- Every style but the jazz ones and Lo-fi has `stage: true` and is described in `band/stage-styles.js`: chord instruments (`players`, the options `first` and `second`), bass, mix (`desk`, `level`), kit (`drumSet`). Its parts are written in `stage-soul|funk|blues|rock|latin|practice.js` with `CT.addStage`, and the top of `stage.js` explains how they read. Yash approved each one as a clip: `node test/render-styles.js` renders the same tunes through the app to compare.
+- `triplets: true` (Sunday Gospel, Slow Blues): a 4/4 chart plays in twelve triplets (`CT.TRIPLETS` in meters.js) unless 4/4 is chosen.
+- MIDI sounds (`band/midi.js`) are the synthesized instruments as an option, one per part for every style. A part that plays recordings asks `band.recorded(instrument, 'Drums' | 'Bass' | 'Keys' | 'Guitar')` first, and `CT.midiParts` lists it for the menu. A recorded kit keeps the synthesized kit and each style's existing groove as its MIDI choice (Yash wants the old grooves kept). `midi-grooves.js` has them (`midiGroove: true` in the style).
+- A style's `kit` (band/styles.js) names a recorded drum kit registered with `CT.addKit`: which sample files it downloads and what each drum call (`ride`, `snare`...) plays. The top of `band/drum-kit.js` explains it.
 - Down the Middle has the id `jazz`, so older songs and settings keep working.
 
 ## Keeping the project lean (Yash's rule, 2026-12-14)

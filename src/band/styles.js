@@ -1,4 +1,5 @@
-// The backing styles: sound settings, tempo, and how far the eighths swing.
+// The backing styles: sound settings, tempo, and how far the eighths swing. The jazz styles and Lo-fi are here, the other
+// Contemporary, Latin and Practice styles in stage-styles.js. group: the heading a style sits under in the menus.
 (function () {
   const { clamp } = CT.util;
 
@@ -20,11 +21,13 @@
   const s16b = (n, sw, spb) => Math.floor(n / 2) * 0.5 + (n % 2 ? 0.5 * swingFrac(sw, spb) : 0);
 
   const STYLES = {
-    // The jazz styles play recorded instruments (audio/recorded.js) over the synthesized kit. The Rhodes settings
+    // The jazz styles play recorded instruments (audio/recorded.js) and a recorded drum kit (drum-kit.js). The Rhodes settings
     // below (lp, trem, wet) only sound while the recordings download. drumGain: the kit against the quiet band.
-    // feels, comps, noShuffle: what the options pop-up leaves out.
+    // kit: its drums (jazz-kit.js). feels, comps, noShuffle: what the options pop-up leaves out.
     jazz: {
       id: 'jazz',
+      group: 'Jazz',
+      kit: 'jazz',
       name: 'Down the Middle',
       jazz: true,
       midiGroove: true, // the old Jazz drum part (midi-grooves.js)
@@ -40,10 +43,13 @@
       wet: 0.4,
       room: 0.26,
       vinyl: false,
+      mix: { bass: 0.8 },
       desc: 'Swinging ride, walking bass, short piano chords'
     },
     ballad: {
       id: 'ballad',
+      group: 'Jazz',
+      kit: 'jazz',
       name: 'Ballad',
       jazz: true,
       recorded: ['bass', 'piano'],
@@ -64,6 +70,8 @@
     },
     waltz: {
       id: 'waltz',
+      group: 'Jazz',
+      kit: 'jazz',
       name: 'Jazz Waltz',
       jazz: true,
       recorded: ['bass', 'piano'],
@@ -81,10 +89,13 @@
       wet: 0.4,
       room: 0.26,
       vinyl: false,
+      mix: { bass: 0.8 },
       desc: 'Three in a bar, light on the downbeat'
     },
     modern: {
       id: 'modern',
+      group: 'Jazz',
+      kit: 'jazz',
       name: 'Modern Straight',
       jazz: true,
       recorded: ['bass', 'piano'],
@@ -101,10 +112,12 @@
       wet: 0.4,
       room: 0.26,
       vinyl: false,
+      mix: { bass: 0.8 },
       desc: 'Even eighths, open fourths, a bass line that builds'
     },
     gypsy: {
       id: 'gypsy',
+      group: 'Jazz',
       name: 'Gypsy Shuffle',
       jazz: true,
       recorded: ['bass', 'steel'],
@@ -126,6 +139,8 @@
     },
     afro: {
       id: 'afro',
+      group: 'Jazz',
+      kit: 'jazz',
       name: 'Afro 12/8',
       jazz: true,
       recorded: ['bass', 'piano', 'perc'],
@@ -142,10 +157,12 @@
       wet: 0.4,
       room: 0.26,
       vinyl: false,
+      mix: { bass: 0.8 },
       desc: 'Bell and congas in triplets, piano across the beat'
     },
     lofi: {
       id: 'lofi',
+      group: 'Contemporary',
       gtrLevel: 0.46,
       name: 'Lo-fi',
       base: 62,
@@ -159,85 +176,27 @@
       room: 0.24,
       vinyl: true,
       desc: 'Dusty, laid back, tape wobble'
-    },
-    rnb: {
-      id: 'rnb',
-      guitar: 'strat',
-      gtrLevel: 0.52,
-      name: 'Dreamy R&B',
-      base: 56,
-      step: 4,
-      swing: 0.2,
-      lp: 2100,
-      trem: 0.28,
-      tremRate: 2.4,
-      wobble: 5,
-      wet: 0.52,
-      room: 0.26,
-      vinyl: false,
-      desc: 'Slow, spacious, long Rhodes'
-    },
-    funk: {
-      id: 'funk',
-      guitar: 'strat',
-      gtrLevel: 0.61,
-      name: 'Funk',
-      base: 84,
-      step: 5,
-      swing: 0.1,
-      lp: 3000,
-      trem: 0.05,
-      tremRate: 5,
-      wobble: 0,
-      wet: 0.24,
-      room: 0.2,
-      vinyl: false,
-      desc: 'Tight 16ths, syncopated kick, stabs'
-    },
-    bossa: {
-      id: 'bossa',
-      guitar: 'nylon',
-      gtrLevel: 0.47,
-      name: 'Midnight Bossa',
-      base: 88,
-      step: 6,
-      swing: 0,
-      lp: 1800,
-      trem: 0.16,
-      tremRate: 2.8,
-      wobble: 3,
-      wet: 0.6,
-      room: 0.22,
-      vinyl: false,
-      desc: 'Soft bossa nova groove with quiet, drifting arpeggios'
-    },
-    rock: {
-      id: 'rock',
-      guitar: 'strat',
-      gtrLevel: 0.5,
-      name: 'Rock Dreams',
-      base: 92,
-      step: 6,
-      swing: 0,
-      lp: 2200,
-      trem: 0.12,
-      tremRate: 3.2,
-      wobble: 2,
-      wet: 0.58,
-      room: 0.24,
-      vinyl: false,
-      desc: 'Straight eighths: kick on 1 and 3, snare on 2 and 4, washy chords'
     }
   };
 
+  // the recordings of a stage style's chord instruments: the ones switched on and not set to MIDI
+  const playerFiles = (S, o) => S.players.flatMap((p, i) => (o[i ? 'second' : 'first'] === false || o[p.midi] ? [] : p.rec || []));
   // the recordings a style needs with its current options (names in audio/recorded-notes.js)
   function recordedFor(id) {
     if (!STYLES[id]) return [];
     const o = CT.styleOpts(id),
       gtr = o.comp === 'guitar',
-      need = STYLES[id].recorded || (gtr ? [CT.guitarOf(id).sprite] : []);
+      S = STYLES[id],
+      need = S.recorded || (gtr ? ['archtop'] : []);
+    if (S.stage)
+      return (S.bass === 'upright' || S.bass === 'ebass') && !o.midiBass
+        ? [S.bass === 'upright' ? 'bass' : 'ebass'].concat(playerFiles(S, o), CT.kitFiles(id))
+        : playerFiles(S, o).concat(CT.kitFiles(id));
     const midi = { perc: o.midiDrums, bass: o.midiBass, piano: o.midiKeys };
-    return need.map(x => (gtr && x === 'piano' ? 'archtop' : x)).filter(x => !(x in midi ? midi[x] : o.midiGuitar));
+    return need
+      .map(x => (gtr && x === 'piano' ? 'archtop' : x))
+      .filter(x => !(x in midi ? midi[x] : o.midiGuitar))
+      .concat(CT.kitFiles(id));
   }
   const RUNG_TEMPO_OFFSET = { 1: 0, 2: -4, 3: -4, 4: -6 };
 
