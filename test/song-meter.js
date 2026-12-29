@@ -67,6 +67,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     out.play = { status: run.status, clicks, bar: +((run.timeOf(1) - run.timeOf(0)) / run.spb).toFixed(3) };
     // the pop-up changes this song only, live
     CT.songUI.click('sg-band', { dataset: {} }, {});
+    document.querySelector('[data-act="so-fold"][data-k="time"]').click();
     const on = () => document.querySelector('.so-meters .on').dataset.v;
     out.pop = [on()];
     document.querySelector('.so-meters [data-v="5/4"]').click();

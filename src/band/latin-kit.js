@@ -33,9 +33,28 @@
     agolo: ['lx_agolo', -39.9, -32, 13, -0.34, 'agogo'],
     tamb: ['lx_btip', -28.2, -27, 14, 0.3, 'tamb', 1.65],
     cuica: ['lx_cuica', -14.1, -34, 14, -0.45, 'cuica'],
+    jingle: ['px_tamb', -35.7, -33, 14, 0.3, 'jingle'],
     timdamp: ['lx_timhi', -22.7, -29, 16, -0.2, 'timb', 0.92],
     timhi: ['lx_timhi', -22.7, -24, 18, -0.2, 'timb'],
     timlo: ['lx_timlo', -21.7, -23, 18, -0.14, 'timb']
+  };
+  // the rows that are extras in the band options, where the style's line-up lists them. The rest is the drums.
+  const EXTRA = {
+    conga: 'congas',
+    bongo: 'bongos',
+    clave: 'clave',
+    bell: 'cowbell',
+    guiro: 'guiro',
+    shake: 'shaker',
+    agogo: 'agogo',
+    tamb: 'tamborim',
+    cuica: 'cuica',
+    timb: 'timbales',
+    surdo: 'surdo'
+  };
+  const extraOf = (id, k) => {
+    const x = EXTRA[ROWS[k][5]];
+    return x && CT.LINEUP[id].extras.some(e => e.id === x) ? x : null;
   };
   // the MIDI kit's nearest sound, also while the recordings download
   const SYNTH = {
@@ -79,15 +98,22 @@
     this.plain = false;
   };
 
-  // one hit of a row
-  P.latinHit = function (k, t, v) {
-    const g = CT.LATIN[this.style.id],
+  // one hit of a row. db turns it up or down
+  P.latinHit = function (k, t, v, db) {
+    const g = CT.LATIN[this.style.id] || {},
+      extra = !CT.LATIN[this.style.id] || extraOf(this.style.id, k),
       [inst, top, full, fall, pan, , rate] = ROWS[k];
-    if (!this.hasDrum(inst)) {
-      if (this.midi('Drums') || !['heel', 'btip', 'neck', 'cuica'].includes(k)) this.plainKit(() => SYNTH[k] && SYNTH[k](this, t, v));
+    if (extra ? !CT.hasRecorded(inst) : !this.hasDrum(inst)) {
+      if ((!extra && this.midi('Drums')) || !['heel', 'btip', 'neck', 'cuica'].includes(k))
+        this.plainKit(() => SYNTH[k] && SYNTH[k](this, t, v));
       return;
     }
-    const hit = this.kitHit(t, inst, v, [full, fall], top - 3, { pan, rate, db: (g.db || {})[k] });
+    const hit = this.kitHit(t, inst, v, [full, fall], top - 3, {
+      pan,
+      rate,
+      db: (db || 0) + ((g.db || {})[k] || 0),
+      extra: extra ? 0.84 : 0
+    });
     if (!hit) return;
     if (k === 'timdamp') hit.g.gain.setTargetAtTime(0, t + 0.035, 0.02); // a hand on the skin
     // one scraper, one stick: a new stroke ends the long one
@@ -100,8 +126,8 @@
   // this bar's part of the groove, with the Timekeeping option where the style has one
   P.latinDrums = function (X) {
     const o = this.opts;
-    if (!o.drums) return;
-    if (this.midi('Drums') && this.style.midiGroove) return this.drumRows(X, {});
+    const old = o.drums && this.midi('Drums') && this.style.midiGroove; // the older groove plays the drums
+    if (old) this.drumRows(X, {});
     const G = CT.LATIN[this.style.id],
       bars = G.cycle / 4,
       half = X.n % bars,
@@ -110,11 +136,15 @@
       end = block % 8 === 0 ? G.bar8 : block % 4 === 0 ? G.bar4 : null,
       rows = Object.assign({}, G.rows, late ? G.late : null);
     for (const k in end || {}) if (!(late && G.late[k] === '')) rows[k] = end[k];
-    const cy = o.cymbal,
-      skip = { shaker: ['hat'], hat: ['shake'], ride: ['hat', 'shake'], none: ['hat', 'shake', 'foot'] }[cy] || [];
+    const cy = this.timekeeper(X),
+      skip = { ride: ['hat'], none: ['hat', 'foot'] }[cy] || [],
+      off = k => {
+        const x = extraOf(this.style.id, k);
+        return x ? !CT.extraOn(o, x) : !o.drums || old || skip.includes(k);
+      };
     this.inFeel(X.info, this.style.feels && !this.style.feels.length ? 'four' : o.feel, d => {
       for (const k in rows) {
-        if (skip.includes(k) || !rows[k]) continue;
+        if (off(k) || !rows[k]) continue;
         const all = rows[k].replace(/ /g, ''),
           n = all.length / bars,
           who = ROWS[k][5];
@@ -126,7 +156,7 @@
           this.latinHit(k === 'shake' && i % 2 ? 'up' : k, t, (+c / 9) * (1 + gauss() * 0.04));
         });
       }
-      if (cy === 'ride')
+      if (cy === 'ride' && o.drums && !old)
         for (let i = 0; i < 8; i++) this.ride(d.t0 + X.place(i / 2) * d.spb + this.lean('ldrums', 0, 0.6), i % 2 ? 0.3 : 0.42);
     });
   };
@@ -137,13 +167,13 @@
     function (t, v) {
       const S = this.style.oddDrums || {};
       if (this.midi('Drums') || this.plain) return false;
-      if (S[k]) this.latinHit(S[k], t, v);
+      if (S[k] && !extraOf(this.style.id, S[k])) this.latinHit(S[k], t, v); // the extras play their own part there (guests.js)
     };
   CT.addKit('latin', {
     files(o, id) {
       const G = CT.LATIN[id],
-        rows = [G.rows, G.late, G.bar4, G.bar8].flatMap(r => Object.keys(r || {}));
-      return [...new Set(rows.map(k => filesOf[ROWS[k][0]]).concat(o.cymbal === 'ride' ? 'drum-sticks' : []))];
+        rows = [G.rows, G.late, G.bar4, G.bar8].flatMap(r => Object.keys(r || {})).filter(k => !extraOf(id, k));
+      return [...new Set(rows.map(k => filesOf[ROWS[k][0]]).concat(/ride|auto/.test(o.cymbal) ? 'drum-sticks' : []))];
     },
     level: () => 0.84,
     // odd meters use the shared groove (meters.js), so each style says which of its drums answer there
@@ -161,7 +191,24 @@
     end(t) {
       if (this.midi('Drums')) return false;
       const G = CT.LATIN[this.style.id].rows;
-      ['kick', 'surdo2', 'open', 'bhi', 'cha', 'shake'].forEach(k => G[k] && this.latinHit(k, t, k === 'kick' ? 0.8 : 0.6));
+      ['kick', 'surdo2', 'open', 'bhi', 'cha', 'shake'].forEach(
+        k => G[k] && !extraOf(this.style.id, k) && this.latinHit(k, t, k === 'kick' ? 0.8 : 0.6)
+      );
     }
   });
+
+  // the rows of the style's own groove that belong to an extra
+  const ownRows = (id, x) => {
+    const G = CT.LATIN[id];
+    return G ? [G.rows, G.late, G.bar4, G.bar8].flatMap(r => Object.keys(r || {})).filter(k => extraOf(id, k) === x) : [];
+  };
+  CT.latinOwns = (id, x) => ownRows(id, x).length > 0;
+  // Sample files of an extra: its rows in the style's groove, or the ones a guest plays (guests.js)
+  CT.percFiles = (id, x) => {
+    if (x === 'organ' || x === 'vinyl') return [];
+    if (id === 'afro' && x !== 'shaker') return ['perc'];
+    if (x === 'tamb') return ['drum-tamb'];
+    const own = ownRows(id, x);
+    return [...new Set((own.length ? own : CT.guestRows(x)).map(k => filesOf[ROWS[k][0]]))];
+  };
 })();

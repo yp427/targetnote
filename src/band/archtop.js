@@ -80,7 +80,7 @@
 
   Object.assign(CT.Band.prototype, {
     onArchtop() {
-      return this.opts.comp === 'guitar' && !!this.rb.g1 && (this.midi('Guitar') || CT.hasRecorded('sge'));
+      return this.opts.comp === 'guitar' && !!this.rb.g1 && this.guitarReady('guitar');
     },
 
     // The fingers come up: each string dies over a few hundredths of a second, not all at once, with the soft
@@ -140,6 +140,7 @@
 
     archtopChord(t, notes, dur, v, o) {
       o = o || {};
+      if (!this.ownSound('guitar')) return this.hit('guitar', null, t, this.onStrings(notes), dur, v, o.up ? 'u' : 'd', { rel: o.rel });
       this.guitarStroke(t, { notes }, dur, v, CT.ARCHTOP, {
         sp: o.sp || (o.up ? 0.0065 : 0.0085),
         up: o.up,

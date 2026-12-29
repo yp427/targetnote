@@ -6,7 +6,7 @@ html[data-look='simple'][data-sec='songs'] { --acc: #f58ba4; --accd: #4a2230; --
 html[data-look='simple'][data-theme='light'] { --acc: #c4400f; --accd: #fbdccd; --accs: #fdeee6; --onacc: #fff; --good: #0b7a5e; --lvoff: #eab79f }
 html[data-look='simple'][data-theme='light'][data-sec='play'] { --acc: #0f6f68; --accd: #cfe8e4; --accs: #e4f2ef; --lvoff: #9fcbc6 }
 html[data-look='simple'][data-theme='light'][data-sec='songs'] { --acc: #b02a55; --accd: #f8d7e0; --accs: #fcebf0; --lvoff: #e6a9ba }
-html[data-look='simple'] :is(.card, .lvtile, .sttile, .howc, .stat, .sglist, .stepper, .seg, .chip, .iconbtn, .micstrip, .ipill, .ptoggle, .sgsearch, .sgpills, .so-tile, .so-st, .microw, .cchip, .staffwrap) { border-color: transparent }
+html[data-look='simple'] :is(.card, .lvtile, .sttile, .howc, .stat, .sglist, .stepper, .seg, .chip, .iconbtn, .micstrip, .ipill, .ptoggle, .sgsearch, .sgpills, .so-st, .microw, .cchip, .staffwrap) { border-color: transparent }
 html[data-look='simple'] h2 { font-size: 16px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--text) }
 html[data-look='simple'] .so-lab { font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--text) }
 html[data-look='simple'] .caps { text-transform: none; letter-spacing: 0 }

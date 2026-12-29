@@ -119,7 +119,9 @@
   // ---- la pompe: two rhythm guitars and a bass, no drums. A long low stroke starts each group of beats and the
   // rest are short, so it works in any meter.
   P.gypsyBar = function (X) {
-    const { o, M, amt } = X,
+    const { o, M } = X,
+      amt = o.bTwo,
+      amt2 = o.bGuitar,
       J = this.jazzState(),
       q = M.q,
       p = X.spb * q,
@@ -133,12 +135,13 @@
         if (!X.chordAt(i * q)) continue;
         const v = grip(i),
           w = grip(i, true),
-          two = this.fourBarDice(X) < amt * 2.5; // toward the sparse end one guitar plays alone for four bars at a time
+          two = o.guitar && (!o.two || this.fourBarDice(X) < amt2 * 2.5); // toward the sparse end the second guitar sits out four bars at a time
         if (M.starts.includes(i)) {
-          this.strumSteel(T(i) + this.lean('g1', 0, 1.4), v.slice(0, 3), p * (0.62 + Math.random() * 0.1), 0.6 * a, this.rb.g1, {
-            sp: 0.007,
-            near: 1
-          });
+          if (o.two)
+            this.strumSteel(T(i) + this.lean('g1', 0, 1.4), v.slice(0, 3), p * (0.62 + Math.random() * 0.1), 0.6 * a, this.rb.g1, {
+              sp: 0.007,
+              near: 1
+            });
           if (two)
             this.strumSteel(T(i) + this.lean('g2', 5, 1.6), w.slice(0, 3), p * (0.5 + Math.random() * 0.1), 0.46 * a, this.rb.g2, {
               sp: 0.008,
@@ -146,13 +149,14 @@
             });
         } else {
           const t = T(i) + this.lean('g1', -1, 1.4);
-          this.strumSteel(t, v, 0.07 + Math.random() * 0.015, (i === n - 1 ? 0.9 : 0.84) * a, this.rb.g1, { sp: 0.0045, near: 1 });
+          if (o.two)
+            this.strumSteel(t, v, 0.07 + Math.random() * 0.015, (i === n - 1 ? 0.9 : 0.84) * a, this.rb.g1, { sp: 0.0045, near: 1 });
           if (two)
             this.strumSteel(T(i) + this.lean('g2', 4, 1.6), w, 0.06 + Math.random() * 0.015, 0.7 * a, this.rb.g2, { sp: 0.005, near: 1 });
-          if (!this.midi('Guitar'))
+          if (o.two && !this.midi('Guitar', 'two'))
             CT.playRecorded(this.ctx, 'gmute', pick([2, 3, 4]), 0, t + 0.004, 0.05, 0.1 * a, this.rb.g1.inp, { rel: 0.02 });
           // the up stroke that lifts into the next low one
-          if (M.unit === 4 && X.chordAt((i + 0.6) * q) && chance(Math.min(1, 1.7 * amt)))
+          if (o.two && M.unit === 4 && X.chordAt((i + 0.6) * q) && chance(Math.min(1, 1.7 * amt)))
             this.strumSteel(
               T(i + 0.5) + this.lean('g1', 0, 1.4),
               CT.gypsyGrip(X.chordAt((i + 1) * q) || X.chordAt(i * q)).slice(1),
@@ -164,7 +168,7 @@
         }
       }
     // the second guitar breaks the pattern at the end of a phrase, and more often when busy
-    if (o.comp !== 'none' && M.id === '4/4' && X.beats === 4 && (X.n % 8 === 7 || (amt > 0.7 && X.n % 4 === 3)) && amt >= 0.25)
+    if (o.guitar && M.id === '4/4' && X.beats === 4 && (X.n % 8 === 7 || (amt2 > 0.7 && X.n % 4 === 3)) && amt2 >= 0.25)
       [2.5, 3.5].forEach(
         b => X.chordAt(b) && this.strumSteel(T(b), grip(b, true), 0.06, 0.56, this.rb.g2, { up: true, sp: 0.006, near: 1 })
       );
@@ -208,32 +212,38 @@
       at = x => X.info.t0 + x * p,
       chord = x => X.chordAt((x * X.M.beats) / 12),
       a = b < 2 ? 0.88 : CT.jazzArc((b % 8) * 2);
-    if (o.drums) {
-      const perc = this.recorded('bell', 'Drums') ? this.rb.perc.inp : null,
+    // the bell and the congas are extras of their own
+    {
+      const perc = CT.hasRecorded('bell') ? this.rb['extras/bell'].inp : null,
         hit = (inst, l, x, dur, v, lean, sd, opt) => {
           if (x >= stop) return;
           const t = at(x) + this.lean(lean, 2, sd);
           if (perc) CT.playRecorded(this.ctx, inst, 60, l, t, dur, v, perc, opt);
           else this.midiPerc(inst, t, v);
         };
+      if (CT.extraOn(o, 'bell'))
+        BELL.forEach((x, i) =>
+          hit('bell', 0, x, 0.12, [0.17, 0.09, 0.13, 0.08, 0.12, 0.11, 0.09][i] * a, 'bell', 1, { rel: 0.05, lp: 4200 })
+        );
+      // congas: closed taps under two open tones, answered by the low drum
+      for (let i = 0; i < 12 && CT.extraOn(o, 'congas'); i++) {
+        if (i === 4 || i === 5) hit('copen', i === 4 ? 1 : 0, i, null, (i === 4 ? 0.5 : 0.38) * a, 'cg', 1.4);
+        else if (i === 10 || (i === 11 && b % 2)) hit('tumba', 1, i, null, 0.46 * a, 'cg', 1.4);
+        else if (i % 3 === 0) hit('cmute', 0, i, null, 0.26 * a, 'cg', 1.4);
+        else if (chance(0.55)) hit('cmute', 0, i, null, 0.12 * a, 'cg', 1.4);
+      }
+    }
+    if (o.drums) {
       [0, 6].forEach(x => x < stop && this.stir(at(x), 6 * p));
       BELL.forEach((x, i) => {
         if (o.cymbal !== 'none')
           this.ride(at(x) + this.lean('dr', 0), ([0.72, 0.46, 0.58, 0.4, 0.56, 0.5, 0.42][i] + gs() * 0.04) * a, this.br);
-        hit('bell', 0, x, 0.12, [0.17, 0.09, 0.13, 0.08, 0.12, 0.11, 0.09][i] * a, 'bell', 1, { rel: 0.05, lp: 4200 });
       });
       [3, 9].forEach(x => this.hat(at(x), 0.42, false, true));
       this.jazzKick(at(0), 0.22 * a);
       if (chance(0.6)) this.jazzKick(at(pick([7, 10])), 0.18 * a);
       if (6 < stop) this.xstick(at(6) + 0.004, 0.24 * a);
       if (chance(0.5)) this.snare(at(pick([4, 8, 10, 11])) + 0.004, 0.1 + 0.08 * Math.random(), true);
-      // congas: closed taps under two open tones, answered by the low drum
-      for (let i = 0; i < 12; i++) {
-        if (i === 4 || i === 5) hit('copen', i === 4 ? 1 : 0, i, null, (i === 4 ? 0.5 : 0.38) * a, 'cg', 1.4);
-        else if (i === 10 || (i === 11 && b % 2)) hit('tumba', 1, i, null, 0.46 * a, 'cg', 1.4);
-        else if (i % 3 === 0) hit('cmute', 0, i, null, 0.26 * a, 'cg', 1.4);
-        else if (chance(0.55)) hit('cmute', 0, i, null, 0.12 * a, 'cg', 1.4);
-      }
     }
     if (o.bass) {
       const nx = X.next && bassChord(X.next);

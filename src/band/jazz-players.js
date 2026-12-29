@@ -18,8 +18,10 @@
     // One key: harder means a different recording (brighter), not just louder. The damper falls slowly, with the
     // small thud the key makes on the way up.
     pianoKey(t, m, dur, v, rel) {
+      const s = this.soundOf('keys');
+      if (s && s !== 'piano') return this.playKeys(s, t, [m], dur, v, { rel });
       if (!this.recorded('piano', 'Keys')) return this.rhodes(t, m, dur, v * 0.45);
-      const dest = this.rb.piano.inp;
+      const dest = this.soundBus('keys', 'piano').inp;
       CT.playRecorded(this.ctx, 'piano', m, clamp(Math.round((v - 0.2) / 0.13 + gs() * 0.3), 0, 4), t, dur, 0.55 + 0.75 * v, dest, {
         rel: rel || 0.1,
         lp: 2300 + 2500 * v,
@@ -31,6 +33,8 @@
     // A chord the way two hands play it: the top note sings, the outer notes support, the inner ones are touched
     // lightly, and each extra note makes every note softer. Fingers never land together. o: { rel, spread }
     pianoChord(t, notes, dur, v, o) {
+      const s = this.soundOf('keys');
+      if (s && s !== 'piano') return this.playKeys(s, t, notes, dur, v, o);
       o = o || {};
       notes = notes.slice().sort((a, b) => a - b);
       const n = notes.length,
@@ -116,10 +120,12 @@
     // Gypsy strum. ring: seconds the hand holds the chord down; when it lifts the strings die in about 30 ms.
     // o: { up, sp (s between strings), near }
     strumSteel(t, grip, ring, v, bus, o) {
-      const l = o.up ? grip.slice().reverse() : grip;
-      if (this.midi('Guitar')) {
-        this.midiScrape(t - 0.01, v);
-        return l.forEach(([, m], i) => this.midiString(m, t + i * o.sp, ring, (0.2 + 0.45 * v) * (0.9 + Math.random() * 0.2), 0.03));
+      const l = o.up ? grip.slice().reverse() : grip,
+        row = bus === this.rb.g1 ? 'two' : 'guitar';
+      if (!this.ownSound(row)) return this.hit(row, null, t, grip, ring, v, o.up ? 'u' : 'd', { sp: o.sp });
+      if (this.midi('Guitar', row)) {
+        this.midiScrape(t - 0.01, v, row);
+        return l.forEach(([, m], i) => this.midiString(m, t + i * o.sp, ring, (0.2 + 0.45 * v) * (0.9 + Math.random() * 0.2), 0.03, row));
       }
       if (!CT.hasRecorded('steel')) return l.forEach(([, m]) => this.rhodes(t, m, ring, v * 0.3));
       let x = t - (o.up ? 0 : o.sp * 1.2);
@@ -147,8 +153,8 @@
       });
     },
     pompeEnd(t, chord, ring) {
-      this.strumSteel(t, CT.gypsyGrip(chord), ring, 0.8, this.rb.g1, { sp: 0.016 });
-      this.strumSteel(t + 0.009, CT.gypsyGrip(chord, true), ring, 0.66, this.rb.g2, { sp: 0.014 });
+      if (this.opts.two) this.strumSteel(t, CT.gypsyGrip(chord), ring, 0.8, this.rb.g1, { sp: 0.016 });
+      if (this.opts.guitar) this.strumSteel(t + 0.009, CT.gypsyGrip(chord, true), ring, 0.66, this.rb.g2, { sp: 0.014 });
     }
   });
   CT.sameChord = same;

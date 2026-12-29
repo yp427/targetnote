@@ -13,24 +13,12 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     CT.setAllStyleOpts({});
     for (const id in CT.STYLES) {
       const o = CT.styleOpts(id);
-      if (o.midiDrums || o.midiBass || o.midiKeys || o.midiGuitar) out.push(id + ' has MIDI on by default');
+      if (id !== 'lofi' && Object.keys(o).some(k => /^s[A-Z]/.test(k) && o[k] === 'midi')) out.push(id + ' has MIDI on by default');
     }
-    const parts = id =>
-      CT.midiParts(id)
-        .map(p => p[2])
-        .join();
-    const want = {
-      jazz: 'Drums,Bass,Piano',
-      afro: 'Drums,Bass,Piano',
-      gypsy: 'Bass,Guitar',
-      bossa: 'Drums,Bass,Piano,Guitar',
-      rnb: 'Drums,Bass,Rhodes,Guitar',
-      gospel: 'Drums,Bass,Piano',
-      reggaeton: 'Drums,Rhodes',
-      long: 'Rhodes',
-      lofi: ''
-    };
-    for (const id in want) if (parts(id) !== want[id]) out.push(id + ' offers ' + parts(id));
+    for (const id in CT.LINEUP)
+      for (const r of ['drums', 'bass', 'keys', 'two', 'guitar'])
+        if (CT.LINEUP[id][r] && id !== 'click' && !(id === 'lofi' && /bass|keys/.test(r)) && !CT.LINEUP[id][r].sounds.includes('midi'))
+          out.push(id + ' has no MIDI ' + r);
     await CT.loadRecorded(Object.keys(CT.RECORDED));
 
     const play = CT.playRecorded;
@@ -38,31 +26,15 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     CT.playRecorded = (ctx, inst, ...rest) => (used.add(inst), play(ctx, inst, ...rest));
     const hit = CT.playHit;
     CT.playHit = (ctx, inst, ...rest) => (used.add(inst), hit(ctx, inst, ...rest));
-    const PART = { midiDrums: 'drums', midiBass: 'bass', midiKeys: 'comp', midiGuitar: 'comp' };
-    async function level(id, key, on, comp) {
+    // one row alone, on its own sound or as MIDI
+    async function level(id, row, on) {
       CT.setAllStyleOpts({});
-      ['drums', 'bass', 'comp'].forEach(k => k !== PART[key] && CT.setStyleOpt(id, k, k === 'comp' ? 'none' : false));
-      const S = CT.STYLES[id];
-      if (S.stage) S.players.forEach((p, i) => CT.setStyleOpt(id, i ? 'second' : 'first', PART[key] === 'comp' && p.midi === key));
-      else if (PART[key] === 'comp') CT.setStyleOpt(id, 'comp', comp);
-      CT.setStyleOpt(id, 'compAmt', 1);
+      ['drums', 'bass', 'keys', 'two', 'guitar', 'extras'].forEach(k => CT.setStyleOpt(id, k, k === row));
+      if (CT.LINEUP[id][row].sounds) CT.setStyleOpt(id, CT.rowOpt('b', row), 1);
       CT.setStyleOpt(id, 'arp', 'off');
-      CT.setStyleOpt(id, key, on);
-      if (
-        on &&
-        S.stage &&
-        key !== 'midiDrums' &&
-        CT.recordedFor(id).some(x => (key === 'midiBass' ? /bass/ : /piano|rhodes|strat|nylon|archtop|driven/).test(x))
-      )
-        out.push(id + ' ' + key + ' still downloads');
-      if (
-        on &&
-        !S.stage &&
-        key !== 'midiDrums' &&
-        CT.recordedFor(id).length !== (CT.STYLES[id].recorded || [1]).length - 1 + CT.kitFiles(id).length
-      )
-        out.push(id + ' ' + key + ' still downloads');
-      if (on && key === 'midiDrums' && CT.recordedFor(id).some(x => /^drum|perc/.test(x))) out.push(id + ' still downloads drums');
+      if (on) CT.setStyleOpt(id, CT.rowOpt('s', row), 'midi');
+      const files = CT.recordedFor(id).filter(x => row === 'drums' || !CT.kitFiles(id).includes(x));
+      if (on && files.length) out.push(id + ' ' + row + ' still downloads ' + files);
       used = new Set();
       const ctx = new OfflineAudioContext(1, 44100 * 14, 44100),
         band = new CT.Band(ctx),
@@ -87,26 +59,26 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       return { db: 10 * Math.log10(s / d.length + 1e-12), used: [...used] };
     }
     const cases = [
-      ['jazz', 'midiBass'],
-      ['jazz', 'midiKeys', 'keys'],
-      ['jazz', 'midiGuitar', 'guitar'],
-      ['gypsy', 'midiGuitar', 'guitar'],
-      ['afro', 'midiDrums'],
-      ['ballad', 'midiDrums'],
-      ['waltz', 'midiDrums'],
-      ['modern', 'midiDrums'],
-      ['bossa', 'midiGuitar'],
-      ['bossa', 'midiDrums'],
-      ['rnb', 'midiKeys'],
-      ['shuffle', 'midiGuitar'],
-      ['soul', 'midiDrums'],
-      ['road', 'midiBass'],
-      ['road', 'midiGuitar'],
-      ['son', 'midiDrums']
+      ['jazz', 'bass'],
+      ['jazz', 'keys'],
+      ['jazz', 'guitar'],
+      ['gypsy', 'two'],
+      ['afro', 'drums'],
+      ['ballad', 'drums'],
+      ['waltz', 'drums'],
+      ['modern', 'drums'],
+      ['bossa', 'guitar'],
+      ['bossa', 'drums'],
+      ['rnb', 'keys'],
+      ['shuffle', 'guitar'],
+      ['soul', 'drums'],
+      ['road', 'bass'],
+      ['road', 'two'],
+      ['son', 'drums']
     ];
-    for (const [id, key, comp] of cases) {
-      const rec = await level(id, key, false, comp),
-        midi = await level(id, key, true, comp);
+    for (const [id, key] of cases) {
+      const rec = await level(id, key, false),
+        midi = await level(id, key, true);
       if (!rec.used.length) out.push(id + ' ' + key + ': no recording to compare with');
       if (midi.used.length) out.push(id + ' ' + key + ' still plays ' + midi.used);
       if (Math.abs(midi.db - rec.db) > 6) out.push(id + ' ' + key + ' is ' + (midi.db - rec.db).toFixed(1) + ' dB from the recording');
@@ -118,9 +90,9 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       bars++;
       return groove.apply(this, arguments);
     };
-    const now = await level('jazz', 'midiDrums', false);
+    const now = await level('jazz', 'drums', false);
     if (bars) out.push('the old groove plays with MIDI drums off');
-    const old = await level('jazz', 'midiDrums', true);
+    const old = await level('jazz', 'drums', true);
     if (!bars) out.push('MIDI drums do not play the old groove');
     if (Math.abs(old.db - now.db) > 3) out.push('the old groove is ' + (old.db - now.db).toFixed(1) + ' dB from the new one');
     CT.playRecorded = play;
@@ -135,14 +107,14 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
   await page.click('[data-act="tab"][data-v="free"]');
   await page.click('[data-act="free-set"][data-k="drill"][data-v="land"]');
   await page.click('.so-sum');
-  await page.click('[data-act="so-tog"][data-k="midiBass"]');
-  if ((await page.getAttribute('[data-k="midiBass"]', 'aria-pressed')) !== 'true') bad.push('the Bass tile does not light up');
-  await page.locator('[data-k="midiBass"]').scrollIntoViewIfNeeded();
+  await page.click('[data-act="so-menu"][data-k="bass"]');
+  await page.click('[data-act="so-sound"][data-k="bass"][data-v="midi"]');
+  if (!/MIDI bass/.test(await page.textContent('[data-row="bass"]'))) bad.push('the bass row does not show MIDI');
   await page.screenshot({ path: '/tmp/midi-sounds.png' });
   await page.reload();
-  if (!(await page.evaluate(() => CT.styleOpts('jazz').midiBass))) bad.push('the choice is lost on reload');
+  if ((await page.evaluate(() => CT.styleOpts('jazz').sBass)) !== 'midi') bad.push('the choice is lost on reload');
   await page.evaluate(() => CT.resetStyleOpts('jazz'));
-  if (await page.evaluate(() => CT.styleOpts('jazz').midiBass)) bad.push('restoring the defaults keeps MIDI on');
+  if ((await page.evaluate(() => CT.styleOpts('jazz').sBass)) === 'midi') bad.push('restoring the defaults keeps MIDI on');
   bad.push(...errs);
   console.log(bad.length ? 'FAIL ' + bad.length + '\n' + bad.join('\n') : 'PASS midi_sounds');
   await browser.close();

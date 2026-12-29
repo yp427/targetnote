@@ -77,8 +77,12 @@
             : M.id === '4/4'
               ? { ballad: 'balladBar', modern: 'modernBar', afro: 'afroBar' }[id] || 'swingBar'
               : null;
-    if (!groove) return this.meterBar(info);
+    if (!groove) {
+      this.meterBar(info);
+      return this.flushGuitars();
+    }
     this.applyMix();
+    this.guests(Object.assign({}, info, { meter: M, beats }));
     this.markPhrase(info.t0, beats * spb);
     const X = this.barContext(info, M, beats);
     // a bar cut short (the last bar of a song) silences the drums where it stops
@@ -88,6 +92,7 @@
     } finally {
       this.gateWin = null;
     }
+    this.flushGuitars();
     this.drumBar++;
     this.feelBar++;
     this.barNo++;

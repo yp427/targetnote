@@ -150,7 +150,9 @@
       whole = beats === 4 && segs.length === 1;
     const first = segs.find(s => s.chord) || null;
     const o = (this.opts = this.readOpts());
+    this.applyMix();
     this.markPhrase(info.t0, beats * spb);
+    this.guests(Object.assign({}, info, { beats }));
     this.compCell = null;
     const nextOf = k => {
       for (let j = k + 1; j < segs.length; j++) if (segs[j].chord) return segs[j].chord;
@@ -185,8 +187,9 @@
         this.gateWin = null;
       }
     }
-    if (this.style.id === 'lofi' && this.cfg.vinyl)
+    if (this.vinylOn())
       for (let i = 0; i < 4; i++) if (Math.random() < 0.5) this.tick(T(Math.random() * beats), 0.05 + Math.random() * 0.11);
+    this.flushGuitars();
     this.feelBar++;
     this.barNo++;
   };
@@ -294,6 +297,8 @@
       this.compCell = null;
       this.chordHit(t + 0.01, ch, ring, 0.55, { roll: 0.035, att: 0.02, rolled: true });
     }
+    this.guestEnd(t, ch, ring);
+    this.flushGuitars();
   };
   CT.bandChord = bandChord;
   CT.tonicChord = tonicChord;

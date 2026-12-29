@@ -4,31 +4,6 @@
 (function () {
   const P = CT.Band.prototype;
 
-  // the parts of a style that play recordings with its current options, or have an older MIDI groove:
-  // [option, icon, label]
-  function midiParts(id) {
-    const S = CT.STYLES[id] || {},
-      rec = S.recorded || [],
-      o = CT.styleOpts(id),
-      comp = o.comp;
-    if (S.stage) {
-      const on = S.players.filter((p, i) => o[i ? 'second' : 'first'] && p.midi),
-        has = k => on.find(p => p.midi === k);
-      return [
-        S.kit && ['midiDrums', 'drums', 'Drums'],
-        S.bass && S.bass !== 'synth' && ['midiBass', 'bass', 'Bass'],
-        has('midiKeys') && ['midiKeys', 'keys', has('midiKeys').name],
-        has('midiGuitar') && ['midiGuitar', 'guitar', 'Guitar']
-      ].filter(Boolean);
-    }
-    return [
-      S.kit && ['midiDrums', 'drums', 'Drums'],
-      rec.includes('bass') && ['midiBass', 'bass', 'Bass'],
-      comp === 'keys' && rec.includes('piano') && ['midiKeys', 'keys', 'Piano'],
-      comp === 'guitar' && ['midiGuitar', 'guitar', 'Guitar']
-    ].filter(Boolean);
-  }
-
   // the MIDI guitar's level in each style, as loud as the recorded guitar there
   const LEVEL = {
     jazz: 0.56,
@@ -94,7 +69,12 @@
   // make the notes ahead of time, one per tick, so the first chords don't hold up the band
   let warming = false;
   function warmMidi(ctx, id) {
-    if (warming || !CT.styleOpts(id).midiGuitar || (window.OfflineAudioContext && ctx instanceof OfflineAudioContext)) return;
+    if (
+      warming ||
+      ![CT.styleOpts(id).sGuitar, CT.styleOpts(id).sTwo].includes('midi') ||
+      (window.OfflineAudioContext && ctx instanceof OfflineAudioContext)
+    )
+      return;
     warming = true;
     let m = 45;
     const next = () => {
@@ -106,16 +86,18 @@
   }
 
   Object.assign(P, {
-    midi(part) {
-      return !!this.opts && !!this.opts['midi' + part];
+    // part: Drums, Bass, Keys or Guitar. row: which guitar
+    midi(part, row) {
+      return !!this.opts && this.opts[row === 'two' ? 'sTwo' : 's' + part] === 'midi';
     },
     // play the recording? Not when this part is set to MIDI, or while the recording is still on its way
     recorded(inst, part) {
       return !this.midi(part) && CT.hasRecorded(inst);
     },
 
-    midiGuitarIn() {
-      if (this.midiGtr) return this.midiGtr;
+    midiGuitarIn(row) {
+      row = row || 'guitar';
+      if (this.midiGtr[row]) return this.midiGtr[row];
       const c = this.ctx,
         f = (type, freq, gain) => {
           const n = c.createBiquadFilter();
@@ -127,20 +109,20 @@
         },
         level = c.createGain(),
         send = c.createGain();
-      this.midiGtr = c.createGain();
+      this.midiGtr[row] = c.createGain();
       level.gain.value = LEVEL[this.style.id] || 0.45;
       send.gain.value = 0.5;
       [f('highpass', 60), f('peaking', 180, 2), f('lowpass', 2600 * (0.75 + 0.4 * this.cfg.brightness)), level].reduce(
         (a, b) => (a.connect(b), b),
-        this.midiGtr
+        this.midiGtr[row]
       );
-      level.connect(this.keysLevel);
+      level.connect(this.gtrLevels[row]);
       level.connect(send);
       send.connect(this.hall);
-      return this.midiGtr;
+      return this.midiGtr[row];
     },
     // one string. Returns what playRecorded does, so a lifted hand can stop it.
-    midiString(m, t, dur, v, rel) {
+    midiString(m, t, dur, v, rel, row) {
       const c = this.ctx,
         src = c.createBufferSource(),
         g = c.createGain(),
@@ -152,13 +134,13 @@
       g.gain.linearRampToValueAtTime(v, t0 + 0.014);
       g.gain.setTargetAtTime(0, end, rel);
       src.connect(g);
-      g.connect(this.midiGuitarIn());
+      g.connect(this.midiGuitarIn(row));
       src.start(t0);
       src.stop(stop);
       return { g, src, t: t0, stop };
     },
     // the pick crossing the strings: a short falling band of noise
-    midiScrape(t, v) {
+    midiScrape(t, v, row) {
       const c = this.ctx,
         t0 = Math.max(c.currentTime + 0.002, t),
         n = this.noiseSrc(t0, 0.07),
@@ -171,7 +153,7 @@
       this.env(g, t0, v * 0.06, 0.003, 0.05);
       n.connect(f);
       f.connect(g);
-      g.connect(this.midiGuitarIn());
+      g.connect(this.midiGuitarIn(row));
     },
 
     // the kit's bell and congas. inst: bell, cmute (closed), copen (open), tumba (low)
@@ -196,5 +178,5 @@
     }
   });
 
-  Object.assign(CT, { midiParts, warmMidi });
+  CT.warmMidi = warmMidi;
 })();

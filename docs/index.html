@@ -2380,71 +2380,10 @@ h2 .ic {
   color: var(--dim2);
   margin: 14px 2px 6px;
 }
-.so-tiles {
-  display: grid;
-  gap: 8px;
-}
-.so-tiles.c3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-.so-tiles.c4 {
-  grid-template-columns: repeat(4, 1fr);
-}
-.so-tiles.dim {
-  opacity: 0.4;
-}
-.so-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 4px 8px;
-  border-radius: 14px;
-  background: var(--panel2);
-  border: 1px solid var(--line);
-  color: var(--dim);
-  font-size: 12px;
-  font-weight: 700;
-}
-.so-tile svg {
-  width: 32px;
-  height: 32px;
-}
-.so-tile.on {
-  background: var(--accd);
-  color: var(--acc);
-  border-color: var(--accb);
-}
-.so-tile.x svg {
-  opacity: 0.45;
-}
-.so-tile.x span {
-  text-decoration: line-through;
-}
 .so-tempo {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.so-mix {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.so-vol {
-  display: grid;
-  grid-template-columns: 56px 1fr 44px;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--dim);
-}
-.so-vol b {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: var(--dim2);
-  font-weight: 600;
 }
 .so-tempo .iconbtn {
   font-size: 22px;
@@ -2480,21 +2419,6 @@ h2 .ic {
 .so-reset.hide {
   visibility: hidden;
 }
-.so-tempo + input[type='range'] {
-  margin-top: 10px;
-}
-.so-countin {
-  margin-top: 14px;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-}
-.so-restore {
-  margin-top: 18px;
-}
-.so-restore svg {
-  width: 18px;
-  height: 18px;
-}
 .so-sum {
   display: flex;
   align-items: center;
@@ -2527,6 +2451,414 @@ h2 .ic {
 .gearbtn svg {
   width: 22px;
   height: 22px;
+}
+/* the sheet. --on: filled icons and choices, --onfg what stands on them, --edge the lines around choices */
+.so {
+  --on: var(--accd);
+  --onfg: var(--acc);
+  --edge: var(--line);
+}
+.so button {
+  -webkit-tap-highlight-color: transparent;
+}
+.so button:focus-visible,
+.so input:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.so .so-head {
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.so .so-head h3 button {
+  font: inherit;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  text-align: left;
+}
+.so .so-head .iconbtn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.so svg {
+  display: block;
+  flex: none;
+}
+.so .chev {
+  width: 15px;
+  height: 15px;
+  stroke-width: 4;
+}
+.so .open > .chev {
+  transform: rotate(180deg);
+}
+/* an instrument: icon that mutes, name that opens the sounds, setting on the right, volume under them */
+.so-in {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 9px 0 7px;
+  border-top: 1px solid var(--line);
+}
+.so-mute {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--on);
+  color: var(--onfg);
+}
+.so-mute svg {
+  width: 27px;
+  height: 27px;
+}
+.so-mute.off {
+  background: none;
+  color: var(--dim);
+  box-shadow: inset 0 0 0 2px var(--edge);
+}
+.so-mute.off::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 50%;
+  height: 2.5px;
+  margin-top: -1px;
+  background: var(--dim);
+  transform: rotate(-45deg);
+  border-radius: 2px;
+}
+.so-mute i {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--panel);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 18px;
+  font-style: normal;
+  text-align: center;
+}
+.so-ln {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 34px;
+}
+.so-nm {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  min-width: 0;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text);
+  text-align: left;
+}
+.so-nm:disabled {
+  opacity: 1;
+}
+.so-nm span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 0;
+}
+.so-set,
+.so-off {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 40px;
+  padding: 0 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--acc);
+}
+.so-off,
+.so-set:disabled {
+  color: var(--dim);
+  opacity: 1;
+}
+.so .so-set .chev {
+  width: 12px;
+  height: 12px;
+}
+.so-in input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  touch-action: pan-y;
+}
+.so-in.dim .so-nm {
+  color: var(--dim);
+}
+.so-in.dim input[type='range'] {
+  opacity: 0.4;
+}
+.so-in.no {
+  min-height: 54px;
+  padding: 5px 0;
+  align-items: center;
+}
+.so-in.no .so-mute {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--line);
+  color: var(--dim);
+  opacity: 0.6;
+}
+.so-in.no .so-nm {
+  color: var(--dim);
+  font-size: 15px;
+  font-weight: 600;
+}
+/* the menu of sounds, and what catches a tap beside it */
+.so-away {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+}
+.so-pop {
+  position: absolute;
+  left: 46px;
+  top: 46px;
+  z-index: 5;
+  min-width: 218px;
+  padding: 7px;
+  border-radius: 14px;
+  background: var(--text);
+  color: var(--panel);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+.so-pop button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 700;
+  color: inherit;
+  text-align: left;
+}
+.so-pop .on {
+  background: var(--panel);
+  color: var(--text);
+}
+.so-pop small {
+  font-size: 13px;
+}
+.so-pop hr {
+  border: 0;
+  border-top: 1px solid var(--dim);
+  margin: 6px 8px;
+}
+/* what opens under a row */
+.so-more {
+  grid-column: 1/-1;
+  padding: 6px 0 10px;
+}
+.so-opts {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+}
+.so-opts .so-st {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 46px;
+  padding: 6px 2px;
+}
+.so-opts .so-st svg {
+  width: 24px;
+  height: 24px;
+}
+.so-st:disabled {
+  opacity: 0.4;
+}
+.so-busy {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--dim);
+}
+.so-bars {
+  position: relative;
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  align-items: end;
+  height: 38px;
+  margin-bottom: 4px;
+  border-bottom: 3px solid var(--edge);
+}
+.so-bars u {
+  justify-self: center;
+  width: 9px;
+  height: 7px;
+  border-radius: 2px 1px 0 0;
+  background: var(--edge);
+}
+.so-bars u.h {
+  width: 13px;
+  height: 26px;
+  background: var(--acc);
+}
+.so-bars::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 30px;
+  border-left: 2px solid var(--edge);
+}
+/* the folding parts: groove, time */
+.so-fold {
+  border-top: 1px solid var(--line);
+}
+.so-fold > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0;
+  color: var(--text);
+  text-align: left;
+}
+.so-fold > button b {
+  font-size: 16px;
+}
+.so-fold > button span {
+  flex: 1;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--acc);
+}
+.so-in2 {
+  padding: 0 0 14px;
+}
+.so-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  font-size: 15px;
+}
+.so-line > b {
+  min-width: 62px;
+  flex: none;
+}
+.so-line > b.wide {
+  flex: 1;
+}
+.so-line b small {
+  display: block;
+  font-weight: 500;
+}
+.so-line small {
+  font-size: 13px;
+  color: var(--dim);
+}
+.so-line input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.so-line.dis {
+  opacity: 0.4;
+}
+.so-line .iconbtn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.so-line .so-bpm {
+  width: 72px;
+  min-width: 0;
+  font-size: 24px;
+}
+.so-tgb {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+}
+.so-tgb .tg {
+  display: block;
+}
+.so-sty {
+  padding: 0 0 12px;
+}
+.so-sty .so-st {
+  min-height: 44px;
+  padding: 4px 2px;
+}
+.so-rests {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.so-rest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 4px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+.so-rest svg {
+  width: 18px;
+  height: 18px;
+}
+.so-rest:disabled {
+  opacity: 0.45;
+}
+.so-rest.sure {
+  background: var(--bad);
+  color: var(--panel);
+  box-shadow: none;
 }
 
 /* revert-to-defaults button beside a settings heading; shown only when the group differs from its defaults */
@@ -4014,29 +4346,6 @@ html.fit #view {
   display: flex;
   flex: none;
 }
-.so-shuf {
-  margin-top: 6px;
-  gap: 10px;
-}
-.so-shuf > div:first-child {
-  flex: 1;
-}
-.so-shufamt {
-  margin: 2px 0 4px;
-}
-.so-shufamt b {
-  text-align: left;
-  color: var(--dim);
-}
-.so-labrow {
-  display: flex;
-  align-items: center;
-  min-height: 30px;
-}
-.so-labrow .so-reset {
-  text-transform: none;
-  letter-spacing: 0;
-}
 .so-meters {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -4045,9 +4354,6 @@ html.fit #view {
 .so-meters .so-st {
   font-size: 14px;
   font-variant-numeric: tabular-nums;
-}
-.so-shuf.dis {
-  opacity: 0.4;
 }
 /* a hidden playlist */
 .spkchips .chip.off:not(.on) {
@@ -4379,7 +4685,7 @@ html[data-look='simple'][data-sec='songs'] { --acc: #f58ba4; --accd: #4a2230; --
 html[data-look='simple'][data-theme='light'] { --acc: #c4400f; --accd: #fbdccd; --accs: #fdeee6; --onacc: #fff; --good: #0b7a5e; --lvoff: #eab79f }
 html[data-look='simple'][data-theme='light'][data-sec='play'] { --acc: #0f6f68; --accd: #cfe8e4; --accs: #e4f2ef; --lvoff: #9fcbc6 }
 html[data-look='simple'][data-theme='light'][data-sec='songs'] { --acc: #b02a55; --accd: #f8d7e0; --accs: #fcebf0; --lvoff: #e6a9ba }
-html[data-look='simple'] :is(.card, .lvtile, .sttile, .howc, .stat, .sglist, .stepper, .seg, .chip, .iconbtn, .micstrip, .ipill, .ptoggle, .sgsearch, .sgpills, .so-tile, .so-st, .microw, .cchip, .staffwrap) { border-color: transparent }
+html[data-look='simple'] :is(.card, .lvtile, .sttile, .howc, .stat, .sglist, .stepper, .seg, .chip, .iconbtn, .micstrip, .ipill, .ptoggle, .sgsearch, .sgpills, .so-st, .microw, .cchip, .staffwrap) { border-color: transparent }
 html[data-look='simple'] h2 { font-size: 16px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--text) }
 html[data-look='simple'] .so-lab { font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--text) }
 html[data-look='simple'] .caps { text-transform: none; letter-spacing: 0 }
@@ -4425,7 +4731,7 @@ html[data-look='bold'][data-look] {
   --sv-cinlay: #dfc68f; --sv-cfret: #bfa56f; --sv-cstring: #5f4d38; --sv-croot: #f7e7c6; --sv-rootbg: rgba(242, 167, 27, 0.25); --sv-badbg: rgba(214, 48, 30, 0.6);
 }
 /* whatever sits on cream paper reads in ink */
-html[data-look='bold'] :is(.card, .lvtile, .sttile, .howc, .sglist, .sheet, .seg, .chip, .iconbtn, .stepper, .micstrip, .ipill, .stat, .so-tile, .so-st, .ptoggle, .btn, .sgsearch, .microw, .cchip, .sgpills, .sgbar, .sgmenu, .sgselbar, .pdegs, .staffcard, .staffwrap, .lsheet, .toast) {
+html[data-look='bold'] :is(.card, .lvtile, .sttile, .howc, .sglist, .sheet, .seg, .chip, .iconbtn, .stepper, .micstrip, .ipill, .stat, .so-st, .so-sum, .ptoggle, .btn, .sgsearch, .microw, .cchip, .sgpills, .sgbar, .sgmenu, .sgselbar, .pdegs, .staffcard, .staffwrap, .lsheet, .toast) {
   --text: #17120f; --text2: #3a2c1f; --dim: #5f4d38; --dim2: #5f4d38; --acc: var(--sec); --good: #0f6b65; --bad: #b81d1c; color: var(--text);
 }
 html[data-look='bold'] .boardwrap > svg:not(.staffcard) { --bad: #ffd9cc }
@@ -4457,10 +4763,10 @@ html[data-look='bold'] .gl.next { opacity: 0.55 }
 /* paper pieces: straight cuts, a small shadow, the little ones a touch off square */
 html[data-look='bold'] :is(.card, .lvtile, .sttile, .howc, .stat, .sglist, .sgmenu, .staffwrap, .lsheet, .micstrip, .microw, .sgsearch, .ptoggle, .iconbtn, .sgpills, .cchip, .chip, .btn) { border: 0; border-radius: 3px 2px 4px 2px/2px 4px 2px 3px; box-shadow: 0 2px 0 rgba(23, 18, 15, 0.26) }
 html[data-look='bold'] .card { padding: 15px }
-html[data-look='bold'] :is(.stepper, .seg, .ipill, .so-tile, .so-st, .heat .c, .seg button, .ptoggle button) { border: 0; border-radius: 3px 2px 4px 2px/2px 4px 2px 3px }
+html[data-look='bold'] :is(.stepper, .seg, .ipill, .so-st, .heat .c, .seg button, .ptoggle button) { border: 0; border-radius: 3px 2px 4px 2px/2px 4px 2px 3px }
 html[data-look='bold'] :is(.card, .sheet, .sgbar) :is(.btn, .iconbtn, .chip) { box-shadow: none }
-html[data-look='bold'] :is(.lvtile, .sttile, .howc, .chip, .so-tile, .stat):nth-child(odd) { transform: rotate(-0.55deg) }
-html[data-look='bold'] :is(.lvtile, .sttile, .howc, .chip, .so-tile, .stat):nth-child(even) { transform: rotate(0.45deg) }
+html[data-look='bold'] :is(.lvtile, .sttile, .howc, .chip, .stat):nth-child(odd) { transform: rotate(-0.55deg) }
+html[data-look='bold'] :is(.lvtile, .sttile, .howc, .chip, .stat):nth-child(even) { transform: rotate(0.45deg) }
 html[data-look='bold'] :is(.lvtile, .sttile, .chip):nth-child(3n) { transform: rotate(0.9deg) }
 html[data-look='bold'] .cchip:first-child { transform: rotate(-1.2deg) }
 html[data-look='bold'] .cchip:last-child { transform: rotate(0.8deg) }
@@ -4471,11 +4777,11 @@ html[data-look='bold'] .btn.primary.primary.sm { font-size: 15px }
 /* torn edges, kept for the big sheets */
 html[data-look='bold'] .card.hero { background: var(--rip-card) 0 100%/100% 26px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 0/100% calc(100% - 25.5px) no-repeat; box-shadow: none; border-radius: 3px 2px 0 0; padding-bottom: 38px; margin-bottom: 0 }
 html[data-look='bold'] .lsheet { background: var(--rip-card) 0 100%/100% 26px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 0/100% calc(100% - 25.5px) no-repeat; box-shadow: none; --bg: var(--pap); --text2: #17120f; padding: 16px 8px 30px; margin: 4px 0 }
-html[data-look='bold'] .sheet { background: var(--rip-sheet) 0 0/100% 32px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 31.5px/100% calc(100% - 31.5px) no-repeat; border: 0; border-radius: 0; padding-top: 44px }
+html[data-look='bold'] .sheet { background: var(--rip-sheet) 0 0/100% 32px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 31.5px/100% calc(100% - 31.5px) no-repeat; border: 0; border-radius: 0; padding-top: 44px; --cutout: var(--rip-sheet) 0 0/100% 32px no-repeat, linear-gradient(#000, #000) 0 31.5px/100% calc(100% - 31.5px) no-repeat; -webkit-mask: var(--cutout); mask: var(--cutout) } /* what scrolls past the torn edge is cut off with the paper */
 html[data-look='bold'] .sgbar { background: var(--rip-bar) 0 0/100% 28px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 27.5px/100% calc(100% - 27.5px) no-repeat; border: 0; border-radius: 0; padding-top: 24px }
 
 /* chosen */
-html[data-look='bold'] :is(.seg button.on, .ptoggle button.on, .so-tile.on, .so-st.on, .so .iconbtn.on) { background: var(--sec); color: #fff6e0 }
+html[data-look='bold'] :is(.seg button.on, .ptoggle button.on, .so-st.on, .so .iconbtn.on) { background: var(--sec); color: #fff6e0 }
 html[data-look='bold'] .chip.on { background: #17120f; color: #f7e7c6 }
 html[data-look='bold'] :is(.lvtile, .sttile).cur { background: #17120f; --text: #f7e7c6; --dim: #e2cfa5; --acc: #f7e7c6; --line: #6b5a45; color: #f7e7c6 }
 html[data-look='bold'] :is(.lvtile, .sttile).lock { opacity: 1; box-shadow: none; background: color-mix(in srgb, var(--pap) 58%, var(--bg)) }
@@ -4541,6 +4847,16 @@ html[data-look='bold'] .pico:not(.big) { border: 0; border-radius: 47% 53% 49% 5
   html[data-look='bold'] .goal:has(#tring) { margin-top: 0; margin-bottom: 0 }
   html[data-look='bold'] .goal:has(#tring)::before { width: 172px; height: 172px; margin: -86px }
 }
+/* band options */
+html[data-look='bold'] .so { --on: var(--sec); --onfg: #fff6e0; --edge: #a8855a }
+html[data-look='bold'] :is(.so-nm, .so-fold > button b) { font: 900 17px/1.1 var(--cut) }
+html[data-look='bold'] .so-in.no .so-nm { font: 600 15px/1.2 Inter, sans-serif }
+html[data-look='bold'] .so-mute { border-radius: 47% 53% 49% 51%/52% 47% 53% 48% }
+html[data-look='bold'] :is(.so-pop, .so-pop button, .so-rest) { border-radius: 3px 2px 4px 2px/2px 4px 2px 3px }
+html[data-look='bold'] .so-pop { transform: rotate(-0.4deg) }
+html[data-look='bold'] :is(.so-opts, .so-meters) .so-st:not(.on) { color: var(--text); box-shadow: inset 0 0 0 1.5px #b1935c }
+html[data-look='bold'] .so-rest { box-shadow: inset 0 0 0 1.5px #17120f }
+html[data-look='bold'] .so-rest.sure { background: #b0310a; color: #fff6e0; box-shadow: none }
 
 /* Bold look: the room around things. Paper pieces have heavy edges, so they need more air than the simple look. */
 html[data-look='bold'] #view { padding: calc(var(--safe-t) + 18px) 20px 36px }
@@ -4548,7 +4864,7 @@ html[data-look='bold'] .hhead { margin-bottom: 20px }
 html[data-look='bold'] h1 { margin: 6px 0 10px }
 html[data-look='bold'] h2 { margin: 36px 0 14px }
 html[data-look='bold'] .card { padding: 20px; margin-bottom: 14px }
-html[data-look='bold'] :is(.grid4, .lvgrid, .stgrid, .howstrip, .so-tiles, .rstats, .chips) { gap: 12px }
+html[data-look='bold'] :is(.grid4, .lvgrid, .stgrid, .howstrip, .rstats, .chips) { gap: 12px }
 
 /* section switch, segments, chips */
 html[data-look='bold'] .ptoggle { padding: 5px; gap: 5px }
@@ -4589,7 +4905,8 @@ html[data-look='bold'] #tabs button { gap: 14px; padding: 9px 0 12px }
 /* pop-up sheets */
 html[data-look='bold'] .sheet { padding: 52px 20px calc(24px + var(--safe-b)) }
 html[data-look='bold'] .so-lab { margin: 28px 0 12px }
-html[data-look='bold'] .so-tile { padding: 13px 4px 11px; gap: 7px }
+html[data-look='bold'] .so .so-lab { margin: 14px 0 6px }
+html[data-look='bold'] .sheet.so { padding: 40px 18px calc(26px + var(--safe-b)); overflow-x: hidden }
 
 /* songbook */
 html[data-look='bold'] .sgsort { gap: 6px; padding: 6px 0 16px }
@@ -9446,7 +9763,7 @@ CT.util = {
   const STYLES = {
     // The jazz styles play recorded instruments (audio/recorded.js) and a recorded drum kit (drum-kit.js). The Rhodes settings
     // below (lp, trem, wet) only sound while the recordings download. drumGain: the kit against the quiet band.
-    // kit: its drums (jazz-kit.js). feels, comps, noShuffle: what the options pop-up leaves out.
+    // kit: its drums (jazz-kit.js). feels, noShuffle: what the options pop-up leaves out.
     jazz: {
       id: 'jazz',
       group: 'Jazz',
@@ -9454,7 +9771,6 @@ CT.util = {
       name: 'Down the Middle',
       jazz: true,
       midiGroove: true, // the old Jazz drum part (midi-grooves.js)
-      recorded: ['bass', 'piano'],
       base: 62,
       step: 7,
       swing: 1.0,
@@ -9475,7 +9791,6 @@ CT.util = {
       kit: 'jazz',
       name: 'Ballad',
       jazz: true,
-      recorded: ['bass', 'piano'],
       feels: ['four', 'double'],
       base: 54,
       step: 4,
@@ -9497,7 +9812,6 @@ CT.util = {
       kit: 'jazz',
       name: 'Jazz Waltz',
       jazz: true,
-      recorded: ['bass', 'piano'],
       feels: [],
       base: 84,
       step: 12,
@@ -9521,7 +9835,6 @@ CT.util = {
       kit: 'jazz',
       name: 'Modern Straight',
       jazz: true,
-      recorded: ['bass', 'piano'],
       feels: [],
       noShuffle: true,
       base: 84,
@@ -9543,13 +9856,11 @@ CT.util = {
       group: 'Jazz',
       name: 'Gypsy Shuffle',
       jazz: true,
-      recorded: ['bass', 'steel'],
       feels: [],
       base: 120,
       step: 14,
       swing: 1.0,
       noDrums: true,
-      comps: ['guitar', 'none'],
       mix: { hall: 1.0, wet: 0.35, bass: 0.95, gtr: 0.4, gtrRoom: 0.32, gtrHall: 0.16, steel: true },
       lp: 2500,
       trem: 0.18,
@@ -9566,7 +9877,6 @@ CT.util = {
       kit: 'jazz',
       name: 'Afro 12/8',
       jazz: true,
-      recorded: ['bass', 'piano', 'perc'],
       feels: [],
       noShuffle: true,
       base: 72,
@@ -9602,25 +9912,6 @@ CT.util = {
     }
   };
 
-  // the recordings of a stage style's chord instruments: the ones switched on and not set to MIDI
-  const playerFiles = (S, o) => S.players.flatMap((p, i) => (o[i ? 'second' : 'first'] === false || o[p.midi] ? [] : p.rec || []));
-  // the recordings a style needs with its current options (names in audio/recorded-notes.js)
-  function recordedFor(id) {
-    if (!STYLES[id]) return [];
-    const o = CT.styleOpts(id),
-      gtr = o.comp === 'guitar',
-      S = STYLES[id],
-      need = S.recorded || (gtr ? ['archtop'] : []);
-    if (S.stage)
-      return (S.bass === 'upright' || S.bass === 'ebass') && !o.midiBass
-        ? [S.bass === 'upright' ? 'bass' : 'ebass'].concat(playerFiles(S, o), CT.kitFiles(id))
-        : playerFiles(S, o).concat(CT.kitFiles(id));
-    const midi = { perc: o.midiDrums, bass: o.midiBass, piano: o.midiKeys };
-    return need
-      .map(x => (gtr && x === 'piano' ? 'archtop' : x))
-      .filter(x => !(x in midi ? midi[x] : o.midiGuitar))
-      .concat(CT.kitFiles(id));
-  }
   const RUNG_TEMPO_OFFSET = { 1: 0, 2: -4, 3: -4, 4: -6 };
 
   function tempoFor(styleId, rung, tier, adj) {
@@ -9628,35 +9919,33 @@ CT.util = {
     return Math.round(s.base + (RUNG_TEMPO_OFFSET[rung] || 0) + tier * s.step + (adj || 0));
   }
 
-  Object.assign(CT, { swingFrac, sw8, s16b, STYLES, RUNG_TEMPO_OFFSET, tempoFor, recordedFor });
+  Object.assign(CT, { swingFrac, sw8, s16b, STYLES, RUNG_TEMPO_OFFSET, tempoFor });
 })();
 
 // The Contemporary, Latin and Practice styles (stage: true): their instruments, mix, drum kit and options. The parts they
 // play are in stage-soul.js, stage-blues.js, stage-rock.js, stage-latin.js and stage-practice.js.
-//   players   the chord instruments, the main one first: { name, icon, kind, bus (its buses), rec (recordings), midi (which
-//             MIDI switch covers it) }. Each has a switch and a volume in the options pop-up.
+//   players   the chord instruments its own parts are written for, the main one first: { row (of the band options), kind, bus
+//             (its bus in the desk) }. What the line-up (lineup.js) offers beside them plays guests.js.
 //   bass      ebass (fingered electric), upright, synth or none
 //   desk      the mix (stage-mix.js)
 //   level     dB that bring the whole style to the loudness of the others
 //   drumSet   its kit (stage-kits.js)
+//   rides     its drum part has a written ride; the others move the hat part there for the mix
 //   swing16   where the second sixteenth of each eighth falls, 0.5 is even
 //   triplets  four beats of triplets on a 4/4 chart
 //   midiGroove  the MIDI kit plays the older groove this style had
 (function () {
-  const RHODES = { name: 'Rhodes', icon: 'keys', kind: 'rhodes', rec: ['rhodes'], midi: 'midiKeys' },
-    PIANO = { name: 'Piano', icon: 'keys', kind: 'piano', rec: ['piano'], midi: 'midiKeys' },
-    ORGAN = { name: 'Organ', icon: 'organ', kind: 'organ', stops: '888520001' },
-    NYLON = { name: 'Guitar', icon: 'guitar', kind: 'nylon', rec: ['nylon'], midi: 'midiGuitar' },
-    GUITAR = { name: 'Guitar', icon: 'guitar', midi: 'midiGuitar' },
-    CLEAN = Object.assign({ kind: 'clean', bus: ['gtr'], rec: ['archtop'] }, GUITAR),
-    STRAT = Object.assign({ kind: 'strat', bus: ['gtr'], rec: ['strat'] }, GUITAR),
-    HEAVY = Object.assign({ kind: 'heavy', bus: ['gtr', 'gtr2'], rec: ['driven'] }, GUITAR);
-  const HATS = [
-      ['hat', 'Hi-hat'],
-      ['ride', 'Ride'],
-      ['none', 'None']
-    ],
-    MIX = [['auto', 'Mix']].concat(HATS);
+  const RHODES = { row: 'keys', kind: 'rhodes' },
+    PIANO = { row: 'keys', kind: 'piano' },
+    ORGAN = { row: 'organ', kind: 'organ', stops: '888520001' },
+    NYLON = { row: 'guitar', kind: 'nylon', bus: 'nylon' },
+    CLEAN = { row: 'guitar', kind: 'clean', bus: 'gtr' },
+    STRAT = { row: 'guitar', kind: 'strat', bus: 'gtr' },
+    HEAVY = [
+      { row: 'two', kind: 'heavy', bus: 'gtr' },
+      { row: 'guitar', kind: 'heavy', bus: 'gtr2' }
+    ];
+  const HATS = ['hat', 'ride', 'auto', 'none'];
   // the synthesized sounds that cover while recordings download, and the MIDI ones
   const SYNTH = {
     stage: true,
@@ -9760,7 +10049,7 @@ CT.util = {
       kit: 'stage',
       swing16: 0.55,
       shuffle16: true,
-      players: [{ name: 'Clavinet', icon: 'keys', kind: 'clav' }, STRAT],
+      players: [{ row: 'keys', kind: 'clav' }, STRAT],
       desk: { drums: 1.5, bass: 1.2, kitRoom: 0.3, buses: { clav: ['clav', 0.066], gtr: ['clean', 0.1, -0.45, 0.04] } },
       drumSet: { base: 'bk', hats: 'kk', crack: true, kickDb: -2, snare: { rate: 1.05 }, out: 0.624 },
       cymbals: HATS,
@@ -9778,7 +10067,8 @@ CT.util = {
       mix: { piano: 0.82 },
       desk: { drums: 1.3, kitRoom: 0.57, buses: { gtr: ['crunch', 0.13, -0.28, 1.6] } },
       drumSet: { base: 'jk', hats: 'kk', out: 0.556 },
-      cymbals: MIX,
+      cymbals: HATS,
+      rides: true,
       defaults: { cymbal: 'auto', shuffle: true, shufAmt: 0.8 },
       desc: 'Boogie guitar on the low strings, walking bass, double shuffle'
     },
@@ -9796,7 +10086,7 @@ CT.util = {
       mix: { piano: 0.56 },
       desk: { drums: 1.35, hall: 1.8, kitRoom: 0.675, buses: { organ: ['organ', 0.11] } },
       drumSet: { base: 'jk', hats: 'kk', out: 0.646 },
-      cymbals: HATS,
+      cymbals: ['hat', 'ride', 'brushes', 'auto', 'none'],
       desc: 'Slow 12/8, an organ that breathes and a few piano phrases'
     },
     {
@@ -9807,7 +10097,7 @@ CT.util = {
       base: 104,
       step: 6,
       kit: 'stage',
-      players: [HEAVY],
+      players: HEAVY,
       desk: {
         drums: 1.35,
         bass: 0.95,
@@ -9816,7 +10106,8 @@ CT.util = {
         buses: { gtr: ['heavy', 0.036, -0.6, 13], gtr2: ['heavy', 0.036, 0.6, 11] }
       },
       drumSet: { base: 'sk', hats: 'nb', loose: 0.6, snare: { db: -1.5 }, out: 0.556 },
-      cymbals: MIX,
+      cymbals: HATS,
+      rides: true,
       defaults: { cymbal: 'auto' },
       desc: 'Two driven guitars, one ringing and one damped'
     },
@@ -9838,7 +10129,8 @@ CT.util = {
         buses: { gtr: ['clean', 0.078, -0.12, 0.55, true], organ: ['organ', 0.05] }
       },
       drumSet: { base: 'sk', hats: 'nb', out: 0.616 },
-      cymbals: MIX,
+      cymbals: HATS,
+      rides: true,
       defaults: { cymbal: 'auto' },
       desc: 'Straight eighths, ringing guitar with an echo, a soft organ behind. Plays 6/8 too'
     },
@@ -9850,7 +10142,7 @@ CT.util = {
       base: 144,
       step: 8,
       kit: 'stage',
-      players: [HEAVY],
+      players: HEAVY,
       desk: {
         drums: 1.35,
         bass: 0.95,
@@ -9859,7 +10151,8 @@ CT.util = {
         buses: { gtr: ['heavy', 0.034, -0.8], gtr2: ['heavy', 0.034, 0.8] }
       },
       drumSet: { base: 'sk', hats: 'nb', loose: 0.5, snare: { rate: 1.04, db: -1.5 }, out: 0.537 },
-      cymbals: MIX,
+      cymbals: HATS,
+      rides: true,
       defaults: { cymbal: 'auto' },
       desc: 'Fast and bright: damped verses, wide open choruses'
     },
@@ -9876,11 +10169,7 @@ CT.util = {
       mix: { bass: 0.8, piano: 0.6 },
       desk: { hall: 1.6, kitRoom: 0.42, kitHall: 0.15, buses: { nylon: ['nylon', 0.21] } },
       oddDrums: { kick: 'kick', snare: 'foot', hat: 'shake', xstick: 'stick' },
-      cymbals: [
-        ['auto', 'Mix'],
-        ['shaker', 'Shaker']
-      ].concat(HATS),
-      defaults: { cymbal: 'auto' },
+      cymbals: HATS,
       desc: 'Nylon guitar over a soft cross-stick, a little piano'
     }),
     Object.assign({}, LATIN, {
@@ -9984,6 +10273,143 @@ CT.util = {
     }
   ];
   LIST.forEach(s => (CT.STYLES[s.id] = Object.assign({}, SYNTH, s)));
+})();
+
+// Who can play in each style: the five rows of the band options (drums, bass, keys, guitar, extras), the sounds each row
+// offers and what is on at the start. A style with two guitars has a second guitar row (`two`) in place of the keys.
+(function () {
+  const SOUNDS = {
+    drums: { real: 'Real drums', midi: 'MIDI drums' },
+    bass: { upright: 'Upright bass', ebass: 'Electric bass', synth: 'Synth bass', midi: 'MIDI bass' },
+    keys: { piano: 'Grand piano', rhodes: 'Rhodes', clav: 'Clavinet', midi: 'MIDI keys' },
+    guitar: {
+      archtop: 'Archtop',
+      clean: 'Clean electric',
+      strat: 'Strat',
+      crunch: 'Crunch electric',
+      driven: 'Driven electric',
+      nylon: 'Nylon',
+      steel: 'Steel string',
+      midi: 'MIDI guitar'
+    }
+  };
+  SOUNDS.two = SOUNDS.guitar;
+  const EXTRAS = {
+    organ: 'B3 organ',
+    tamb: 'Tambourine',
+    shaker: 'Shaker',
+    congas: 'Congas',
+    bongos: 'Bongos',
+    cowbell: 'Cowbell',
+    clave: 'Clave',
+    guiro: 'Guiro',
+    agogo: 'Agogo',
+    tamborim: 'Tamborim',
+    cuica: 'Cuica',
+    timbales: 'Timbales',
+    bell: 'Bell',
+    vinyl: 'Vinyl',
+    surdo: 'Surdo'
+  };
+  const KEYS = { P: 'piano', R: 'rhodes', L: 'clav' },
+    GUITARS = { a: 'archtop', c: 'clean', s: 'strat', r: 'crunch', d: 'driven', n: 'nylon', t: 'steel' },
+    BASSES = { u: 'upright', e: 'ebass', y: 'synth' },
+    ADD = {
+      o: 'organ',
+      t: 'tamb',
+      s: 'shaker',
+      c: 'congas',
+      b: 'bongos',
+      w: 'cowbell',
+      v: 'clave',
+      g: 'guiro',
+      a: 'agogo',
+      m: 'tamborim',
+      q: 'cuica',
+      l: 'timbales',
+      i: 'bell',
+      y: 'vinyl',
+      u: 'surdo'
+    };
+  // keys | guitar | bass | extras. The first sound is the style's own. '-' in front: off until it is tapped. '+': a second
+  // guitar instead of keys. Extras in capitals are on at the start.
+  const LINES = {
+    jazz: 'PR|-an|ue|otc',
+    ballad: 'PR|-an|ue|ob',
+    waltz: 'PR|-ant|ue|o',
+    modern: 'PR|-acs|ue|osc',
+    gypsy: '+tna|tna|u|',
+    afro: 'PR|-acn|ue|ICs',
+    lofi: 'RP|-anc|yue|Yso',
+    rnb: 'RP|csn|ey|so',
+    neosoul: 'RPL|-csna|eyu|otsc',
+    soul: '-PR|csr|eu|OTc',
+    gospel: 'PR|-csa|eu|OT',
+    funk: 'LRP|sc|ey|otcw',
+    shuffle: 'PR|rsa|eu|ot',
+    slowblues: 'PR|-rsa|eu|O',
+    road: '+drst|drst|e|otw',
+    rock: '-PR|sctd|ey|Ots',
+    punk: '+drs|drs|e|to',
+    bossa: 'PR|na|ue|Scu',
+    samba: '-PR|nt|ue|SMAQ',
+    son: 'PR|-nt|ue|VBSW',
+    chacha: 'PR|-nca|ue|WGLs',
+    bolero: 'PR|na|ue|BSv',
+    cumbia: '-PR|-cns|eu|OGWs',
+    reggaeton: 'RP|-nc|ye|SLC',
+    long: 'RP|||O',
+    click: '|||'
+  };
+  const LINEUP = {};
+  for (const id in LINES) {
+    const [k, g, b, x] = LINES[id].split('|'),
+      S = CT.STYLES[id],
+      row = (t, map) => {
+        const sounds = [...t.replace(/^[-+]/, '')].map(c => map[c]);
+        return sounds.length ? { sounds: sounds.concat(id === 'lofi' && map !== GUITARS ? [] : 'midi'), on: t[0] !== '-' } : null; // Lo-fi's own bass and Rhodes are the synthesized ones
+      };
+    LINEUP[id] = {
+      drums: S.noDrums ? null : { sounds: id === 'lofi' ? ['midi'] : id === 'click' ? ['real'] : ['real', 'midi'], on: true },
+      bass: row(b, BASSES),
+      keys: k[0] === '+' ? null : row(k, KEYS),
+      two: k[0] === '+' ? row(k, GUITARS) : null,
+      guitar: row(g, GUITARS),
+      extras: [...x].map(c => ({ id: ADD[c.toLowerCase()], on: c !== c.toLowerCase() }))
+    };
+  }
+  // the rows of a style, top to bottom
+  const rowsOf = id => ['drums', 'bass', LINEUP[id].two ? 'two' : 'keys', 'guitar', 'extras'];
+  // option names: sKeys (sound), vKeys (volume), bKeys (how busy)
+  const opt = (kind, row) => kind + row[0].toUpperCase() + row.slice(1);
+  const extraOn = (o, x) => !!o.extras && !!o['x_' + x];
+  // is a row of these options playing?
+  const rowOn = (o, id, row) => (row === 'extras' ? LINEUP[id].extras.some(x => extraOn(o, x.id)) : !!LINEUP[id][row] && !!o[row]);
+
+  // the recordings behind each sound (names in audio/recorded-notes.js)
+  const FILES = {
+    upright: 'bass',
+    ebass: 'ebass',
+    piano: 'piano',
+    rhodes: 'rhodes',
+    archtop: 'archtop',
+    clean: 'archtop',
+    crunch: 'archtop',
+    strat: 'strat',
+    driven: 'driven',
+    nylon: 'nylon',
+    steel: 'steel'
+  };
+  // the recordings a style needs with its current options
+  function recordedFor(id) {
+    if (!LINEUP[id]) return [];
+    const o = CT.styleOpts(id),
+      need = ['bass', 'keys', 'two', 'guitar'].filter(r => rowOn(o, id, r)).map(r => FILES[o[opt('s', r)]]),
+      extras = LINEUP[id].extras.filter(x => extraOn(o, x.id)).flatMap(x => CT.percFiles(id, x.id));
+    return [...new Set(need.concat(CT.kitFiles(id), extras))].filter(Boolean);
+  }
+
+  Object.assign(CT, { SOUNDS, EXTRAS, LINEUP, rowsOf, rowOpt: opt, rowOn, extraOn, recordedFor });
 })();
 
 // The chord loops of the landing drills, from one chord up to four.
@@ -10415,7 +10841,8 @@ CT.util = {
       const conv = c.createConvolver();
       conv.buffer = this.ir;
       this.hall = conv;
-      this.midiGtr = null;
+      this.midiGtr = {};
+      this.crackle = null;
       const wet = c.createGain();
       wet.gain.value = st.wet * (cfg.reverb / 0.35);
       trem.connect(conv);
@@ -10423,7 +10850,15 @@ CT.util = {
       wet.connect(master);
       // comping guitar: same level control (and mic ducking) as the keys, no tremolo
       this.gtrIn = null;
-      if (!st.jazz && !st.stage) this.openGuitar(st, cfg, keysLevel, conv);
+      this.gtrLevels = {};
+      ['two', 'guitar'].forEach(r => {
+        this.gtrLevels[r] = c.createGain();
+        this.gtrLevels[r].connect(master);
+      });
+      this.gtrs = {};
+      this.hand = { top: 67 }; // where the fretting hand is (archtop.js)
+      this.guestHand = { top: 67 };
+      if (!st.jazz && !st.stage) this.openGuitar(st, cfg, this.gtrLevels.guitar, conv);
       const dr = c.createGain();
       dr.gain.value = 0.12;
       this.drums.connect(dr);
@@ -10489,7 +10924,6 @@ CT.util = {
       this.style = st;
       this.rb = null;
       this.kitOut = null; // where a recorded kit goes when it has its own bus (stage-mix.js)
-      if (st.recorded || st.stage) this.openRecorded(cfg);
       this.jz = null;
       this.barNo = 0;
       this.brushes = null; // sticks or brushes, held for the whole tune
@@ -10503,11 +10937,12 @@ CT.util = {
       this.gRest = 0;
       this.compCell = null;
       this.opts = this.readOpts();
+      if (st.jazz || st.stage) this.openRecorded(cfg);
       this.keysGain = cfg.keysGain == null ? 1 : cfg.keysGain;
       // until the recordings have arrived the synthesized bass and keys cover
       CT.loadRecorded(CT.recordedFor(st.id)).catch(() => {});
       CT.warmMidi(c, st.id);
-      if ((st.players || []).some(p => p.kind === 'clav')) CT.warmClav(c);
+      if (this.opts.sKeys === 'clav') CT.warmClav(c);
       this.master = master;
       this.applyMix(true);
       if (st.vinyl && cfg.vinyl) {
@@ -10519,12 +10954,14 @@ CT.util = {
         bp.frequency.value = 2800;
         bp.Q.value = 0.4;
         const g = c.createGain();
-        g.gain.value = 0.003;
+        g.gain.value = 0;
+        this.crackle = g;
         n.connect(bp);
         bp.connect(g);
         g.connect(master);
         n.start();
         this.nodes.push(n);
+        this.applyMix(true);
       }
     }
 
@@ -10551,7 +10988,7 @@ CT.util = {
       this.master = null;
     }
 
-    // per-style mix (drums, bass, rhythm instrument) from the options pop-up, on top of the global levels
+    // per-style mix (one level a row) from the options pop-up, on top of the global levels
     applyMix(now) {
       if (!this.master) return;
       const o = this.opts || this.readOpts(),
@@ -10568,8 +11005,14 @@ CT.util = {
       set(this.roomIn, drums);
       set(this.hallIn, drums);
       set(this.bass, L.bass * m('vBass'));
-      set(this.keysLevel, L.keys * kg * m('vComp'));
-      if (this.rb) this.mixRecorded(set, L, L.keys * kg, m);
+      set(this.keysLevel, L.keys * kg * m('vKeys'));
+      for (const r in this.gtrLevels) set(this.gtrLevels[r], L.keys * kg * m(CT.rowOpt('v', r)));
+      set(this.crackle, this.vinylOn() ? 0.003 * m('vExtras') : 0);
+      for (const k in this.rb) this.balance(k, now);
+    }
+
+    vinylOn() {
+      return !!this.style.vinyl && !!this.cfg.vinyl && CT.extraOn(this.opts, 'vinyl');
     }
 
     noiseSrc(t, dur) {
@@ -10603,17 +11046,18 @@ CT.util = {
       const o = (this.opts = this.readOpts());
       this.applyMix();
       this.markPhrase(info.t0, 4 * info.spb);
+      this.guests(Object.assign({}, info, { beats: 4, segs: [{ b: 0, d: 4, chord: info.chord }] }));
       this.compCell = o.comp !== 'none' ? this.compPart(info) : null;
       if (o.drums) this.inFeel(info, o.feel, d => this.drumPart(d, o));
       if (o.bass) this.bassPart(info, o.feel);
-      if (st.id === 'lofi' && this.cfg.vinyl) for (let i = 0; i < 4; i++) if (chance(0.5)) this.tick(T(rnd(0, 4)), rnd(0.05, 0.16));
+      if (this.vinylOn()) for (let i = 0; i < 4; i++) if (chance(0.5)) this.tick(T(rnd(0, 4)), rnd(0.05, 0.16));
+      this.flushGuitars();
       this.feelBar++;
       this.barNo++;
     }
 
     readOpts() {
-      const o = CT.styleOpts ? CT.styleOpts(this.style.id) : null;
-      return o || { feel: 'four', drums: true, bass: true, comp: 'keys', cymbal: null };
+      return CT.styleOpts(this.style.id);
     }
 
     // Run a groove part in the chosen feel. four: as written. half: the pattern stretched over two
@@ -11039,7 +11483,7 @@ CT.util = {
   function kitFiles(id) {
     const K = kitOf(CT.STYLES[id]),
       o = CT.styleOpts(id);
-    return K && !o.midiDrums ? K.files(o, id) : [];
+    return K && o.drums && o.sDrums !== 'midi' ? K.files(o, id) : [];
   }
 
   // loudness in dB for a stroke of strength v: `at` when v is `ref`, and `k` dB more for ten times the strength
@@ -11051,8 +11495,10 @@ CT.util = {
       return !!kitOf(this.style) && this.recorded(inst, 'Drums');
     },
     // one hit at `db` on the scale the kit was recorded at. o: { rate, pan, gain }. False when it can't play.
+    // o.extra: a hit of the extras at this level, on their own channel, which play recordings whatever the drums play
     drumHit(t, inst, db, o) {
-      if (!this.hasDrum(inst)) return false;
+      const extra = !!o && o.extra;
+      if (extra ? !CT.hasRecorded(inst) : !this.hasDrum(inst)) return false;
       const last = this.lastHit || (this.lastHit = {}),
         near = db + (Math.random() - 0.5) * 1.6;
       return (last[inst] = CT.playHit(
@@ -11060,8 +11506,8 @@ CT.util = {
         inst,
         t,
         near,
-        kitOf(this.style).level(this),
-        this.kitOut || this.drums,
+        extra || kitOf(this.style).level(this),
+        extra ? this.soundBus('extras', 'perc').inp : this.kitOut || this.drums,
         last[inst] && last[inst].row,
         o
       ));
@@ -11077,7 +11523,8 @@ CT.util = {
     // one brush circling the snare, leaning a little into each half
     stir(t, dur) {
       const K = kitOf(this.style);
-      if (this.br && K && K.stirDb && this.hasDrum('stir')) CT.playStir(this.ctx, t, dur, K.stirDb(this), K.level(this), this.drums);
+      if (this.br && K && K.stirDb && this.hasDrum('stir'))
+        CT.playStir(this.ctx, t, dur, K.stirDb(this), K.level(this), this.kitOut || this.drums);
     },
     // The kit's last stroke of a song: the cymbal rings out by itself. False when the synthesized kit has to do it.
     kitEnd(t) {
@@ -11204,7 +11651,12 @@ CT.util = {
       o = o || {};
       const rel = full[1] * Math.log10(Math.max(v, 0.05) / 0.89),
         want = top + rel - (o.soft || 0);
-      return this.drumHit(t, inst, want, { rate: o.rate, pan: o.pan, gain: Math.pow(10, (full[0] + rel + (o.db || 0) - want) / 20) });
+      return this.drumHit(t, inst, want, {
+        rate: o.rate,
+        pan: o.pan,
+        extra: o.extra,
+        gain: Math.pow(10, (full[0] + rel + (o.db || 0) - want) / 20)
+      });
     },
     strike(t, inst, v, o) {
       return this.kitHit(t, inst, v, LEVEL[inst.split('_')[1]], TOP[inst], o);
@@ -11221,16 +11673,22 @@ CT.util = {
     files(o, id) {
       const S = CT.STYLES[id].drumSet;
       return [FILES[S.base], FILES[S.hats]]
-        .concat(S.crack ? 'drum-crack' : [], S.tamb ? 'drum-tamb' : [], S.base === 'bk' && o.cymbal === 'ride' ? 'drum-studio' : [])
+        .concat(
+          S.crack ? 'drum-crack' : [],
+          S.base === 'bk' && /ride|auto/.test(o.cymbal) ? 'drum-studio' : [],
+          o.cymbal === 'brushes' ? 'drum-brushes' : []
+        )
         .filter(Boolean);
     },
     level: band => band.style.drumSet.out,
+    stirDb: () => -39,
     calls: {
       kick(t, v) {
         return this.strike(t, set(this).base + '_kick', v, { db: set(this).kickDb });
       },
       snare(t, v) {
         const S = set(this);
+        if (this.br) return this.drumHit(t, 'btap', CT.loudness(v, 0.7, -27, 17));
         return this.strike(t, S.crack && v > 0.6 ? 'bk_rim' : S.base + '_snare', v, Object.assign({ soft: 4, db: -2.5 }, S.snare));
       },
       hat(t, v, open, pedal) {
@@ -11267,7 +11725,7 @@ CT.util = {
         );
       },
       tamb(t, v) {
-        return this.strike(t, 'px_tamb', v);
+        return this.strike(t, 'px_tamb', v, { extra: set(this).out });
       },
       tom(t, v) {
         const b = set(this).base;
@@ -11278,7 +11736,7 @@ CT.util = {
       if (!this.hasDrum(set(this).base + '_kick')) return false;
       this.kick(t, 0.75);
       this.crash(t, 0.45);
-      if (set(this).tamb) this.tamb(t, 0.6);
+      if (set(this).tamb && CT.extraOn(this.opts, 'tamb')) this.tamb(t, 0.6);
     }
   });
 })();
@@ -11444,9 +11902,28 @@ CT.LATIN = {
     agolo: ['lx_agolo', -39.9, -32, 13, -0.34, 'agogo'],
     tamb: ['lx_btip', -28.2, -27, 14, 0.3, 'tamb', 1.65],
     cuica: ['lx_cuica', -14.1, -34, 14, -0.45, 'cuica'],
+    jingle: ['px_tamb', -35.7, -33, 14, 0.3, 'jingle'],
     timdamp: ['lx_timhi', -22.7, -29, 16, -0.2, 'timb', 0.92],
     timhi: ['lx_timhi', -22.7, -24, 18, -0.2, 'timb'],
     timlo: ['lx_timlo', -21.7, -23, 18, -0.14, 'timb']
+  };
+  // the rows that are extras in the band options, where the style's line-up lists them. The rest is the drums.
+  const EXTRA = {
+    conga: 'congas',
+    bongo: 'bongos',
+    clave: 'clave',
+    bell: 'cowbell',
+    guiro: 'guiro',
+    shake: 'shaker',
+    agogo: 'agogo',
+    tamb: 'tamborim',
+    cuica: 'cuica',
+    timb: 'timbales',
+    surdo: 'surdo'
+  };
+  const extraOf = (id, k) => {
+    const x = EXTRA[ROWS[k][5]];
+    return x && CT.LINEUP[id].extras.some(e => e.id === x) ? x : null;
   };
   // the MIDI kit's nearest sound, also while the recordings download
   const SYNTH = {
@@ -11490,15 +11967,22 @@ CT.LATIN = {
     this.plain = false;
   };
 
-  // one hit of a row
-  P.latinHit = function (k, t, v) {
-    const g = CT.LATIN[this.style.id],
+  // one hit of a row. db turns it up or down
+  P.latinHit = function (k, t, v, db) {
+    const g = CT.LATIN[this.style.id] || {},
+      extra = !CT.LATIN[this.style.id] || extraOf(this.style.id, k),
       [inst, top, full, fall, pan, , rate] = ROWS[k];
-    if (!this.hasDrum(inst)) {
-      if (this.midi('Drums') || !['heel', 'btip', 'neck', 'cuica'].includes(k)) this.plainKit(() => SYNTH[k] && SYNTH[k](this, t, v));
+    if (extra ? !CT.hasRecorded(inst) : !this.hasDrum(inst)) {
+      if ((!extra && this.midi('Drums')) || !['heel', 'btip', 'neck', 'cuica'].includes(k))
+        this.plainKit(() => SYNTH[k] && SYNTH[k](this, t, v));
       return;
     }
-    const hit = this.kitHit(t, inst, v, [full, fall], top - 3, { pan, rate, db: (g.db || {})[k] });
+    const hit = this.kitHit(t, inst, v, [full, fall], top - 3, {
+      pan,
+      rate,
+      db: (db || 0) + ((g.db || {})[k] || 0),
+      extra: extra ? 0.84 : 0
+    });
     if (!hit) return;
     if (k === 'timdamp') hit.g.gain.setTargetAtTime(0, t + 0.035, 0.02); // a hand on the skin
     // one scraper, one stick: a new stroke ends the long one
@@ -11511,8 +11995,8 @@ CT.LATIN = {
   // this bar's part of the groove, with the Timekeeping option where the style has one
   P.latinDrums = function (X) {
     const o = this.opts;
-    if (!o.drums) return;
-    if (this.midi('Drums') && this.style.midiGroove) return this.drumRows(X, {});
+    const old = o.drums && this.midi('Drums') && this.style.midiGroove; // the older groove plays the drums
+    if (old) this.drumRows(X, {});
     const G = CT.LATIN[this.style.id],
       bars = G.cycle / 4,
       half = X.n % bars,
@@ -11521,11 +12005,15 @@ CT.LATIN = {
       end = block % 8 === 0 ? G.bar8 : block % 4 === 0 ? G.bar4 : null,
       rows = Object.assign({}, G.rows, late ? G.late : null);
     for (const k in end || {}) if (!(late && G.late[k] === '')) rows[k] = end[k];
-    const cy = o.cymbal,
-      skip = { shaker: ['hat'], hat: ['shake'], ride: ['hat', 'shake'], none: ['hat', 'shake', 'foot'] }[cy] || [];
+    const cy = this.timekeeper(X),
+      skip = { ride: ['hat'], none: ['hat', 'foot'] }[cy] || [],
+      off = k => {
+        const x = extraOf(this.style.id, k);
+        return x ? !CT.extraOn(o, x) : !o.drums || old || skip.includes(k);
+      };
     this.inFeel(X.info, this.style.feels && !this.style.feels.length ? 'four' : o.feel, d => {
       for (const k in rows) {
-        if (skip.includes(k) || !rows[k]) continue;
+        if (off(k) || !rows[k]) continue;
         const all = rows[k].replace(/ /g, ''),
           n = all.length / bars,
           who = ROWS[k][5];
@@ -11537,7 +12025,7 @@ CT.LATIN = {
           this.latinHit(k === 'shake' && i % 2 ? 'up' : k, t, (+c / 9) * (1 + gauss() * 0.04));
         });
       }
-      if (cy === 'ride')
+      if (cy === 'ride' && o.drums && !old)
         for (let i = 0; i < 8; i++) this.ride(d.t0 + X.place(i / 2) * d.spb + this.lean('ldrums', 0, 0.6), i % 2 ? 0.3 : 0.42);
     });
   };
@@ -11548,13 +12036,13 @@ CT.LATIN = {
     function (t, v) {
       const S = this.style.oddDrums || {};
       if (this.midi('Drums') || this.plain) return false;
-      if (S[k]) this.latinHit(S[k], t, v);
+      if (S[k] && !extraOf(this.style.id, S[k])) this.latinHit(S[k], t, v); // the extras play their own part there (guests.js)
     };
   CT.addKit('latin', {
     files(o, id) {
       const G = CT.LATIN[id],
-        rows = [G.rows, G.late, G.bar4, G.bar8].flatMap(r => Object.keys(r || {}));
-      return [...new Set(rows.map(k => filesOf[ROWS[k][0]]).concat(o.cymbal === 'ride' ? 'drum-sticks' : []))];
+        rows = [G.rows, G.late, G.bar4, G.bar8].flatMap(r => Object.keys(r || {})).filter(k => !extraOf(id, k));
+      return [...new Set(rows.map(k => filesOf[ROWS[k][0]]).concat(/ride|auto/.test(o.cymbal) ? 'drum-sticks' : []))];
     },
     level: () => 0.84,
     // odd meters use the shared groove (meters.js), so each style says which of its drums answer there
@@ -11572,9 +12060,26 @@ CT.LATIN = {
     end(t) {
       if (this.midi('Drums')) return false;
       const G = CT.LATIN[this.style.id].rows;
-      ['kick', 'surdo2', 'open', 'bhi', 'cha', 'shake'].forEach(k => G[k] && this.latinHit(k, t, k === 'kick' ? 0.8 : 0.6));
+      ['kick', 'surdo2', 'open', 'bhi', 'cha', 'shake'].forEach(
+        k => G[k] && !extraOf(this.style.id, k) && this.latinHit(k, t, k === 'kick' ? 0.8 : 0.6)
+      );
     }
   });
+
+  // the rows of the style's own groove that belong to an extra
+  const ownRows = (id, x) => {
+    const G = CT.LATIN[id];
+    return G ? [G.rows, G.late, G.bar4, G.bar8].flatMap(r => Object.keys(r || {})).filter(k => extraOf(id, k) === x) : [];
+  };
+  CT.latinOwns = (id, x) => ownRows(id, x).length > 0;
+  // Sample files of an extra: its rows in the style's groove, or the ones a guest plays (guests.js)
+  CT.percFiles = (id, x) => {
+    if (x === 'organ' || x === 'vinyl') return [];
+    if (id === 'afro' && x !== 'shaker') return ['perc'];
+    if (x === 'tamb') return ['drum-tamb'];
+    const own = ownRows(id, x);
+    return [...new Set((own.length ? own : CT.guestRows(x)).map(k => filesOf[ROWS[k][0]]))];
+  };
 })();
 
 // Bass, electric piano and guitar sounds, and playing a whole chord on keys or guitar.
@@ -11586,6 +12091,7 @@ CT.LATIN = {
     bassNote(t, midi, dur, v) {
       if (this.style.jazz) return this.upright(t, midi, dur, v);
       if (this.style.stage) return this.style.bass ? this.stageBass(t, midi, dur, v) : null;
+      if (!this.ownSound('bass')) return this.stageBass(t, midi, dur, v * 0.85);
       // Lo-fi: a round bass
       if (this.isPhraseTop(t, 0.03)) v = Math.min(1, v * 1.12); // the 1 of each 4-bar phrase is firm
       this.roundBass(t, midi, dur, v, 0.9, 0.6);
@@ -11707,6 +12213,7 @@ CT.LATIN = {
         } else if (kind === 'light') roll *= 0.4;
         this.lastRoll = kind;
       }
+      if (!this.ownSound('keys')) return this.playKeys(this.soundOf('keys'), t, notes, dur, vel * 1.6, { spread: roll });
       notes.forEach((m, i) =>
         this.rhodes(t + i * roll + (Math.random() - 0.5) * spread, m, dur, vel * (0.88 + Math.random() * 0.24), o.att)
       );
@@ -11732,6 +12239,7 @@ CT.LATIN = {
     },
 
     lofiDrums(d, cy) {
+      if (cy === 'auto') cy = Math.floor(this.barNo / 8) % 2 ? 'ride' : 'hat'; // the mix: eight bars of each
       const spb = d.spb,
         T = b => d.t0 + b * spb,
         off = swingFrac(d.swing, spb),
@@ -11933,71 +12441,47 @@ CT.LATIN = {
 })();
 
 // Per-style backing options. Each style has its own defaults; the user's changes are stored
-// per style, so restoring one style leaves the others alone. Tempo is stored and restored separately.
+// per style, so restoring one style leaves the others alone.
 (function () {
-  const KIT = [
-    ['ride', 'Ride'],
-    ['brushes', 'Brushes'],
-    ['hat24', 'Hat 2 & 4']
-  ];
+  // the drums setting: which cymbals keep time. hat24 is the jazz hat on 2 and 4, auto the mix
+  const JAZZ = ['hat24', 'ride', 'brushes', 'auto'];
   const CYMBALS = {
-    jazz: [['auto', 'Mix']].concat(KIT),
-    ballad: KIT,
-    waltz: KIT,
-    modern: KIT,
+    jazz: JAZZ,
+    ballad: JAZZ,
+    waltz: JAZZ,
+    modern: JAZZ,
     gypsy: [],
-    afro: [
-      ['ride', 'Ride'],
-      ['brushes', 'Brushes'],
-      ['none', 'Bell only']
-    ],
-    lofi: [
-      ['hat', 'Hi-hat'],
-      ['ride', 'Ride'],
-      ['none', 'None']
-    ]
+    afro: ['ride', 'brushes', 'auto', 'none'],
+    lofi: ['hat', 'ride', 'auto', 'none']
   };
   // shuffle: swung eighths on or off, shufAmt how far (0 straight to 1 the full tempo-scaled triplet feel).
-  // compAmt: the comping slider, 0 sparse to 1 busy.
   // Yash (2026-12-14): shuffle is on by default for swung jazz only. Each other style has its own
   // starting amount for when shuffle is switched on.
-  const BASE = {
-    feel: 'four',
-    drums: true,
-    bass: true,
-    comp: 'keys',
-    compAmt: 0.5,
-    vDrums: 1,
-    vBass: 1,
-    vComp: 1,
-    shuffle: false,
-    shufAmt: 0.7,
-    // MIDI sounds in place of the recorded ones (midi.js)
-    midiDrums: false,
-    midiBass: false,
-    midiKeys: false,
-    midiGuitar: false,
-    // the chord instruments of a stage style: on or off, the second one's volume, and which one the comping slider moves
-    // ('first', 'second' or 'both')
-    first: true,
-    second: true,
-    vComp2: 1,
-    busyOn: 'first'
+  // Every row of the line-up (lineup.js) adds: on or off, its sound (sKeys), volume (vKeys) and how busy it is (bKeys,
+  // 0 sparse to 1 busy). x_organ and so on: the extras.
+  const BASE = { feel: 'four', shuffle: false, shufAmt: 0.7, extras: true, vExtras: 1, bExtras: 0.5 };
+  const OWN = {
+    jazz: { cymbal: 'ride', shuffle: true, shufAmt: 1 },
+    ballad: { cymbal: 'brushes', shuffle: true, shufAmt: 0.75 },
+    waltz: { cymbal: 'ride', shuffle: true, shufAmt: 1 },
+    modern: { cymbal: 'ride' },
+    gypsy: { shuffle: true, shufAmt: 1 },
+    afro: { cymbal: 'ride', shuffle: true, shufAmt: 0.8 },
+    lofi: { cymbal: 'hat', shufAmt: 0.45, arp: 'on' }
   };
-  const STYLE_DEFAULTS = {
-    jazz: Object.assign({}, BASE, { cymbal: 'ride', shuffle: true, shufAmt: 1 }),
-    ballad: Object.assign({}, BASE, { cymbal: 'brushes', shuffle: true, shufAmt: 0.75 }),
-    waltz: Object.assign({}, BASE, { cymbal: 'ride', shuffle: true, shufAmt: 1 }),
-    modern: Object.assign({}, BASE, { cymbal: 'ride' }),
-    gypsy: Object.assign({}, BASE, { cymbal: null, comp: 'guitar', shuffle: true, shufAmt: 1 }),
-    afro: Object.assign({}, BASE, { cymbal: 'ride', shuffle: true, shufAmt: 0.8 }),
-    lofi: Object.assign({}, BASE, { cymbal: 'hat', shufAmt: 0.45, arp: 'on' })
-  };
-  // the Contemporary, Latin and Practice styles describe their own choices (stage-styles.js)
-  const STAGE = Object.values(CT.STYLES).filter(s => s.stage);
-  STAGE.forEach(s => {
-    CYMBALS[s.id] = s.cymbals;
-    STYLE_DEFAULTS[s.id] = Object.assign({}, BASE, { cymbal: s.cymbals.length ? s.cymbals[0][0] : null }, s.defaults);
+  const STYLE_DEFAULTS = {};
+  Object.values(CT.STYLES).forEach(s => {
+    if (s.stage) CYMBALS[s.id] = s.cymbals; // stage-styles.js
+    const d = (STYLE_DEFAULTS[s.id] = Object.assign({}, BASE, { cymbal: CYMBALS[s.id][0] || null }, OWN[s.id] || s.defaults)),
+      L = CT.LINEUP[s.id];
+    ['drums', 'bass', 'keys', 'two', 'guitar'].forEach(r => {
+      if (!L[r]) return;
+      d[r] = L[r].on;
+      d[CT.rowOpt('s', r)] = L[r].sounds[0];
+      d[CT.rowOpt('v', r)] = 1;
+      d[CT.rowOpt('b', r)] = 0.5;
+    });
+    L.extras.forEach(x => (d['x_' + x.id] = x.on));
   });
   // arpeggios (rock, lo-fi, R&B, bossa): arp 'on' | 'off', arpAmt from less (0.05) to always (1).
   // Lo-fi's are on by default (Yash, 2026-12-16), at the slider's default amount. Older stored values (some/lots/mix) count as on.
@@ -12007,94 +12491,136 @@ CT.LATIN = {
     d.arp = d.arp ? 'on' : 'off';
     d.arpAmt = id === 'bossa' ? 0.4 : 0.35;
   });
-  const KEYS = [
-    'arp',
-    'arpAmt',
-    'feel',
-    'drums',
-    'bass',
-    'comp',
-    'compAmt',
-    'cymbal',
-    'vDrums',
-    'vBass',
-    'vComp',
-    'shuffle',
-    'shufAmt',
-    'midiDrums',
-    'midiBass',
-    'midiKeys',
-    'midiGuitar',
-    'first',
-    'second',
-    'vComp2',
-    'busyOn'
-  ];
-  // Options saved before a stage style had its instruments as separate switches: turn the old comping choice into them.
+
+  // Options saved before every instrument had its own row (_v below 2): first and second were the chord instruments of a
+  // stage style, comp the one of a jazz style.
   const OLD_COMP = {
     rnb: { guitar: { first: false, second: true } },
     funk: { guitar: { first: false, second: true } },
     bossa: { keys: { first: false, second: true } }
   };
-  function upgrade(a) {
-    STAGE.forEach(s => {
-      const o = a[s.id];
-      if (!o || !('comp' in o)) return;
-      if (o.comp === 'none') Object.assign(o, { first: false, second: false });
-      else Object.assign(o, (OLD_COMP[s.id] || {})[o.comp]);
-      delete o.comp;
+  const PAIRS = {
+    rnb: ['keys', 'guitar'],
+    neosoul: ['keys'],
+    soul: ['guitar', 'extras'],
+    gospel: ['extras', 'keys'],
+    funk: ['keys', 'guitar'],
+    shuffle: ['guitar', 'keys'],
+    slowblues: ['extras', 'keys'],
+    road: ['two'],
+    rock: ['guitar', 'extras'],
+    punk: ['two'],
+    bossa: ['guitar', 'keys'],
+    samba: ['guitar'],
+    son: ['keys'],
+    chacha: ['keys'],
+    bolero: ['keys', 'guitar'],
+    cumbia: ['extras'],
+    reggaeton: ['keys'],
+    long: ['keys', 'extras']
+  };
+  function upgradeStyle(id, old) {
+    const S = CT.STYLES[id],
+      o = {},
+      rows = r => (r === 'two' ? ['two', 'guitar'] : [r]), // the two guitars were one switch
+      put = (r, on, v, b, midi) =>
+        rows(r).forEach(k => {
+          if (on != null) o[k === 'extras' ? 'x_organ' : k] = on;
+          if (v != null) o[CT.rowOpt('v', k)] = v;
+          if (b != null) o[CT.rowOpt('b', k)] = b;
+          if (midi && k !== 'extras') o[CT.rowOpt('s', k)] = 'midi';
+        });
+    old = Object.assign({}, old);
+    ['feel', 'cymbal', 'shuffle', 'shufAmt', 'arp', 'arpAmt', 'bpm', 'vDrums', 'vBass', 'drums', 'bass'].forEach(k => {
+      if (k in old) o[k] = old[k];
     });
-    return a;
+    if (old.midiDrums) o.sDrums = 'midi';
+    if (old.midiBass) o.sBass = 'midi';
+    const midi = r => (r === 'keys' ? old.midiKeys : old.midiGuitar);
+    if (S.stage) {
+      if (old.comp === 'none') Object.assign(old, { first: false, second: false });
+      else if ('comp' in old) Object.assign(old, (OLD_COMP[id] || {})[old.comp]);
+      const [a, b] = PAIRS[id] || [],
+        on = old.busyOn || 'first',
+        only = old.first === false ? b : old.second === false ? a : null,
+        busy = r => (r === only || on === 'both' || (on === 'second') === (r === b) ? old.compAmt : null);
+      if (a) put(a, old.first, old.vComp, busy(a), midi(a));
+      if (b) put(b, old.second, old.vComp2, busy(b), midi(b));
+    } else if (id === 'gypsy') put('two', old.comp === 'none' ? false : null, old.vComp, old.compAmt, old.midiGuitar);
+    else {
+      put('keys', old.comp ? old.comp === 'keys' : null, old.vComp, old.compAmt, old.midiKeys);
+      put('guitar', old.comp === 'guitar' ? true : null, old.vComp, old.compAmt, old.midiGuitar);
+    }
+    // the percussion was part of the drums
+    if (old.drums === false) CT.LINEUP[id].extras.forEach(x => x.on && !/organ|vinyl/.test(x.id) && (o['x_' + x.id] = false));
+    if (id === 'bossa' && old.cymbal) {
+      if (/hat|ride|none/.test(old.cymbal)) o.x_shaker = false;
+      o.cymbal = { auto: 'hat', shaker: 'none' }[old.cymbal] || old.cymbal;
+    }
+    for (const k in o) if (o[k] === STYLE_DEFAULTS[id][k]) delete o[k];
+    return o;
+  }
+  const VERSION = 2;
+  function upgrade(a) {
+    if (a._v === VERSION) return a;
+    const out = { _v: VERSION };
+    for (const id in a) if (CT.STYLES[id] && a[id]) out[id] = upgradeStyle(id, a[id]);
+    return out;
   }
   let cache = null;
   function all() {
     if (!cache) {
-      cache = CT.store.get('styleOpts', null);
-      if (cache) upgrade(cache);
-      if (!cache) {
-        cache = {};
+      const saved = CT.store.get('styleOpts', null) || {};
+      cache = saved;
+      if (!Object.keys(saved).length) {
         // carry over the old global instrument mutes, once, into every style
-        const s = CT.store.get('settings', {}),
-          m = s.mute || {};
+        const m = CT.store.get('settings', {}).mute || {};
         if (m.drums || m.bass || m.keys)
           for (const id in STYLE_DEFAULTS) cache[id] = { drums: !m.drums, bass: !m.bass, comp: m.keys ? 'none' : 'keys' };
-        upgrade(cache);
-        CT.store.set('styleOpts', cache);
       }
+      cache = upgrade(cache);
+      if (cache !== saved) CT.store.set('styleOpts', cache);
     }
     return cache;
   }
+  // A style's options. comp and compAmt are worked out from the rows, for the styles that comp on one instrument at a time
+  // (jazz and Lo-fi): the keys when they play, else the guitar.
   function styleOpts(id) {
-    const o = Object.assign({}, STYLE_DEFAULTS[id] || BASE, all()[id] || {});
-    if (!CYMBALS[id] || !CYMBALS[id].some(c => c[0] === o.cymbal)) o.cymbal = (STYLE_DEFAULTS[id] || {}).cymbal;
+    const o = Object.assign({}, STYLE_DEFAULTS[id], all()[id] || {}),
+      L = CT.LINEUP[id];
+    if (!L) return o;
+    if (!CYMBALS[id].includes(o.cymbal)) o.cymbal = STYLE_DEFAULTS[id].cymbal;
+    ['drums', 'bass', 'keys', 'two', 'guitar'].forEach(r => {
+      const k = CT.rowOpt('s', r);
+      if (L[r] && !L[r].sounds.includes(o[k])) o[k] = L[r].sounds[0];
+    });
     if (o.bpm == null) o.bpm = null;
-    const S = CT.STYLES[id];
-    if (S && S.stage) o.comp = S.players.some((p, i) => o[i ? 'second' : 'first']) ? 'keys' : 'none';
+    o.comp = o.keys ? 'keys' : o.guitar || o.two ? 'guitar' : 'none';
+    o.compAmt = o.keys ? o.bKeys : o.two ? o.bTwo : o.bGuitar;
     if (o.arp && o.arp !== 'off' && o.arp !== 'on') o.arp = 'on';
     return o;
   }
   function setStyleOpt(id, key, val) {
     const a = all();
     a[id] = a[id] || {};
-    if (key !== 'bpm' && STYLE_DEFAULTS[id] && STYLE_DEFAULTS[id][key] === val) delete a[id][key];
+    if (STYLE_DEFAULTS[id] && STYLE_DEFAULTS[id][key] === val) delete a[id][key];
     else a[id][key] = val;
     CT.store.set('styleOpts', a);
   }
+  // back to the style as it came, tempo included
   function resetStyleOpts(id) {
-    const a = all(),
-      bpm = a[id] && a[id].bpm;
-    a[id] = bpm != null ? { bpm } : {};
+    const a = all();
+    delete a[id];
     CT.store.set('styleOpts', a);
   }
+  const resetAllStyles = () => setAllStyleOpts({ _v: VERSION });
   function resetStyleTempo(id) {
     const a = all();
     if (a[id]) delete a[id].bpm;
     CT.store.set('styleOpts', a);
   }
-  function styleOptsChanged(id) {
-    const o = all()[id] || {};
-    return KEYS.some(k => k in o);
-  }
+  const styleOptsChanged = id => Object.keys(all()[id] || {}).length > 0;
+  const changedStyles = () => Object.keys(CT.STYLES).filter(styleOptsChanged);
   // how much the band swings for a style right now (0 = straight eighths)
   function swingFor(id) {
     const o = styleOpts(id);
@@ -12111,6 +12637,8 @@ CT.LATIN = {
     styleOpts,
     setStyleOpt,
     resetStyleOpts,
+    resetAllStyles,
+    changedStyles,
     resetStyleTempo,
     styleOptsChanged,
     swingFor,
@@ -12519,7 +13047,9 @@ CT.LATIN = {
       whole = beats === 4 && segs.length === 1;
     const first = segs.find(s => s.chord) || null;
     const o = (this.opts = this.readOpts());
+    this.applyMix();
     this.markPhrase(info.t0, beats * spb);
+    this.guests(Object.assign({}, info, { beats }));
     this.compCell = null;
     const nextOf = k => {
       for (let j = k + 1; j < segs.length; j++) if (segs[j].chord) return segs[j].chord;
@@ -12554,8 +13084,9 @@ CT.LATIN = {
         this.gateWin = null;
       }
     }
-    if (this.style.id === 'lofi' && this.cfg.vinyl)
+    if (this.vinylOn())
       for (let i = 0; i < 4; i++) if (Math.random() < 0.5) this.tick(T(Math.random() * beats), 0.05 + Math.random() * 0.11);
+    this.flushGuitars();
     this.feelBar++;
     this.barNo++;
   };
@@ -12663,6 +13194,8 @@ CT.LATIN = {
       this.compCell = null;
       this.chordHit(t + 0.01, ch, ring, 0.55, { roll: 0.035, att: 0.02, rolled: true });
     }
+    this.guestEnd(t, ch, ring);
+    this.flushGuitars();
   };
   CT.bandChord = bandChord;
   CT.tonicChord = tonicChord;
@@ -12897,6 +13430,7 @@ CT.LATIN = {
     const o = (this.opts = this.readOpts());
     this.applyMix();
     this.markPhrase(info.t0, len);
+    this.guests(info);
     const segs = info.segs || [];
     const sw = M.unit === 4 ? info.swing || 0 : 0,
       off = CT.swingFrac(sw, spb);
@@ -12927,8 +13461,8 @@ CT.LATIN = {
       }
       this.drumBar++;
     }
-    if (this.style.id === 'lofi' && this.cfg.vinyl)
-      for (let i = 0; i < 4; i++) if (chance(0.5)) this.tick(info.t0 + Math.random() * len, 0.05 + Math.random() * 0.11);
+    if (this.vinylOn()) for (let i = 0; i < 4; i++) if (chance(0.5)) this.tick(info.t0 + Math.random() * len, 0.05 + Math.random() * 0.11);
+    if (!this.style.jazz && !this.style.stage) this.flushGuitars();
     this.feelBar++;
     this.barNo++;
   };
@@ -12946,7 +13480,7 @@ CT.LATIN = {
     const steps = M.unit === 4 ? M.n * 2 : M.n,
       at = i => (M.unit === 4 ? i / 2 : i * q);
     const groupStart = b => M.starts.some(s => Math.abs(s * q - b) < 1e-6);
-    const keep = jazz ? null : cy === 'auto' || (cy == null && this.style.stage) ? 'hat' : cy;
+    const keep = jazz ? null : cy === 'auto' || cy === 'brushes' || (cy == null && this.style.stage) ? 'hat' : cy;
     if (jazz && cy !== 'hat24') M.starts.forEach((s, k) => this.stir(T(s * q), ((M.starts[k + 1] || M.n) - s) * q * info.spb));
     for (let i = 0; i < steps; i++) {
       const b = at(i),
@@ -12962,7 +13496,7 @@ CT.LATIN = {
       } else if (keep === 'hat') this.hat(t, 0.4 * v, false, false);
       else if (keep === 'ride') {
         if (onBeat || M.unit === 8) this.ride(t, 0.46 * v);
-      } else if (keep === 'shaker') this.shaker(t, 0.42 * v);
+      }
     }
     const sn = (b, v) => {
       const t = T(b) + lag + human();
@@ -13138,11 +13672,12 @@ CT.LATIN = {
       if (this.style.stage) {
         const p = this.style.players[0];
         if (A.gtr)
-          this.hit(p.kind === 'nylon' ? 'nylon' : p.bus[0], p.kind, t, [[Math.max(1, 5 - A.notes.indexOf(m)), m]], dur, v * 1.5, 'p', {
+          this.hit(p.bus, p.kind, t, [[Math.max(1, 5 - A.notes.indexOf(m)), m]], dur, v * 1.5, 'p', {
             rel: 0.09
           });
         else this.epiano(t, [m], dur, v * 1.5, {});
       } else if (A.gtr) this.guitarNote(t, m, dur, v, dest);
+      else if (!this.ownSound('keys')) this.playKeys(this.soundOf('keys'), t, [m], dur, v * 1.6);
       else this.rhodes(t, m, dur, v * 0.9, 0.012, dest);
     });
   };
@@ -13376,7 +13911,7 @@ CT.LATIN = {
     room.buffer = cached('room' + sr, () => roomIR(ctx));
     chain(hall, filt('highpass', 200, 0.5), filt('lowpass', 6000, 0.4), G(3.2 * o.wet * wet), m);
     chain(room, filt('highpass', 130, 0.5), G(2.2 * Math.sqrt(wet)), m);
-    // an instrument: its tone, its level, a volume the band options move, then the desk and its two rooms
+    // an instrument: its tone, its level, a volume the band options move (balance in sounds.js), then the desk and its two rooms
     const bus = (nodes, level, toRoom, toHall, pan, otherHall) => {
       const inp = G(1),
         vol = G(1),
@@ -13395,6 +13930,23 @@ CT.LATIN = {
       return { inp, vol };
     };
     const shine = 5 * ((cfg.brightness - 0.6) / 0.4); // the Brightness setting, 0 dB at its default
+    // the strings of a steel string guitar, and the archtop: flatwound strings recorded straight from the pickups, which
+    // already sit close to two Wes Montgomery clips from Yash (2026-12-28), so the tone is shaped lightly: some body, fewer
+    // mids, the tone knob well down, then a gentle compressor
+    const steel = () => [
+        filt('highpass', 150, 0.6),
+        filt('peaking', 230, 0.8, -7),
+        filt('peaking', 1700, 0.6, 5.5),
+        filt('highshelf', 7000, 0.6, -3 + shine)
+      ],
+      archtop = () => [
+        CT.ampStage(ctx),
+        filt('lowshelf', 190, 0, 5),
+        filt('peaking', 780, 0.9, -5),
+        filt('lowpass', 900 * (0.4 + cfg.brightness), 0),
+        squeeze(-32, 18, 2.8, 0.003, 0.22),
+        filt('highpass', 75, 0.5)
+      ];
     const B = {
       bass: bus(
         [filt('highpass', 38, 0.6), filt('lowshelf', 90, 0.7, -2), filt('peaking', 750, 0.9, 1.5), filt('lowpass', 3200, 0.5)],
@@ -13418,26 +13970,26 @@ CT.LATIN = {
         0.31,
         -0.06
       ),
-      perc: bus([filt('highpass', 90, 0.5), filt('lowpass', 7500, 0.5)], 0.5, 0.35, 0.24, 0.22)
+      'extras/bell': bus([filt('highpass', 90, 0.5), filt('lowpass', 7500, 0.5)], 0.5, 0.35, 0.24, 0.22)
     };
-    this.desk = { bus, filt, squeeze, chain, G, wet, shine, hallIR: sec => cached('hall' + sec + '/' + sr, () => hallIR(ctx, sec)) };
-    if (this.style.stage) {
-      this.rb = B;
-      return this.openStage(cfg);
-    }
+    this.desk = {
+      archtop,
+      steel,
+      bus,
+      filt,
+      squeeze,
+      chain,
+      G,
+      wet,
+      shine,
+      hallIR: sec => cached('hall' + sec + '/' + sr, () => hallIR(ctx, sec))
+    };
+    this.rb = B;
+    if (this.style.stage) return this.openStage();
+    this.openMaker();
+    if (!this.style.jazz) return; // Lo-fi has its own mix, and opens channels here for borrowed sounds
     if (o.steel) {
-      B.g1 = bus(
-        [
-          filt('highpass', 150, 0.6),
-          filt('peaking', 230, 0.8, -7),
-          filt('peaking', 1700, 0.6, 5.5),
-          filt('highshelf', 7000, 0.6, -3 + shine)
-        ],
-        0.5 * o.gtr,
-        o.gtrRoom,
-        o.gtrHall,
-        -0.4
-      );
+      B.g1 = bus(steel(), 0.5 * o.gtr, o.gtrRoom, o.gtrHall, -0.4);
       B.g2 = bus(
         [filt('highpass', 160, 0.5), filt('peaking', 260, 0.8, -7), filt('peaking', 1300, 0.7, 5), filt('lowpass', 5600, 0.5)],
         0.42 * o.gtr,
@@ -13446,35 +13998,9 @@ CT.LATIN = {
         0.45
       );
     } else {
-      // archtop: flatwound strings recorded straight from the pickups, which already sit close to two Wes Montgomery
-      // clips from Yash (2026-12-28). So the tone is shaped lightly: some body, fewer mids, the tone knob well down,
-      // then a gentle compressor
-      B.g1 = bus(
-        [
-          CT.ampStage(ctx),
-          filt('lowshelf', 190, 0, 5),
-          filt('peaking', 780, 0.9, -5),
-          filt('lowpass', 900 * (0.4 + cfg.brightness), 0),
-          squeeze(-32, 18, 2.8, 0.003, 0.22),
-          filt('highpass', 75, 0.5)
-        ],
-        0.5 * o.gtr,
-        o.gtrRoom,
-        o.gtrHall,
-        o.gtrPan
-      );
+      B.g1 = bus(archtop(), 0.5 * o.gtr, o.gtrRoom, o.gtrHall, o.gtrPan);
     }
     chain(this.drums, G(0.1), hall);
-    this.rb = B;
-  };
-
-  // The Settings levels and the pop-up's mix sliders. The buses are balanced at the default levels.
-  P.mixRecorded = function (set, L, keys, m) {
-    const B = this.rb;
-    set(B.bass.vol, (L.bass / 0.75) * m('vBass'));
-    if (this.style.stage) return this.mixStage(set, L, keys, m);
-    set(B.perc.vol, (L.drums / 0.8) * m('vDrums'));
-    ['piano', 'g1', 'g2'].forEach(k => B[k] && set(B[k].vol, (keys / 0.7) * m('vComp')));
   };
 })();
 
@@ -13494,11 +14020,14 @@ CT.LATIN = {
     return (curves[id] = c);
   }
 
-  P.openStage = function (cfg) {
+  // builds the channel maker of this band: makeBus(kind, settings)
+  P.openMaker = function () {
     const ctx = this.ctx,
-      { bus, filt, squeeze, chain, G, wet, shine, hallIR } = this.desk,
-      D = Object.assign({ hall: 1.3, drums: 1, bass: 1, growl: 1, kitRoom: 0.4, kitHall: 0.17, buses: {} }, this.style.desk),
-      B = this.rb;
+      { bus, filt, squeeze, chain, G, wet, shine, hallIR, archtop, steel } = this.desk,
+      D = (this.deskSet = Object.assign(
+        { hall: 1.3, drums: 1, bass: 1, growl: 1, kitRoom: 0.4, kitHall: 0.17, buses: {} },
+        this.style.desk
+      ));
     const shaper = (k, bias) => {
       const w = ctx.createWaveShaper();
       w.curve = curve(k, bias);
@@ -13665,17 +14194,19 @@ CT.LATIN = {
       ],
       crunch: (l, pan, g) => [dirt(g, 1.4, 2.5).concat(top()), l, 0.3, 0.07, pan],
       heavy: (l, pan, g) => [dirt(g || 26, g ? 2.4 : 3.2, 3.5, true).concat(top()), l, 0.24, 0.05, pan],
-      nylon: l => [[filt('highpass', 80, 0.5), filt('lowshelf', 220, 0.5, 2), filt('lowpass', 4200, 0.5), top()], l, 0.3, 0.2, -0.3],
-      synth: l => [[G(1.6), shaper(1.2, 0.2), filt('highpass', 34, 0.6), filt('lowpass', 700, 0.5)], l, 0.02, 0, 0]
-    };
-    for (const k in D.buses) {
-      const [kind, ...set] = D.buses[k];
-      B[k] = bus(...KINDS[kind](...set), hall);
-    }
-    // a bass played with the fingers, tone rolled off. The valves are pushed just enough for a little growl and the
-    // overtones that small speakers need
-    if (this.style.bass === 'ebass')
-      B.ebass = bus(
+      nylon: (l, pan) => [
+        [filt('highpass', 80, 0.5), filt('lowshelf', 220, 0.5, 2), filt('lowpass', 4200, 0.5), top()],
+        l,
+        0.3,
+        0.2,
+        pan == null ? -0.3 : pan
+      ],
+      synth: l => [[G(1.6), shaper(1.2, 0.2), filt('highpass', 34, 0.6), filt('lowpass', 700, 0.5)], l, 0.02, 0, 0],
+      archtop: (l, pan) => [archtop(), l, 0.34, 0.28, pan],
+      steel: (l, pan) => [steel(), l, 0.32, 0.16, pan],
+      // a bass played with the fingers, tone rolled off. The valves are pushed just enough for a little growl and the
+      // overtones that small speakers need
+      ebass: () => [
         [
           filt('highpass', 36, 0.6),
           filt('lowpass', 900, 0.5),
@@ -13690,24 +14221,22 @@ CT.LATIN = {
         0.21 * D.bass,
         0.07,
         0.02,
-        0,
-        hall
-      );
-    B.kit = bus([filt('highpass', 40, 0.6), filt('lowpass', 9000, 0.4)], 0.8 * 0.87 * D.drums, D.kitRoom, D.kitHall, 0, hall);
-    this.kitOut = B.kit.inp;
-    this.gtrs = {};
-    this.hand = { top: 67 }; // where the fretting hand is (archtop.js)
+        0
+      ],
+      perc: () => [[filt('highpass', 40, 0.6), filt('lowpass', 9000, 0.4)], 0.8 * 0.87 * D.drums, D.kitRoom, D.kitHall, 0]
+    };
+    this.makeBus = (kind, set) => bus(...KINDS[kind](...set), hall);
   };
 
-  // The Settings levels and the pop-up's mix sliders for these buses. The first instrument of a style has its own
-  // slider, the second (style.players) another.
-  P.mixStage = function (set, L, keys, m) {
-    const B = this.rb;
-    ['ebass', 'synth'].forEach(k => B[k] && set(B[k].vol, (L.bass / 0.75) * m('vBass')));
-    set(B.kit.vol, (L.drums / 0.8) * m('vDrums'));
-    (this.style.players || []).forEach((p, i) =>
-      (p.bus || [p.kind]).forEach(k => B[k] && set(B[k].vol, (keys / 0.7) * m(i ? 'vComp2' : 'vComp')))
-    );
+  P.openStage = function () {
+    this.openMaker();
+    const B = this.rb,
+      D = this.deskSet;
+    for (const k in D.buses) B[k] = this.makeBus(D.buses[k][0], D.buses[k].slice(1));
+    if (this.style.bass === 'ebass') B.ebass = this.makeBus('ebass', []);
+    B.kit = this.makeBus('perc', []);
+    B['extras/perc'] = this.makeBus('perc', []);
+    this.kitOut = B.kit.inp;
   };
 })();
 
@@ -14190,8 +14719,10 @@ CT.LATIN = {
     // One key: harder means a different recording (brighter), not just louder. The damper falls slowly, with the
     // small thud the key makes on the way up.
     pianoKey(t, m, dur, v, rel) {
+      const s = this.soundOf('keys');
+      if (s && s !== 'piano') return this.playKeys(s, t, [m], dur, v, { rel });
       if (!this.recorded('piano', 'Keys')) return this.rhodes(t, m, dur, v * 0.45);
-      const dest = this.rb.piano.inp;
+      const dest = this.soundBus('keys', 'piano').inp;
       CT.playRecorded(this.ctx, 'piano', m, clamp(Math.round((v - 0.2) / 0.13 + gs() * 0.3), 0, 4), t, dur, 0.55 + 0.75 * v, dest, {
         rel: rel || 0.1,
         lp: 2300 + 2500 * v,
@@ -14203,6 +14734,8 @@ CT.LATIN = {
     // A chord the way two hands play it: the top note sings, the outer notes support, the inner ones are touched
     // lightly, and each extra note makes every note softer. Fingers never land together. o: { rel, spread }
     pianoChord(t, notes, dur, v, o) {
+      const s = this.soundOf('keys');
+      if (s && s !== 'piano') return this.playKeys(s, t, notes, dur, v, o);
       o = o || {};
       notes = notes.slice().sort((a, b) => a - b);
       const n = notes.length,
@@ -14288,10 +14821,12 @@ CT.LATIN = {
     // Gypsy strum. ring: seconds the hand holds the chord down; when it lifts the strings die in about 30 ms.
     // o: { up, sp (s between strings), near }
     strumSteel(t, grip, ring, v, bus, o) {
-      const l = o.up ? grip.slice().reverse() : grip;
-      if (this.midi('Guitar')) {
-        this.midiScrape(t - 0.01, v);
-        return l.forEach(([, m], i) => this.midiString(m, t + i * o.sp, ring, (0.2 + 0.45 * v) * (0.9 + Math.random() * 0.2), 0.03));
+      const l = o.up ? grip.slice().reverse() : grip,
+        row = bus === this.rb.g1 ? 'two' : 'guitar';
+      if (!this.ownSound(row)) return this.hit(row, null, t, grip, ring, v, o.up ? 'u' : 'd', { sp: o.sp });
+      if (this.midi('Guitar', row)) {
+        this.midiScrape(t - 0.01, v, row);
+        return l.forEach(([, m], i) => this.midiString(m, t + i * o.sp, ring, (0.2 + 0.45 * v) * (0.9 + Math.random() * 0.2), 0.03, row));
       }
       if (!CT.hasRecorded('steel')) return l.forEach(([, m]) => this.rhodes(t, m, ring, v * 0.3));
       let x = t - (o.up ? 0 : o.sp * 1.2);
@@ -14319,8 +14854,8 @@ CT.LATIN = {
       });
     },
     pompeEnd(t, chord, ring) {
-      this.strumSteel(t, CT.gypsyGrip(chord), ring, 0.8, this.rb.g1, { sp: 0.016 });
-      this.strumSteel(t + 0.009, CT.gypsyGrip(chord, true), ring, 0.66, this.rb.g2, { sp: 0.014 });
+      if (this.opts.two) this.strumSteel(t, CT.gypsyGrip(chord), ring, 0.8, this.rb.g1, { sp: 0.016 });
+      if (this.opts.guitar) this.strumSteel(t + 0.009, CT.gypsyGrip(chord, true), ring, 0.66, this.rb.g2, { sp: 0.014 });
     }
   });
   CT.sameChord = same;
@@ -14408,7 +14943,7 @@ CT.LATIN = {
 
   Object.assign(CT.Band.prototype, {
     onArchtop() {
-      return this.opts.comp === 'guitar' && !!this.rb.g1 && (this.midi('Guitar') || CT.hasRecorded('sge'));
+      return this.opts.comp === 'guitar' && !!this.rb.g1 && this.guitarReady('guitar');
     },
 
     // The fingers come up: each string dies over a few hundredths of a second, not all at once, with the soft
@@ -14468,6 +15003,7 @@ CT.LATIN = {
 
     archtopChord(t, notes, dur, v, o) {
       o = o || {};
+      if (!this.ownSound('guitar')) return this.hit('guitar', null, t, this.onStrings(notes), dur, v, o.up ? 'u' : 'd', { rel: o.rel });
       this.guitarStroke(t, { notes }, dur, v, CT.ARCHTOP, {
         sp: o.sp || (o.up ? 0.0065 : 0.0085),
         up: o.up,
@@ -14488,7 +15024,7 @@ CT.LATIN = {
 
   Object.assign(CT.Band.prototype, {
     hasGuitar() {
-      return !!this.opts && this.opts.comp === 'guitar' && (this.midi('Guitar') || CT.hasRecorded(ARCHTOP.notes));
+      return !!this.opts && this.opts.comp === 'guitar' && this.guitarReady('guitar');
     },
 
     // tone and level, from the strings to the desk
@@ -14519,11 +15055,14 @@ CT.LATIN = {
       level.connect(send);
       send.connect(hall);
       this.grip = [];
-      this.hand = { top: 67 }; // where the hand is (archtop.js)
     },
 
     // a chord: the pick or thumb crosses the strings
     strum(t, chord, dur, vel, o) {
+      if (!this.ownSound('guitar'))
+        return this.hit('guitar', null, t, this.gripFor(chord, dur < 0.3), dur, Math.min(1, vel * 1.6), o.up ? 'u' : 'd', {
+          rel: o.rolled ? 0.25 : null
+        });
       this.guitarStroke(t, CT.nextShape(this.hand, chord, dur < 0.3, 0), dur, vel * 1.6, ARCHTOP, {
         sp: o.rolled ? 0.028 : 0.008,
         rel: o.rolled ? 0.25 : null,
@@ -14535,6 +15074,8 @@ CT.LATIN = {
     // one note of a broken chord: it rings on under the next ones, as on neighbouring strings
     guitarNote(t, midi, dur, vel, dest) {
       const e = Math.min(1, vel * 1.7);
+      if (!this.ownSound('guitar'))
+        return this.hit('guitar', null, t, [[Math.max(1, Math.min(6, Math.round((79 - midi) / 5))), midi]], dur, e, 'p', { rel: 0.08 });
       if (this.midi('Guitar')) return this.midiString(midi, t, dur, 0.12 + 0.3 * e, 0.08);
       CT.playRecorded(this.ctx, ARCHTOP.notes, midi, e < 0.55 ? 0 : 1, t, Math.max(0.1, dur), 0.2 + 0.45 * e, dest, {
         soft: ARCHTOP.soft,
@@ -14551,31 +15092,6 @@ CT.LATIN = {
 // This file adds the guitar, the hand percussion and the choice between MIDI and recorded.
 (function () {
   const P = CT.Band.prototype;
-
-  // the parts of a style that play recordings with its current options, or have an older MIDI groove:
-  // [option, icon, label]
-  function midiParts(id) {
-    const S = CT.STYLES[id] || {},
-      rec = S.recorded || [],
-      o = CT.styleOpts(id),
-      comp = o.comp;
-    if (S.stage) {
-      const on = S.players.filter((p, i) => o[i ? 'second' : 'first'] && p.midi),
-        has = k => on.find(p => p.midi === k);
-      return [
-        S.kit && ['midiDrums', 'drums', 'Drums'],
-        S.bass && S.bass !== 'synth' && ['midiBass', 'bass', 'Bass'],
-        has('midiKeys') && ['midiKeys', 'keys', has('midiKeys').name],
-        has('midiGuitar') && ['midiGuitar', 'guitar', 'Guitar']
-      ].filter(Boolean);
-    }
-    return [
-      S.kit && ['midiDrums', 'drums', 'Drums'],
-      rec.includes('bass') && ['midiBass', 'bass', 'Bass'],
-      comp === 'keys' && rec.includes('piano') && ['midiKeys', 'keys', 'Piano'],
-      comp === 'guitar' && ['midiGuitar', 'guitar', 'Guitar']
-    ].filter(Boolean);
-  }
 
   // the MIDI guitar's level in each style, as loud as the recorded guitar there
   const LEVEL = {
@@ -14642,7 +15158,12 @@ CT.LATIN = {
   // make the notes ahead of time, one per tick, so the first chords don't hold up the band
   let warming = false;
   function warmMidi(ctx, id) {
-    if (warming || !CT.styleOpts(id).midiGuitar || (window.OfflineAudioContext && ctx instanceof OfflineAudioContext)) return;
+    if (
+      warming ||
+      ![CT.styleOpts(id).sGuitar, CT.styleOpts(id).sTwo].includes('midi') ||
+      (window.OfflineAudioContext && ctx instanceof OfflineAudioContext)
+    )
+      return;
     warming = true;
     let m = 45;
     const next = () => {
@@ -14654,16 +15175,18 @@ CT.LATIN = {
   }
 
   Object.assign(P, {
-    midi(part) {
-      return !!this.opts && !!this.opts['midi' + part];
+    // part: Drums, Bass, Keys or Guitar. row: which guitar
+    midi(part, row) {
+      return !!this.opts && this.opts[row === 'two' ? 'sTwo' : 's' + part] === 'midi';
     },
     // play the recording? Not when this part is set to MIDI, or while the recording is still on its way
     recorded(inst, part) {
       return !this.midi(part) && CT.hasRecorded(inst);
     },
 
-    midiGuitarIn() {
-      if (this.midiGtr) return this.midiGtr;
+    midiGuitarIn(row) {
+      row = row || 'guitar';
+      if (this.midiGtr[row]) return this.midiGtr[row];
       const c = this.ctx,
         f = (type, freq, gain) => {
           const n = c.createBiquadFilter();
@@ -14675,20 +15198,20 @@ CT.LATIN = {
         },
         level = c.createGain(),
         send = c.createGain();
-      this.midiGtr = c.createGain();
+      this.midiGtr[row] = c.createGain();
       level.gain.value = LEVEL[this.style.id] || 0.45;
       send.gain.value = 0.5;
       [f('highpass', 60), f('peaking', 180, 2), f('lowpass', 2600 * (0.75 + 0.4 * this.cfg.brightness)), level].reduce(
         (a, b) => (a.connect(b), b),
-        this.midiGtr
+        this.midiGtr[row]
       );
-      level.connect(this.keysLevel);
+      level.connect(this.gtrLevels[row]);
       level.connect(send);
       send.connect(this.hall);
-      return this.midiGtr;
+      return this.midiGtr[row];
     },
     // one string. Returns what playRecorded does, so a lifted hand can stop it.
-    midiString(m, t, dur, v, rel) {
+    midiString(m, t, dur, v, rel, row) {
       const c = this.ctx,
         src = c.createBufferSource(),
         g = c.createGain(),
@@ -14700,13 +15223,13 @@ CT.LATIN = {
       g.gain.linearRampToValueAtTime(v, t0 + 0.014);
       g.gain.setTargetAtTime(0, end, rel);
       src.connect(g);
-      g.connect(this.midiGuitarIn());
+      g.connect(this.midiGuitarIn(row));
       src.start(t0);
       src.stop(stop);
       return { g, src, t: t0, stop };
     },
     // the pick crossing the strings: a short falling band of noise
-    midiScrape(t, v) {
+    midiScrape(t, v, row) {
       const c = this.ctx,
         t0 = Math.max(c.currentTime + 0.002, t),
         n = this.noiseSrc(t0, 0.07),
@@ -14719,7 +15242,7 @@ CT.LATIN = {
       this.env(g, t0, v * 0.06, 0.003, 0.05);
       n.connect(f);
       f.connect(g);
-      g.connect(this.midiGuitarIn());
+      g.connect(this.midiGuitarIn(row));
     },
 
     // the kit's bell and congas. inst: bell, cmute (closed), copen (open), tumba (low)
@@ -14744,7 +15267,7 @@ CT.LATIN = {
     }
   });
 
-  Object.assign(CT, { midiParts, warmMidi });
+  CT.warmMidi = warmMidi;
 })();
 
 // The MIDI kit's own grooves, for styles whose current drum part is a newer one. Down the Middle has the groove of the
@@ -15006,10 +15529,11 @@ CT.LATIN = {
   // one note. o: { lean (ms against the beat), rel (s) }
   CT.Band.prototype.upright = function (t, m, dur, v, o) {
     o = o || {};
+    if (this.soundOf('bass') !== 'upright') return this.stageBass(t, m, dur, v, { ms: o.lean, rel: o.rel });
     const at = t + this.lean('bass', o.lean == null ? -4 : o.lean, 1.3);
     m = Math.max(LO - 1, Math.min(54, m));
     if (!this.recorded('bass', 'Bass')) return this.roundBass(at, m, dur, v * 0.84 * ((this.style.mix || {}).bass || 1), 0.5, 1);
-    CT.playRecorded(this.ctx, 'bass', m, v < 0.5 ? 0 : v < 0.86 ? 1 : 2, at, dur, v * v * 1.25, this.rb.bass.inp, {
+    CT.playRecorded(this.ctx, 'bass', m, v < 0.5 ? 0 : v < 0.86 ? 1 : 2, at, dur, v * v * 1.25, this.soundBus('bass', 'upright').inp, {
       rel: o.rel || 0.045,
       lp: 900 + 2600 * v,
       cents: gauss() * 3
@@ -15098,8 +15622,12 @@ CT.LATIN = {
             : M.id === '4/4'
               ? { ballad: 'balladBar', modern: 'modernBar', afro: 'afroBar' }[id] || 'swingBar'
               : null;
-    if (!groove) return this.meterBar(info);
+    if (!groove) {
+      this.meterBar(info);
+      return this.flushGuitars();
+    }
     this.applyMix();
+    this.guests(Object.assign({}, info, { meter: M, beats }));
     this.markPhrase(info.t0, beats * spb);
     const X = this.barContext(info, M, beats);
     // a bar cut short (the last bar of a song) silences the drums where it stops
@@ -15109,6 +15637,7 @@ CT.LATIN = {
     } finally {
       this.gateWin = null;
     }
+    this.flushGuitars();
     this.drumBar++;
     this.feelBar++;
     this.barNo++;
@@ -15432,7 +15961,9 @@ CT.LATIN = {
   // ---- la pompe: two rhythm guitars and a bass, no drums. A long low stroke starts each group of beats and the
   // rest are short, so it works in any meter.
   P.gypsyBar = function (X) {
-    const { o, M, amt } = X,
+    const { o, M } = X,
+      amt = o.bTwo,
+      amt2 = o.bGuitar,
       J = this.jazzState(),
       q = M.q,
       p = X.spb * q,
@@ -15446,12 +15977,13 @@ CT.LATIN = {
         if (!X.chordAt(i * q)) continue;
         const v = grip(i),
           w = grip(i, true),
-          two = this.fourBarDice(X) < amt * 2.5; // toward the sparse end one guitar plays alone for four bars at a time
+          two = o.guitar && (!o.two || this.fourBarDice(X) < amt2 * 2.5); // toward the sparse end the second guitar sits out four bars at a time
         if (M.starts.includes(i)) {
-          this.strumSteel(T(i) + this.lean('g1', 0, 1.4), v.slice(0, 3), p * (0.62 + Math.random() * 0.1), 0.6 * a, this.rb.g1, {
-            sp: 0.007,
-            near: 1
-          });
+          if (o.two)
+            this.strumSteel(T(i) + this.lean('g1', 0, 1.4), v.slice(0, 3), p * (0.62 + Math.random() * 0.1), 0.6 * a, this.rb.g1, {
+              sp: 0.007,
+              near: 1
+            });
           if (two)
             this.strumSteel(T(i) + this.lean('g2', 5, 1.6), w.slice(0, 3), p * (0.5 + Math.random() * 0.1), 0.46 * a, this.rb.g2, {
               sp: 0.008,
@@ -15459,13 +15991,14 @@ CT.LATIN = {
             });
         } else {
           const t = T(i) + this.lean('g1', -1, 1.4);
-          this.strumSteel(t, v, 0.07 + Math.random() * 0.015, (i === n - 1 ? 0.9 : 0.84) * a, this.rb.g1, { sp: 0.0045, near: 1 });
+          if (o.two)
+            this.strumSteel(t, v, 0.07 + Math.random() * 0.015, (i === n - 1 ? 0.9 : 0.84) * a, this.rb.g1, { sp: 0.0045, near: 1 });
           if (two)
             this.strumSteel(T(i) + this.lean('g2', 4, 1.6), w, 0.06 + Math.random() * 0.015, 0.7 * a, this.rb.g2, { sp: 0.005, near: 1 });
-          if (!this.midi('Guitar'))
+          if (o.two && !this.midi('Guitar', 'two'))
             CT.playRecorded(this.ctx, 'gmute', pick([2, 3, 4]), 0, t + 0.004, 0.05, 0.1 * a, this.rb.g1.inp, { rel: 0.02 });
           // the up stroke that lifts into the next low one
-          if (M.unit === 4 && X.chordAt((i + 0.6) * q) && chance(Math.min(1, 1.7 * amt)))
+          if (o.two && M.unit === 4 && X.chordAt((i + 0.6) * q) && chance(Math.min(1, 1.7 * amt)))
             this.strumSteel(
               T(i + 0.5) + this.lean('g1', 0, 1.4),
               CT.gypsyGrip(X.chordAt((i + 1) * q) || X.chordAt(i * q)).slice(1),
@@ -15477,7 +16010,7 @@ CT.LATIN = {
         }
       }
     // the second guitar breaks the pattern at the end of a phrase, and more often when busy
-    if (o.comp !== 'none' && M.id === '4/4' && X.beats === 4 && (X.n % 8 === 7 || (amt > 0.7 && X.n % 4 === 3)) && amt >= 0.25)
+    if (o.guitar && M.id === '4/4' && X.beats === 4 && (X.n % 8 === 7 || (amt2 > 0.7 && X.n % 4 === 3)) && amt2 >= 0.25)
       [2.5, 3.5].forEach(
         b => X.chordAt(b) && this.strumSteel(T(b), grip(b, true), 0.06, 0.56, this.rb.g2, { up: true, sp: 0.006, near: 1 })
       );
@@ -15521,32 +16054,38 @@ CT.LATIN = {
       at = x => X.info.t0 + x * p,
       chord = x => X.chordAt((x * X.M.beats) / 12),
       a = b < 2 ? 0.88 : CT.jazzArc((b % 8) * 2);
-    if (o.drums) {
-      const perc = this.recorded('bell', 'Drums') ? this.rb.perc.inp : null,
+    // the bell and the congas are extras of their own
+    {
+      const perc = CT.hasRecorded('bell') ? this.rb['extras/bell'].inp : null,
         hit = (inst, l, x, dur, v, lean, sd, opt) => {
           if (x >= stop) return;
           const t = at(x) + this.lean(lean, 2, sd);
           if (perc) CT.playRecorded(this.ctx, inst, 60, l, t, dur, v, perc, opt);
           else this.midiPerc(inst, t, v);
         };
+      if (CT.extraOn(o, 'bell'))
+        BELL.forEach((x, i) =>
+          hit('bell', 0, x, 0.12, [0.17, 0.09, 0.13, 0.08, 0.12, 0.11, 0.09][i] * a, 'bell', 1, { rel: 0.05, lp: 4200 })
+        );
+      // congas: closed taps under two open tones, answered by the low drum
+      for (let i = 0; i < 12 && CT.extraOn(o, 'congas'); i++) {
+        if (i === 4 || i === 5) hit('copen', i === 4 ? 1 : 0, i, null, (i === 4 ? 0.5 : 0.38) * a, 'cg', 1.4);
+        else if (i === 10 || (i === 11 && b % 2)) hit('tumba', 1, i, null, 0.46 * a, 'cg', 1.4);
+        else if (i % 3 === 0) hit('cmute', 0, i, null, 0.26 * a, 'cg', 1.4);
+        else if (chance(0.55)) hit('cmute', 0, i, null, 0.12 * a, 'cg', 1.4);
+      }
+    }
+    if (o.drums) {
       [0, 6].forEach(x => x < stop && this.stir(at(x), 6 * p));
       BELL.forEach((x, i) => {
         if (o.cymbal !== 'none')
           this.ride(at(x) + this.lean('dr', 0), ([0.72, 0.46, 0.58, 0.4, 0.56, 0.5, 0.42][i] + gs() * 0.04) * a, this.br);
-        hit('bell', 0, x, 0.12, [0.17, 0.09, 0.13, 0.08, 0.12, 0.11, 0.09][i] * a, 'bell', 1, { rel: 0.05, lp: 4200 });
       });
       [3, 9].forEach(x => this.hat(at(x), 0.42, false, true));
       this.jazzKick(at(0), 0.22 * a);
       if (chance(0.6)) this.jazzKick(at(pick([7, 10])), 0.18 * a);
       if (6 < stop) this.xstick(at(6) + 0.004, 0.24 * a);
       if (chance(0.5)) this.snare(at(pick([4, 8, 10, 11])) + 0.004, 0.1 + 0.08 * Math.random(), true);
-      // congas: closed taps under two open tones, answered by the low drum
-      for (let i = 0; i < 12; i++) {
-        if (i === 4 || i === 5) hit('copen', i === 4 ? 1 : 0, i, null, (i === 4 ? 0.5 : 0.38) * a, 'cg', 1.4);
-        else if (i === 10 || (i === 11 && b % 2)) hit('tumba', 1, i, null, 0.46 * a, 'cg', 1.4);
-        else if (i % 3 === 0) hit('cmute', 0, i, null, 0.26 * a, 'cg', 1.4);
-        else if (chance(0.55)) hit('cmute', 0, i, null, 0.12 * a, 'cg', 1.4);
-      }
     }
     if (o.bass) {
       const nx = X.next && bassChord(X.next);
@@ -15661,6 +16200,8 @@ CT.LATIN = {
 
   // ---- Rhodes: touch picks the recording, and more notes make each one softer. o: { spread (s a note), rel }
   P.epiano = function (t, notes, dur, v, o) {
+    const s = this.soundOf('keys');
+    if (s && s !== 'rhodes') return this.playKeys(s, t, notes, dur, v, o);
     o = o || {};
     notes = notes.slice().sort((a, b) => a - b);
     const n = notes.length,
@@ -15678,7 +16219,7 @@ CT.LATIN = {
         at,
         dur * (1 + gs() * 0.04),
         0.25 + 0.9 * nv,
-        this.rb.rhodes.inp,
+        this.soundBus('keys', 'rhodes').inp,
         { rel: o.rel || (dur < 0.3 ? 0.03 : 0.08), lp: 2600 + 5500 * nv, dull: 500, near: 0.2 }
       );
     });
@@ -15711,7 +16252,8 @@ CT.LATIN = {
   }
   // o: { swell (s for the foot on the pedal), roll (s a note), perc }
   P.organ = function (t, notes, dur, v, regs, o) {
-    const ctx = this.ctx;
+    const ctx = this.ctx,
+      out = this.soundBus('extras', 'organ').inp;
     o = o || {};
     t = Math.max(t, ctx.currentTime);
     const osc = (f, wave) => {
@@ -15735,7 +16277,7 @@ CT.LATIN = {
       g.gain.setValueAtTime(a, end);
       g.gain.linearRampToValueAtTime(0, end + 0.006);
       s.connect(g);
-      g.connect(this.rb.organ.inp);
+      g.connect(out);
       s.start(t0);
       s.stop(end + 0.02);
       if (!o.perc) return;
@@ -15744,7 +16286,7 @@ CT.LATIN = {
       pg.gain.setValueAtTime(a * 0.9, t0);
       pg.gain.setTargetAtTime(0, t0, 0.09);
       p.connect(pg);
-      pg.connect(this.rb.organ.inp);
+      pg.connect(out);
       p.start(t0);
       p.stop(t0 + 0.6);
     });
@@ -15803,6 +16345,9 @@ CT.LATIN = {
     return (clavs[id] = b);
   }
   P.clav = function (t, m, dur, v) {
+    const kb = this.soundOf('keys');
+    if (kb !== 'clav') return this.playKeys(kb, t, [m], dur, v);
+    if (this.midi('Keys')) return this.rhodes(t, m, dur, v * 0.4);
     const ctx = this.ctx,
       s = ctx.createBufferSource(),
       g = ctx.createGain(),
@@ -15816,7 +16361,7 @@ CT.LATIN = {
     g.gain.setValueAtTime(0.2 + 0.85 * v, t);
     g.gain.setTargetAtTime(0, end, 0.014);
     s.connect(g);
-    g.connect(this.rb.clav.inp);
+    g.connect(this.soundBus('keys', 'clav').inp);
     s.start(t);
     s.stop(end + 0.12);
   };
@@ -15836,15 +16381,15 @@ CT.LATIN = {
   // ---- Basses. One note on whatever bass the style has. o: { ms (against the beat), rel }
   P.stageBass = function (t, m, dur, v, o) {
     o = o || {};
-    const kind = this.style.bass;
+    const kind = this.soundOf('bass');
     if (kind === 'upright') return this.upright(t, m, dur, v, { lean: o.ms || 0, rel: o.rel });
     while (m < 28) m += 12;
     while (m > 55) m -= 12;
     if (kind === 'synth' && !this.midi('Bass')) return this.synthBass(t, m, dur, v);
     // the note swells in under the fingertip, so the finger moves 8 ms early
     t += this.lean('bass', (o.ms || 0) - 8, 1.2);
-    if (!this.recorded('fb', 'Bass')) return this.roundBass(t + 0.008, m, dur, v * 0.62 * (this.style.desk.bass || 1), 0.7, 0.6);
-    CT.playRecorded(this.ctx, 'fb', m, 0, t, dur, 0.35 + 0.65 * v, this.rb.ebass.inp, {
+    if (!this.recorded('fb', 'Bass')) return this.roundBass(t + 0.008, m, dur, v * 0.62 * ((this.style.desk || {}).bass || 1), 0.7, 0.6);
+    CT.playRecorded(this.ctx, 'fb', m, 0, t, dur, 0.35 + 0.65 * v, this.soundBus('bass', 'ebass').inp, {
       str: m < 33 ? 4 : m < 38 ? 3 : m < 43 ? 2 : 1,
       near: 1,
       soft: 0.012,
@@ -15858,8 +16403,8 @@ CT.LATIN = {
   };
   // a string touched without pressing it down
   P.deadNote = function (t, m, v) {
-    if (this.recorded('ebg', 'Bass'))
-      CT.playRecorded(this.ctx, 'ebg', m, 0, t, 0.08, 0.22 * v, this.rb.ebass.inp, { near: 2, soft: 0.006, lp: 700 });
+    if (this.soundOf('bass') === 'ebass' && this.recorded('ebg', 'Bass'))
+      CT.playRecorded(this.ctx, 'ebg', m, 0, t, 0.08, 0.22 * v, this.soundBus('bass', 'ebass').inp, { near: 2, soft: 0.006, lp: 700 });
   };
   // a plain round synth bass: a sine with a little triangle
   P.synthBass = function (t, m, dur, v) {
@@ -15885,7 +16430,7 @@ CT.LATIN = {
     g.gain.linearRampToValueAtTime(v, t + 0.008);
     g.gain.setTargetAtTime(v * 0.75, t + 0.02, 0.15);
     g.gain.setTargetAtTime(0, end, 0.022);
-    g.connect(this.rb.synth.inp);
+    g.connect(this.soundBus('bass', 'synth').inp);
   };
 
   // ---- Voicings by where the top note should land. Only tones the symbol names (Yash, 2026-12-16).
@@ -15955,18 +16500,40 @@ CT.LATIN = {
     crunch: { inst: 'sge', sets: v => (v > 0.45 ? 1 : 0), scale: [0.652, 0.321], lift: 0.04, lp: 2000, lpv: 3000 },
     strat: { inst: 'strat', scale: [0.466], strings: true, near: 1, lp: 2800, lpv: 3800 },
     heavy: { inst: 'dg', sets: v => (v > 0.45 ? 1 : 0), scale: [1, 1], near: 1, lp: 3200, lpv: 3800 },
+    archtop: { inst: 'sge', sets: v => (v > 0.6 ? 1 : 0), scale: [0.652, 0.321], lift: 0.03, lp: 3000, lpv: 2000 },
+    steel: { inst: 'steel', sets: v => (v < 0.45 ? 0 : v < 0.78 ? 1 : 2), scale: [1, 1, 1], strings: true, near: 1, lp: 3500, lpv: 6500 },
     nylon: { inst: 'nylon', near: 1 }
   };
 
   // grip: [string, note] pairs. how: 'd' down, 'u' up, 'm' palm muted, 'c' dead strings, 'p' picked one at a time.
-  // x: { sp (s a string), rel, ring (how long a muted string sounds) }. who: the bus; kind: one of KINDS.
+  // x: { sp (s a string), rel, ring (how long a muted string sounds) }. who: the style's own bus, played as kind (one of KINDS)
+  // unless another sound is chosen for its row; or a row, which plays as its sound.
   P.hit = function (who, kind, t, grip, dur, v, how, x) {
-    const G = this.gtrs || (this.gtrs = {}),
-      g = G[who] || (G[who] = { L: [], held: [] });
-    g.kind = kind;
+    const row = who === 'two' || who === 'guitar' ? who : this.rowOfBus(who),
+      sound = this.soundOf(row);
+    if (who === row || !this.ownSound(row)) {
+      who = row;
+      kind = CT.guitarKinds[sound];
+      if (kind === 'heavy' && how !== 'p') grip = fifths(grip);
+    }
+    const g = this.gtrs[who] || (this.gtrs[who] = { L: [], held: [] });
+    Object.assign(g, { kind, row, bus: () => (who === row ? this.soundBus(row, sound) : this.rb[who]) });
     g.L.push(Object.assign({ t, grip, dur, v, how: how || 'd' }, x));
   };
 
+  // a full chord turns to mud in a driven amp: keep its lowest note with the fifth and octave over it
+  function fifths(grip) {
+    const low = Math.min(...grip.map(g => g[1])),
+      keep = grip.filter(([, m]) => [0, 7].includes(mod(m - low, 12)));
+    return grip.length < 3
+      ? grip
+      : keep.length > 1
+        ? keep
+        : grip
+            .slice()
+            .sort((a, b) => a[1] - b[1])
+            .slice(0, 2);
+  }
   // does stroke z stop stroke s? A picked note only stops an earlier note on the same string.
   const stops = (z, s) => s.how !== 'p' || z.how !== 'p' || z.grip.some(g => s.grip.some(h => h[0] === g[0]));
 
@@ -15991,15 +16558,15 @@ CT.LATIN = {
       L.forEach((s, i) => {
         const nx = L.slice(i + 1).find(z => z.t > s.t + 0.012 && stops(z, s)),
           end = nx ? Math.min(s.t + s.dur, nx.t - (nx.how === 'p' ? 0 : 0.012)) : s.t + s.dur,
-          notes = this.stroke(g.kind, K, this.rb[who].inp, s, end, nx);
+          notes = this.stroke(g.kind, K, g.bus().inp, s, end, nx, g.row);
         if (!nx) g.held.push({ t: s.t, end, how: s.how, grip: s.grip, notes });
       });
     }
   };
 
-  P.stroke = function (kind, K, dest, s, end, nx) {
+  P.stroke = function (kind, K, dest, s, end, nx, row) {
     const g = s.grip.slice().sort((a, b) => b[0] - a[0]),
-      midi = this.midi('Guitar'),
+      midi = this.midi('Guitar', row),
       out = [];
     if (!midi && !CT.hasRecorded(K.inst)) {
       if (s.how !== 'c') g.forEach(([, m]) => this.rhodes(s.t, m, s.how === 'm' ? 0.1 : end - s.t, s.v * 0.35));
@@ -16013,13 +16580,13 @@ CT.LATIN = {
       step = wide / Math.max(1, g.length - 1),
       full = Math.pow(3 / Math.max(3, g.length), 0.4);
     let x = s.t - (nylon ? 0 : wide * 0.35);
-    if (midi && g.length > 1) this.midiScrape(s.t - 0.01, s.v);
+    if (midi && g.length > 1) this.midiScrape(s.t - 0.01, s.v, row);
     g.forEach(([string, m], j) => {
       // each string stops on its own as the finger lifts
       const off = end + (nx && end > nx.t - 0.03 ? 0 : Math.random() * 0.02);
       if (midi) {
         const dur = s.how === 'c' ? 0.02 : s.how === 'm' ? 0.09 : off - x;
-        out.push(this.midiString(m, x, dur, (0.2 + 0.45 * s.v) * (s.how === 'c' ? 0.3 : 0.9), s.rel || 0.03));
+        out.push(this.midiString(m, x, dur, (0.2 + 0.45 * s.v) * (s.how === 'c' ? 0.3 : 0.9), s.rel || 0.03, row));
       } else if (nylon) {
         // fingers pluck the strings nearly together, the top one a little stronger
         const e = s.v * (j === g.length - 1 ? 1.08 : 0.86) * (1 + gs() * 0.06);
@@ -16094,6 +16661,594 @@ CT.LATIN = {
   Object.assign(CT, { powerChord: power, chordPair: pair });
 })();
 
+// Plays each row of the band options on the sound chosen for it. The parts are written for a style's own instruments; the
+// methods here send them to another one: a mixer channel for it (soundBus) and the calls that play it.
+(function () {
+  const P = CT.Band.prototype;
+  // guitar sounds -> the way stage-guitar.js plays them
+  const KIND = {
+    archtop: 'archtop',
+    clean: 'clean',
+    strat: 'strat',
+    crunch: 'crunch',
+    driven: 'heavy',
+    nylon: 'nylon',
+    steel: 'steel'
+  };
+  const INST = { archtop: 'sge', clean: 'sge', crunch: 'sge', strat: 'strat', driven: 'dg', nylon: 'nylon', steel: 'steel' };
+  // a channel for a sound the style has none for: [kind in stage-mix.js, its settings]
+  const CHANNEL = {
+    rhodes: ['rhodes', 0.125, 2, 0.24, 0.2],
+    clav: ['clav', 0.066],
+    organ: ['organ', 0.08],
+    archtop: ['archtop', 0.32],
+    clean: ['clean', 0.1, 0, 0.2],
+    strat: ['clean', 0.1, 0, 0.2],
+    crunch: ['crunch', 0.13, 0, 1.6],
+    driven: ['heavy', 0.036, 0, 13],
+    nylon: ['nylon', 0.2],
+    steel: ['steel', 0.2],
+    ebass: ['ebass'],
+    synth: ['synth', 0.07],
+    perc: ['perc']
+  };
+  // dB that bring a sound to the loudness of the style's own on its row, and the guests under it, measured with
+  // test/balance-sounds.js. beside/: the guitar next to the piano, in the styles that comp on one of them
+  const TRIM = {
+    waltz: {
+      'bass/ebass': 2.5,
+      'keys/rhodes': -1,
+      'guitar/nylon': 10,
+      'guitar/steel': 5.5,
+      'extras/organ': -1,
+      'beside/archtop': -11,
+      'beside/nylon': -4,
+      'beside/steel': -8
+    },
+    jazz: {
+      'bass/ebass': 3.5,
+      'keys/rhodes': -1,
+      'guitar/nylon': 9,
+      'extras/organ': 1,
+      'extras/tamb': 1,
+      'extras/congas': -11.5,
+      'beside/archtop': -10.5,
+      'beside/nylon': -4.5
+    },
+    ballad: {
+      'bass/ebass': 1.5,
+      'keys/rhodes': -2,
+      'guitar/nylon': 5,
+      'extras/organ': 2.5,
+      'extras/bongos': -2,
+      'beside/archtop': -5.5,
+      'beside/nylon': -1
+    },
+    modern: {
+      'bass/ebass': 1,
+      'guitar/clean': 8,
+      'guitar/strat': 8,
+      'extras/organ': 2,
+      'extras/shaker': -2,
+      'extras/congas': -9,
+      'beside/archtop': -8,
+      'beside/clean': -3.5,
+      'beside/strat': -3.5
+    },
+    gypsy: { 'two/nylon': 8, 'two/archtop': 1.5, 'guitar/nylon': 4.5, 'guitar/archtop': 9.5 },
+    lofi: {
+      'bass/upright': 5.5,
+      'bass/ebass': 8,
+      'keys/piano': 6.5,
+      'guitar/nylon': 3.5,
+      'guitar/clean': 2.5,
+      'extras/shaker': 3,
+      'extras/organ': 8.5,
+      'beside/archtop': -2,
+      'beside/nylon': 7.5,
+      'beside/clean': 5.5
+    },
+    afro: {
+      'bass/ebass': 2.5,
+      'guitar/clean': 8.5,
+      'guitar/nylon': 9,
+      'extras/shaker': -4,
+      'beside/archtop': -6,
+      'beside/clean': -1,
+      'beside/nylon': -1
+    },
+    rnb: { 'bass/synth': 1.5, 'keys/piano': 1.5, 'guitar/nylon': 3.5, 'extras/shaker': -7, 'extras/organ': 2.5 },
+    neosoul: {
+      'bass/synth': 3.5,
+      'bass/upright': -3.5,
+      'keys/piano': -1,
+      'keys/clav': -4,
+      'guitar/clean': -3.5,
+      'guitar/strat': -3,
+      'guitar/nylon': -1.5,
+      'guitar/archtop': -9.5,
+      'extras/tamb': -4.5,
+      'extras/shaker': -10.5,
+      'extras/congas': -17
+    },
+    soul: { 'bass/upright': -4.5, 'keys/piano': -1, 'keys/rhodes': -2, 'guitar/strat': 1.5, 'guitar/crunch': -4.5, 'extras/congas': -12 },
+    gospel: { 'bass/upright': -4.5, 'keys/rhodes': -6, 'guitar/clean': -1, 'guitar/strat': -1, 'guitar/archtop': -6 },
+    funk: {
+      'bass/synth': 4.5,
+      'keys/rhodes': 3,
+      'keys/piano': 1,
+      'extras/organ': 4.5,
+      'extras/tamb': 1.5,
+      'extras/congas': -11,
+      'extras/cowbell': -3
+    },
+    shuffle: { 'bass/upright': -5.5, 'keys/rhodes': -4, 'guitar/strat': 4, 'guitar/archtop': -2, 'extras/organ': 5, 'extras/tamb': 3 },
+    slowblues: { 'bass/upright': -4.5, 'keys/rhodes': -7, 'guitar/crunch': -9, 'guitar/strat': -4.5, 'guitar/archtop': -9 },
+    road: {
+      'two/crunch': -2,
+      'two/strat': 1.5,
+      'two/steel': -2.5,
+      'guitar/crunch': 1,
+      'guitar/strat': 4,
+      'guitar/steel': 4,
+      'extras/organ': 7.5,
+      'extras/tamb': 4.5
+    },
+    punk: { 'two/crunch': -4.5, 'guitar/crunch': -4, 'extras/tamb': 4, 'extras/organ': 6.5 },
+    rock: {
+      'bass/synth': 2,
+      'keys/piano': -2,
+      'keys/rhodes': -2,
+      'guitar/clean': -2,
+      'guitar/steel': -1.5,
+      'guitar/driven': -6.5,
+      'extras/shaker': -4.5
+    },
+    bossa: { 'keys/rhodes': -5, 'guitar/archtop': -7, 'extras/congas': -9.5, 'extras/surdo': -11 },
+    samba: { 'bass/ebass': 1, 'guitar/steel': -3.5 },
+    son: { 'bass/ebass': 1, 'keys/rhodes': -4.5, 'guitar/nylon': -4.5, 'guitar/steel': -9.5 },
+    bolero: { 'bass/ebass': 1.5, 'keys/rhodes': -1.5, 'guitar/archtop': -8, 'extras/clave': -4 },
+    chacha: {
+      'bass/ebass': 1.5,
+      'keys/rhodes': -1.5,
+      'guitar/nylon': -2,
+      'guitar/clean': -3.5,
+      'guitar/archtop': -8.5,
+      'extras/shaker': -3.5
+    },
+    reggaeton: { 'bass/ebass': -2.5, 'keys/piano': 5.5, 'guitar/nylon': -3, 'guitar/clean': -6 },
+    cumbia: { 'bass/upright': -2.5, 'keys/piano': 3.5, 'guitar/clean': -2, 'guitar/nylon': -1, 'guitar/strat': -2.5, 'extras/shaker': -2.5 }
+  };
+  const own = (style, row) => (((CT.LINEUP[style.id] || {})[row] || {}).sounds || [])[0];
+
+  Object.assign(P, {
+    // the sound a row plays now. MIDI plays the part as the style's own sound would.
+    soundOf(row) {
+      const s = this.opts[CT.rowOpt('s', row)];
+      return !s || s === 'midi' ? own(this.style, row) : s;
+    },
+    ownSound(row) {
+      return this.soundOf(row) === own(this.style, row);
+    },
+    // which row a channel belongs to
+    rowOfBus(name) {
+      const p = (this.style.players || []).find(p => (p.bus || p.kind) === name);
+      if (p) return p.row === 'organ' ? 'extras' : p.row;
+      if (name === 'g1') return this.style.id === 'gypsy' ? 'two' : 'guitar';
+      return { bass: 'bass', ebass: 'bass', synth: 'bass', piano: 'keys', g2: 'guitar', kit: 'drums' }[name] || name.split('/')[0];
+    },
+    // the mixer channel a row's sound goes through, opened the first time it plays
+    soundBus(row, sound) {
+      if (!this.rb) this.openRecorded(this.cfg);
+      const B = this.rb,
+        st = this.style,
+        player = (st.players || []).find(p => (p.row === 'organ' ? 'extras' : p.row) === row);
+      let name = { piano: 'piano', upright: 'bass' }[sound];
+      if (!name && player && (sound === own(st, row) || sound === player.kind)) name = player.bus || player.kind;
+      if (!name && B[sound]) name = sound;
+      if (!name && row === 'guitar' && sound === 'archtop' && B.g1) name = 'g1';
+      if (!name || !B[name]) name = row + '/' + sound;
+      if (!B[name]) {
+        const [kind, ...set] = CHANNEL[sound];
+        // a second guitar sits across from the first
+        if (row === 'two' || row === 'guitar') set[1] = row === 'two' ? -0.55 : CT.LINEUP[st.id].two ? 0.55 : -0.25;
+        B[name] = this.makeBus(kind, set);
+        this.balance(name, true);
+      }
+      return B[name];
+    },
+    // how loud a channel plays: the Settings level, the row's slider, and what evens this sound out with the style's own
+    balance(name, now) {
+      const B = this.rb[name],
+        L = this.cfg.levels,
+        row = this.rowOfBus(name),
+        organ = row === 'extras' && /organ/.test(name),
+        kg = this.keysGain == null ? 1 : this.keysGain,
+        base = row === 'bass' ? L.bass / 0.75 : row === 'drums' || (row === 'extras' && !organ) ? L.drums / 0.8 : (L.keys * kg) / 0.7,
+        vol = this.opts[CT.rowOpt('v', row)],
+        id = this.style.id,
+        beside = row === 'guitar' && !this.style.stage && this.isGuest('guitar'),
+        trim = row === 'extras' ? (organ ? trimDb(id, row, 'organ') : 0) : trimDb(id, beside ? 'beside' : row, this.soundOf(row)),
+        v = base * (vol == null ? 1 : vol) * Math.pow(10, trim / 20);
+      if (now) B.vol.gain.value = v;
+      else B.vol.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
+    },
+
+    // ---- keys: a chord on whichever keyboard is chosen, for the parts written for another
+    playKeys(sound, t, notes, dur, v, o) {
+      o = o || {};
+      if (sound === 'piano') return this.pianoChord(t, notes, dur, v, { rel: o.rel, spread: o.spread || undefined });
+      if (sound === 'rhodes') return this.epiano(t, notes, dur, v, { spread: o.spread > 0.011 ? o.spread : 0 });
+      const low = notes.slice().sort((a, b) => a - b);
+      low.slice(-4).forEach((m, i) => this.clav(t + i * 0.002, m, Math.min(dur, 1.2), Math.min(1, v * 1.15)));
+    },
+
+    // ---- guitar
+    guitarKind(row) {
+      return KIND[this.soundOf(row)];
+    },
+    guitarReady(row) {
+      return this.midi('Guitar', row) || CT.hasRecorded(INST[this.soundOf(row)]);
+    },
+    // a chord given as notes only: neighbouring strings, highest note on the top one
+    onStrings: notes => notes.map((m, i) => [notes.length - i + (notes.length < 4 && notes[notes.length - 1] < 62 ? 1 : 0), m])
+  });
+  const trimDb = (id, row, sound) => (TRIM[id] || {})[row + '/' + sound] || 0;
+  Object.assign(CT, { TRIM, trimDb, guitarKinds: KIND });
+})();
+
+// The parts of the instruments a style didn't have to begin with (lineup.js): a guitar beside the piano, a piano beside the
+// guitar, an organ pad, hand percussion. They stay out of the way of the style's own players: short and soft, or held.
+(function () {
+  const P = CT.Band.prototype;
+  const { gauss } = CT.util;
+
+  // Chords: a list of bars, played round and round, each [beat, length, touch, how busy the row must be, top note (keys) or
+  // stroke (guitar)]. Styles in twelve pulses count pulses.
+  const FOUR = [
+      [0, 0.62, 0.4, 0.3],
+      [1, 0.5, 0.52],
+      [2, 0.62, 0.4, 0.3],
+      [3, 0.5, 0.52],
+      [3.5, 0.2, 0.3, 0.75, 'u']
+    ],
+    OFFBEATS = [
+      [0.5, 0.24, 0.5],
+      [1.5, 0.24, 0.54, 0.35],
+      [2.5, 0.24, 0.5],
+      [3.5, 0.24, 0.54, 0.6]
+    ];
+  const GUITAR = {
+    // four to the bar, a little more on 2 and 4
+    jazz: [FOUR],
+    ballad: [
+      [[2, 1.9, 0.36]],
+      [[0, 3.6, 0.38, 0.3]],
+      [[2, 1.4, 0.36]],
+      [
+        [1, 0.9, 0.32, 0.75],
+        [2, 1.9, 0.38, 0.3]
+      ]
+    ],
+    waltz: [
+      [
+        [1, 0.5, 0.46],
+        [2, 0.5, 0.42, 0.3]
+      ],
+      [
+        [0, 0.5, 0.36, 0.75],
+        [1, 0.5, 0.46],
+        [2, 0.5, 0.42, 0.3]
+      ]
+    ],
+    modern: [
+      [
+        [1.5, 0.3, 0.44],
+        [3, 0.9, 0.46, 0.4]
+      ],
+      [[2.5, 1.3, 0.46, 0.3]],
+      [
+        [0.5, 0.3, 0.42, 0.75],
+        [1.5, 0.3, 0.44],
+        [3.5, 0.3, 0.44, 0.4]
+      ],
+      [[2, 1.8, 0.44]]
+    ],
+    afro: [
+      [
+        [3, 0.8, 0.44],
+        [5, 0.8, 0.4, 0.4],
+        [9, 0.8, 0.44],
+        [11, 0.8, 0.38, 0.75]
+      ]
+    ],
+    lofi: [
+      [[2.5, 1.3, 0.4]],
+      [
+        [0.5, 0.3, 0.34, 0.75],
+        [1.5, 2.2, 0.4, 0.4]
+      ],
+      [],
+      [[2, 1.8, 0.42, 0.3]]
+    ],
+    neosoul: [
+      [[3, 0.3, 0.4, 0.3]],
+      [
+        [1, 0.3, 0.4],
+        [2.75, 1, 0.42, 0.6]
+      ],
+      [[3, 0.3, 0.4, 0.3]],
+      [
+        [1.5, 0.3, 0.38, 0.75],
+        [2.5, 0.4, 0.4],
+        [3.25, 0.7, 0.44]
+      ]
+    ],
+    gospel: [
+      [
+        [3, 1, 0.46],
+        [5, 0.6, 0.34, 0.75, 'u'],
+        [9, 1, 0.46],
+        [11, 0.6, 0.34, 0.6, 'u']
+      ]
+    ],
+    slowblues: [
+      [
+        [3, 0.9, 0.42],
+        [9, 0.9, 0.42]
+      ],
+      [
+        [3, 0.9, 0.42, 0.3],
+        [8, 0.7, 0.36, 0.6],
+        [9, 2.2, 0.46]
+      ]
+    ],
+    son: [
+      [
+        [1, 0.3, 0.46],
+        [2, 0.6, 0.5],
+        [3.5, 0.4, 0.46, 0.4]
+      ],
+      [
+        [0.5, 0.3, 0.46, 0.75],
+        [1.5, 0.6, 0.5],
+        [2.5, 0.3, 0.44, 0.6],
+        [3, 0.6, 0.48]
+      ]
+    ],
+    chacha: [
+      [
+        [1, 0.3, 0.48],
+        [3, 0.3, 0.48],
+        [3.5, 0.3, 0.42, 0.6, 'u']
+      ]
+    ],
+    cumbia: [
+      [
+        [1, 0.3, 0.48],
+        [1.5, 0.2, 0.36, 0.4, 'u'],
+        [3, 0.3, 0.48],
+        [3.5, 0.2, 0.36, 0.6, 'u']
+      ]
+    ],
+    reggaeton: [
+      [
+        [0, 0.6, 0.44, 0.3],
+        [0.75, 0.6, 0.42],
+        [1.5, 0.4, 0.44],
+        [2, 0.6, 0.42, 0.6],
+        [2.75, 0.6, 0.42],
+        [3.5, 0.4, 0.44, 0.4]
+      ]
+    ]
+  };
+  // an accompaniment to the guitar: a few chords, then room
+  const KEYS = {
+    soul: [
+      [[0, 1.6, 0.52, null, 69]],
+      [
+        [2.5, 0.3, 0.5, 0.4, 72],
+        [3.5, 0.4, 0.54, null, 71]
+      ],
+      [[0, 1.6, 0.5, 0.3, 67]],
+      [
+        [1.5, 0.3, 0.5, 0.75, 69],
+        [2.5, 0.3, 0.52, null, 72],
+        [3, 0.8, 0.54, null, 74]
+      ]
+    ],
+    rock: [
+      [
+        [0, 3.6, 0.44, null, 67],
+        [2.5, 1.3, 0.38, 0.75, 71]
+      ],
+      [
+        [0, 1.9, 0.42, 0.3, 67],
+        [2, 1.8, 0.42, null, 69]
+      ]
+    ],
+    samba: [
+      [
+        [0.5, 0.25, 0.5, null, 69],
+        [1.5, 0.25, 0.52, 0.4, 69],
+        [2, 0.3, 0.46, 0.75, 67],
+        [3.5, 0.45, 0.54, null, 72]
+      ],
+      [
+        [1, 0.3, 0.48, 0.4, 71],
+        [2.5, 0.9, 0.54, null, 69]
+      ]
+    ],
+    cumbia: [OFFBEATS.map(e => e.concat(67)), OFFBEATS.map((e, i) => e.concat(i > 1 ? 71 : 67))]
+  };
+
+  // Percussion: rows of the hands in latin-kit.js, 1 to 9 for how hard, sixteen to a bar, or twelve where the style counts
+  // pulses. Several strings are bars one after the other.
+  const CONGAS = { heel: ['4.......4.......'], tip: ['..3...3...3.....'], slap: ['....5...........'], open: ['............6.6.'] };
+  const PERC = {
+    tamb: { 16: { jingle: ['....6.......6...'] }, 12: { jingle: ['...6.....6..'] } },
+    shaker: { 16: { shake: ['5.3.6.3.5.3.6.3.'] }, 12: { shake: ['533633533633'] } },
+    congas: { 16: CONGAS },
+    bongos: { 16: { bhi: ['5...4...5.......', '5...4...5.3.....'], btip: ['..3...3...3...3.'], blo: ['............4...'] } },
+    cowbell: { 16: { bell: ['6...5...6...5...'] } },
+    clave: { 16: { clave: ['....6...6.......', '6.....6.....6...'] } },
+    surdo: { 16: { surdo: ['....6.......6...'], surdo2: ['4...............'] } }
+  };
+  // the stroke of each that marks the backbeat in other meters
+  const MAIN = {
+    tamb: 'jingle',
+    shaker: 'shake',
+    congas: 'open',
+    bongos: 'bhi',
+    cowbell: 'bell',
+    clave: 'clave',
+    surdo: 'surdo',
+    guiro: 'gshort',
+    agogo: 'agohi',
+    tamborim: 'tamb',
+    cuica: 'cuica',
+    timbales: 'timdamp'
+  };
+  // where a style asks for something else
+  const OWN_PERC = {
+    rnb: { shaker: { 16: { shake: ['5243524352435243'] } } },
+    neosoul: { shaker: { 16: { shake: ['5243524352435243'] } } },
+    funk: { congas: { 16: Object.assign({}, CONGAS, { slap: ['....5..3........'], tumba: ['..........4.....'] }) } },
+    road: { cowbell: { 16: { bell: ['6...6...6...6...'] } } }
+  };
+  CT.guestRows = x => Object.keys(PERC[x][16]).concat(x === 'shaker' ? 'up' : [], x === 'congas' ? 'tumba' : []);
+
+  const twelve = (band, M) => M.triplets || M.id === '12/8' || (band.style.id === 'afro' && M.id === '4/4');
+
+  Object.assign(P, {
+    // does this row need a part from here?
+    isGuest(row) {
+      const st = this.style,
+        players = st.players || [];
+      if (!CT.rowOn(this.opts, st.id, row)) return false;
+      if (row === 'extras') return CT.extraOn(this.opts, 'organ') && !players.some(p => p.row === 'organ');
+      if (st.stage) return !players.some(p => p.row === row);
+      // jazz and Lo-fi comp on one instrument; beside the keys the guitar is a guest
+      return row === 'guitar' && st.id !== 'gypsy' && !!this.opts.keys;
+    },
+
+    // everything the guests play in this bar. info: { t0, spb, meter, beats, segs, next, swing }
+    guests(info) {
+      const o = this.opts,
+        id = this.style.id,
+        M = info.meter || CT.METERS['4/4'],
+        X = this.barContext(info, M, info.beats || M.beats),
+        pulses = twelve(this, M),
+        // where a position falls: pulses are even, beats take the swing
+        unit = pulses ? M.beats / 12 : 1,
+        at = p => (pulses ? info.t0 + p * unit * X.spb : X.at(p)),
+        whole = pulses || M.id === '4/4' || (M.id === '3/4' && id === 'waltz');
+      const chords = (row, list, play) => {
+        const amt = o[CT.rowOpt('b', row)],
+          bar = whole
+            ? list[X.n % list.length]
+            : // other meters: one chord a group, without the first
+              M.starts.slice(row === 'guitar' ? 1 : 0).map(s => [s * M.q, 0.5 * M.q * 2, 0.44, null, row === 'guitar' ? 'd' : 67]);
+        bar.forEach(([p, d, v, q, how]) => {
+          const b = p * unit;
+          if ((q != null && q > amt + 1e-6) || b >= X.beats - 1e-6) return;
+          const late = pulses ? p % 3 > 1.9 : p % 1 > 0.4,
+            here = X.chordAt(b),
+            next = X.chordAt(b + 0.55),
+            c = late && !CT.sameChord(here, next) ? next : here;
+          if (!c) return;
+          const t = at(p) + this.lean('guest-' + row, 3, 1.5),
+            end = Math.min(p + d, X.lasts(b, c) / unit);
+          play(t, c, Math.max(0.07, at(end) - at(p)), v * X.a * (1 + gauss() * 0.04), how);
+        });
+      };
+      if (this.isGuest('guitar')) {
+        let list = GUITAR[id];
+        if (id === 'gospel' && !pulses) list = list.map(l => l.map(e => [Math.round((e[0] / 3) * 2) / 2, e[1] / 3].concat(e.slice(2))));
+        chords('guitar', list, (t, c, secs, v, how) => this.guestStrum(t, c, secs, v, how === 'u' ? 'u' : 'd'));
+      }
+      if (this.isGuest('keys'))
+        chords('keys', KEYS[id], (t, c, secs, v, top) => this.playKeys(this.soundOf('keys'), t, CT.shellUnder(c, top), secs, v));
+      if (this.isGuest('extras')) this.guestOrgan(X);
+      this.guestPerc(X, M, at, pulses);
+    },
+    guestStrum(t, c, secs, v, how, x) {
+      const s = CT.nextShape(this.guestHand, c, true, 0),
+        strings = s.strings || [4, 3, 2, 1].slice(-s.notes.length);
+      this.hit(
+        'guitar',
+        null,
+        t,
+        s.notes.map((m, i) => [strings[i], m]),
+        secs,
+        v,
+        how,
+        x
+      );
+    },
+
+    // The organ holds each chord. At the sparse end it leaves the first half of every eight bars alone, at the busy end it
+    // strikes long chords again halfway.
+    guestOrgan(X) {
+      const amt = this.opts.bExtras;
+      if (amt < 0.3 && X.n % 8 < 4) return;
+      X.segs.forEach(s => {
+        const len = Math.min(s.d, X.beats - s.b);
+        if (!s.c || len <= 0) return;
+        const N = CT.organPad(s.c, 67, true),
+          halves = amt > 0.7 && len >= 4 ? [0, len / 2] : [0];
+        halves.forEach((h, i) => {
+          const t = X.at(s.b + h),
+            secs = (len / halves.length) * X.spb;
+          this.organ(t + 0.01, N, secs * (i || halves.length < 2 ? 0.95 : 0.8), 0.5 * X.a, '808000000', {
+            swell: secs > 1.5 ? secs * 0.6 : 0
+          });
+        });
+      });
+    },
+
+    guestPerc(X, M, at, pulses) {
+      const id = this.style.id;
+      CT.LINEUP[id].extras.forEach(({ id: x }) => {
+        if (!MAIN[x] || !CT.extraOn(this.opts, x)) return;
+        if (M.id === '4/4' && CT.latinOwns(id, x)) return; // part of the style's groove
+        if (x === 'tamb' && (this.style.drumSet || {}).tamb && (pulses || M.id === '4/4') && (M.id !== '12/8' || this.style.triplets))
+          return; // in its drum part
+        if (id === 'afro' && x !== 'shaker') return;
+        const n = pulses ? 12 : 16,
+          rows = ((OWN_PERC[id] || {})[x] || PERC[x] || {})[n];
+        const hit = (k, t, v) =>
+          this.latinHit(k, t + this.lean('guest-' + x, 2, 0.8), v * X.a * (1 + gauss() * 0.05), CT.trimDb(id, 'extras', x));
+        if (rows && (pulses || M.id === '4/4')) {
+          for (const k in rows)
+            [...rows[k][X.n % rows[k].length]].forEach((c, i) => {
+              const b = pulses ? i : i / 4;
+              if (c === '.' || (pulses ? (i * M.beats) / 12 : b) >= X.beats - 1e-6) return;
+              const step = pulses || /[1-9]{2}/.test(rows[k][0]) ? 1 : 2;
+              hit(k === 'shake' && (i / step) % 2 ? 'up' : k, at(b), +c / 9);
+            });
+          return;
+        }
+        // other meters: the shaker on every upbeat too, the rest where the backbeat falls
+        if (x === 'shaker')
+          for (let i = 0; i < (M.unit === 4 ? M.n * 2 : M.n); i++) {
+            const b = M.unit === 4 ? i / 2 : i * M.q;
+            if (b < X.beats - 1e-6) hit(i % 2 ? 'up' : 'shake', X.at(b), i % 2 ? 0.35 : 0.55);
+          }
+        else M.S.forEach(p => p * M.q < X.beats - 1e-6 && hit(MAIN[x], X.at(p * M.q), 0.6));
+      });
+    },
+
+    // the last chord of a song
+    guestEnd(t, c, ring) {
+      const secs = Math.min(ring, 5);
+      if (this.isGuest('guitar')) this.guestStrum(t + 0.03, c, secs, 0.42, 'd', { sp: 0.02, rel: 0.2 });
+      if (this.isGuest('keys')) this.playKeys(this.soundOf('keys'), t + 0.02, CT.shellUnder(c, 67), secs, 0.46, { spread: 0.03, rel: 0.5 });
+      if (this.isGuest('extras')) this.organ(t + 0.01, CT.organPad(c, 67, true), secs, 0.45, '808000000', { roll: 0.02 });
+    }
+  });
+})();
+
 // Plays the Contemporary, Latin and Practice styles a bar at a time. A style's parts are registered with
 // CT.addStage(id, { '4/4': fn, '12/8': fn, ... }), one function a time signature, called with the bar X (barContext in
 // jazz.js) and the band as `this`; '*' serves every meter. A meter with no function of its own uses the shared groove in meters.js, through
@@ -16121,6 +17276,8 @@ CT.LATIN = {
     }
     this.applyMix();
     this.markPhrase(info.t0, beats * info.spb);
+    this.br = o.cymbal === 'brushes';
+    this.guests(Object.assign({}, info, { meter: M, beats }));
     const X = this.barContext(info, M, beats),
       pulses = M.unit === 8, // written in eighths of the bar's own meter
       u = pulses ? M.q : 1,
@@ -16135,8 +17292,7 @@ CT.LATIN = {
         r = x - beat;
       return X.off === 0.5 ? x : beat + (r < 0.5 ? (r / 0.5) * X.off : X.off + ((r - 0.5) / 0.5) * (1 - X.off));
     };
-    const both = this.plays(0) && this.plays(1),
-      busy = o.busyOn || 'first';
+    const rows = (st.players || []).map(p => (p.row === 'organ' ? 'extras' : p.row));
     Object.assign(X, {
       u,
       len: beats / u, // the bar's length in the units its parts are written in: beats, or pulses in eighth meters
@@ -16145,11 +17301,11 @@ CT.LATIN = {
       at: b => info.t0 + X.place(b) * info.spb,
       sec: Math.floor(this.barNo / 8) % 2, // the second eight bars of every sixteen open up
       sec4: Math.floor(this.barNo / 4) % 2, // the second four of every eight
-      // how busy each instrument is: the slider moves the first one unless the options say otherwise
-      busy: [0, 1].map(i => (!both || busy === 'both' || (busy === 'second') === !!i ? X.amt : 0.5)),
+      busy: rows.map(r => o[CT.rowOpt('b', r)]), // how busy each of the style's own instruments is
       on: (i, q) => q == null || q <= X.busy[i] + 1e-6
     });
     this.gateWin = beats < M.beats ? [info.t0 - 0.3 * info.spb, info.t0 + beats * info.spb - 0.01, 0] : null;
+    if (o.drums) [0, 2].forEach(b => this.stir(info.t0 + (b * beats * info.spb) / 4, (beats * info.spb) / 2));
     try {
       part.call(this, X);
     } finally {
@@ -16164,23 +17320,27 @@ CT.LATIN = {
   Object.assign(P, {
     // is the style's first (0) or second (1) chord instrument switched on?
     plays(i) {
-      return !!(this.style.players || [])[i] && this.opts[i ? 'second' : 'first'] !== false;
+      const p = (this.style.players || [])[i];
+      return !!p && (p.row === 'organ' ? CT.extraOn(this.opts, 'organ') : !!this.opts[p.row]);
     },
 
     // ---- drums: rows of 1 to 9 for how hard, '.' for a rest. ms moves one drum against the beat.
-    // k kick, s snare, g ghost, x cross-stick, h closed hat, o open hat, p foot hat, r ride, n snap, y shaker,
+    // k kick, s snare, g ghost, x cross-stick, h closed hat, o open hat, p foot hat, r ride, n snap,
     // t tambourine, c crash, f tom.
     drumRows(X, rows, ms) {
-      const o = this.opts;
-      if (!o.drums) return;
-      const st = this.style;
+      const o = this.opts,
+        st = this.style,
+        tamb = CT.extraOn(o, 'tamb');
+      if (!o.drums) rows = { t: rows.t || '' };
+      if (!tamb) rows = Object.assign({}, rows, { t: '' });
       // the MIDI kit plays the older groove of the styles that had one
-      if (this.midi('Drums') && st.midiGroove && X.M.id === '4/4') {
+      if (o.drums && this.midi('Drums') && st.midiGroove && X.M.id === '4/4') {
         const n = this.drumBar,
-          cymbal = o.cymbal === 'auto' ? (st.id === 'bossa' ? 'shaker' : 'hat') : o.cymbal;
+          cymbal = this.timekeeper(X);
         if (st.id === 'funk') this.funkSetup();
         this.inFeel(X.info, o.feel, d => this.drumPart(d, { cymbal }));
-        return (this.drumBar = n);
+        this.drumBar = n;
+        rows = { t: rows.t || '' };
       }
       this.inFeel(X.info, st.feels && !st.feels.length ? 'four' : o.feel, d => {
         for (const k in rows) {
@@ -16194,21 +17354,24 @@ CT.LATIN = {
         }
       });
     },
-    // the Timekeeping option: auto plays the hat and the ride where they are written
-    drumStroke(k, t, v, b, X) {
+    // The drums setting. The mix plays the hat and the ride where they are written; a part without a ride moves its hats to
+    // the ride for the second eight bars of every sixteen.
+    timekeeper(X) {
       const cy = this.opts.cymbal;
-      if ('hory'.includes(k)) {
+      return cy !== 'auto' || this.style.rides ? cy : X.sec ? 'ride' : 'hat';
+    },
+    drumStroke(k, t, v, b, X) {
+      const cy = this.timekeeper(X);
+      if (this.br && 'hor'.includes(k)) return; // the brush circles keep the time
+      if ('hor'.includes(k)) {
         if (cy === 'none') return;
-        if (k === 'y' && (cy === 'hat' || cy === 'ride')) return;
-        if (k === 'h' && cy === 'shaker') return;
         if (k !== 'r' && cy === 'ride') return X.u !== 1 || (b * 2) % 1 === 0 ? this.ride(t, Math.min(v * 0.9, 0.7)) : null;
         if (k === 'r' && cy === 'hat') k = 'h';
       }
       if (k === 'g') this.snare(t, v, true);
       else if (k === 'o') this.hat(t, v, true);
       else if (k === 'p') this.hat(t, v, false, true);
-      else
-        this[{ k: 'kick', s: 'snare', x: 'xstick', h: 'hat', r: 'ride', n: 'snap', y: 'shaker', t: 'tamb', c: 'crash', f: 'tom' }[k]](t, v);
+      else this[{ k: 'kick', s: 'snare', x: 'xstick', h: 'hat', r: 'ride', n: 'snap', t: 'tamb', c: 'crash', f: 'tom' }[k]](t, v);
     },
 
     // ---- bass: [beat, length, degree, touch]. Degrees R 2 3 4 5 6 7 8, -5 and -7 below the root, b5; '<' leans a half
@@ -16217,7 +17380,7 @@ CT.LATIN = {
     bassLine(X, pick, o) {
       if (!this.opts.bass) return;
       o = o || {};
-      const upright = this.style.bass === 'upright',
+      const upright = this.soundOf('bass') === 'upright',
         lo = o.lo || (upright ? 31 : 28),
         hi = upright ? 45 : 52;
       X.segs.forEach((s, k) => {
@@ -16353,7 +17516,7 @@ CT.LATIN = {
         J = this.jazzState();
       let done = false;
       (this.style.players || []).forEach((p, i) => {
-        if (!this.plays(i) || (done && !end)) return;
+        if (!this.plays(i) || (done && !end && p.row !== 'guitar')) return;
         done = true;
         const roll = end ? { spread: 0.03, rel: 0.5 } : null;
         if (p.kind === 'rhodes') this.epiano(t, CT.pianoVoicing(J, c, end ? 'd' : 'A', 0), dur, v, roll);
@@ -16361,21 +17524,13 @@ CT.LATIN = {
         else if (p.kind === 'organ') this.organ(t, CT.organPad(c, 68), Math.min(dur, 6), v * 1.1, p.stops, end ? { roll: 0.02 } : null);
         else if (p.kind === 'clav')
           CT.shellUnder(c, 66).forEach((m, k) => this.clav(t + k * 0.002, m, Math.min(dur, end ? 1 : 0.3), v * 1.1));
-        else if (p.kind === 'heavy')
-          p.bus.forEach(b => this.hit(b, 'heavy', t, CT.powerChord(c), dur, v * 1.4, 'd', end ? { rel: 0.4 } : null));
-        else
-          this.hit(
-            p.kind === 'nylon' ? 'nylon' : p.bus[0],
-            p.sound || p.kind,
-            t,
-            this.gripFor(c, !end),
-            dur,
-            v,
-            'd',
-            end ? { sp: 0.02, rel: 0.2 } : null
-          );
+        else if (p.kind === 'heavy') this.hit(p.bus, 'heavy', t, CT.powerChord(c), dur, v * 1.4, 'd', end ? { rel: 0.4 } : null);
+        else this.hit(p.bus, p.sound || p.kind, t, this.gripFor(c, !end), dur, v, 'd', end ? { sp: 0.02, rel: 0.2 } : null);
       });
-      if (end) this.flushGuitars();
+      if (end) {
+        this.guestEnd(t, c, dur);
+        this.flushGuitars();
+      }
     },
 
     // the last chord of a song. The kit's own ending is in stage-kits.js.
@@ -16387,7 +17542,7 @@ CT.LATIN = {
       if (o.drums && !this.style.noDrums) this.kitEnd(t) || (this.kick(t, 0.7), this.crash(t, 0.4));
       if (o.bass && this.style.bass) {
         const root = bassChord(c).root,
-          lo = this.style.bass === 'upright' ? 31 : 28;
+          lo = this.soundOf('bass') === 'upright' ? 31 : 28;
         this.stageBass(t, lo + mod(root - lo, 12), info.ring * 0.7, 0.78, { rel: 0.4 });
       }
       this.stageChord(t + 0.01, c, Math.min(info.ring, 5), 0.5, { rolled: true });
@@ -17245,8 +18400,8 @@ CT.LATIN = {
     [3.5, 0.45, 0.64, 'u', 0.45]
   ];
   // a chord change with no stroke of its own gets one
-  function withChanges(X, list) {
-    const more = X.segs.filter(s => s.c && s.b > 0 && s.b < X.len && !list.some(e => X.on(0, e[4]) && Math.abs(e[0] - s.b) < 0.3));
+  function withChanges(X, list, i) {
+    const more = X.segs.filter(s => s.c && s.b > 0 && s.b < X.len && !list.some(e => X.on(i || 0, e[4]) && Math.abs(e[0] - s.b) < 0.3));
     return list.concat(more.map(s => [s.b, Math.min(1.3, s.d), 0.72, 'd'])).sort((a, b) => a[0] - b[0]);
   }
   addStage('road', {
@@ -17258,9 +18413,11 @@ CT.LATIN = {
           const c = X.chordAt(b);
           if (c && X.on(0, q)) this.hit('gtr', 'heavy', X.at(b) + this.lean('g1', 2, 1.3), powerChord(c), d * X.spb, v * X.a, how);
         });
+      }
+      if (this.plays(1))
         for (let i = 0; i < 8; i++) {
           const c = X.chordAt(i / 2);
-          if (c && i / 2 < X.len && X.on(0, i % 2 ? 0.45 : 0.3))
+          if (c && i / 2 < X.len && X.on(1, i % 2 ? 0.45 : 0.3))
             this.hit(
               'gtr2',
               'heavy',
@@ -17275,7 +18432,6 @@ CT.LATIN = {
               }
             );
         }
-      }
       this.bassLine(
         X,
         (c, next, moves) => {
@@ -17454,33 +18610,37 @@ CT.LATIN = {
     '4/4'(X) {
       const open = X.sec,
         fill = X.n % 8 === 7;
-      if (this.plays(0))
-        ['gtr', 'gtr2'].forEach((g, i) => {
-          const t = b => X.at(b) + this.lean('g' + (i + 1), i ? 3 : -1, 1.6);
-          if (open)
-            withChanges(X, [
+      ['gtr', 'gtr2'].forEach((g, i) => {
+        if (!this.plays(i)) return;
+        const t = b => X.at(b) + this.lean('g' + (i + 1), i ? 3 : -1, 1.6);
+        if (open)
+          withChanges(
+            X,
+            [
               [0, 1.5, 0.85, 'd'],
               [1, 0.5, 0.66, 'd', 0.75],
               [1.5, 1, 0.74, 'u'],
               [2.5, 0.5, 0.7, 'd', 0.4],
               [3, 0.5, 0.74, 'd', 0.4],
               [3.5, 0.5, 0.7, 'u', 0.4]
-            ]).forEach(([b, d, v, how, q]) => {
-              const c = X.chordAt(b);
-              if (c && X.on(0, q)) this.hit(g, 'heavy', t(b), powerChord(c), X.spb * d, v * X.a, how);
-            });
-          else if (!i || X.n >= 4 || X.on(0, 0.75))
-            // the second guitar waits four bars
-            for (let e = 0; e < 8; e++) {
-              const c = X.chordAt(e / 2),
-                loud = e === 0 || (X.pos === 3 && e > 5);
-              if (c && e / 2 < X.len && X.on(0, e % 2 ? 0.25 : null))
-                this.hit(g, 'heavy', t(e / 2), powerChord(c), X.spb * 0.48, (loud ? 0.8 : e % 2 ? 0.52 : 0.6) * X.a, loud ? 'd' : 'm', {
-                  ring: 0.075,
-                  sp: 0.002
-                });
-            }
-        });
+            ],
+            i
+          ).forEach(([b, d, v, how, q]) => {
+            const c = X.chordAt(b);
+            if (c && X.on(i, q)) this.hit(g, 'heavy', t(b), powerChord(c), X.spb * d, v * X.a, how);
+          });
+        else if (!i || X.n >= 4 || X.on(1, 0.75) || !this.plays(0))
+          // the second guitar waits four bars
+          for (let e = 0; e < 8; e++) {
+            const c = X.chordAt(e / 2),
+              loud = e === 0 || (X.pos === 3 && e > 5);
+            if (c && e / 2 < X.len && X.on(i, e % 2 ? 0.25 : null))
+              this.hit(g, 'heavy', t(e / 2), powerChord(c), X.spb * 0.48, (loud ? 0.8 : e % 2 ? 0.52 : 0.6) * X.a, loud ? 'd' : 'm', {
+                ring: 0.075,
+                sp: 0.002
+              });
+          }
+      });
       this.bassLine(X, (c, next, moves) => eighths(0.9, 0.8, X.pos === 3 && moves && '<'), { ms: 1 });
       this.drumRows(
         X,
@@ -21293,8 +22453,7 @@ CT.LATIN = {
   CT.kit = { timeLabel, timeIcon, I, glyph, seqGlyph, ring, stepper, pill, stepFace, coachHTML, coachPages, howStrip, legend, RUNG_SHORT };
 })();
 
-// Backing band pop-up: tempo, feel, instruments, cymbals and comping for each style.
-// sh: { type: 'style', where: 'free' | 'settings' | 'session', style }
+// Icons of the band: instruments, cymbals, note values and the buttons around them.
 (function () {
   const sv = (body, vb) => `<svg viewBox="${vb || '0 0 32 32'}" aria-hidden="true">${body}</svg>`;
   const IC = {
@@ -21331,6 +22490,9 @@ CT.LATIN = {
     shaker: sv(
       '<rect x="11" y="4" width="10" height="20" rx="5" transform="rotate(20 16 14)"/><path d="M8 26l2-1M24 6l-1.6 1.2M6 20l2 .3M26 10l-1.8.6"/>'
     ),
+    record: sv('<circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="4" class="f"/><path d="M8 16a8 8 0 0 1 8-8"/>'),
+    bell: sv('<path d="M12 6h8l4 19H8z"/><path d="M14 6V3h4v3"/>'),
+    chev: sv('<path d="M7 12l9 9 9-9"/>').replace('<svg', '<svg class="chev"'),
     play: sv('<path d="M10 7l15 9-15 9z" class="f"/>'),
     stop: sv('<rect x="9" y="9" width="14" height="14" rx="2" class="f"/>'),
     reset: sv('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'),
@@ -21339,20 +22501,37 @@ CT.LATIN = {
       '<path d="M5 9h13M24 9h3M5 23h3M14 23h13"/><circle cx="21" cy="9" r="3"/><circle cx="11" cy="23" r="3"/><path d="M5 16h7M18 16h9"/><circle cx="15" cy="16" r="3"/>'
     )
   };
-  const FEELS = [
-    ['half', 'Half'],
-    ['four', 'Four'],
-    ['double', 'Double']
+  CT.bandIcons = IC;
+})();
+
+// Band options sheet: one row an instrument (tap the icon to mute, the name to choose its sound, the setting on the right for
+// how busy it plays, the slider for its volume), then the groove, the time signature and the revert buttons.
+// sh: { type: 'style', where: 'free' | 'settings' | 'session', style, song, liveTempo }, plus what is open: menu, open (rows),
+// fold ('style' | 'groove' | 'time') and ask (revert all waits for a second tap)
+(function () {
+  const IC = CT.bandIcons;
+  const cap = t => t[0].toUpperCase() + t.slice(1);
+  const WORD = { drums: 'drums', bass: 'bass', keys: 'keys', two: 'guitar', guitar: 'guitar', extras: 'extras' };
+  const FEELS = ['half', 'four', 'double'];
+  // the drums setting
+  const TIME = [
+    ['hat', 'Hats', 'hat'],
+    ['ride', 'Ride', 'ride'],
+    ['brushes', 'Brushes', 'brushes'],
+    ['auto', 'Mix', 'mix']
   ];
-  const COMPS = [
-    ['keys', 'Keys'],
-    ['guitar', 'Guitar'],
-    ['none', 'Off']
-  ];
-  const hasBass = S => !S.stage || !!S.bass;
-  const CYM_ICON = { auto: 'mix', ride: 'ride', brushes: 'brushes', hat24: 'hat24', hat: 'hat', shaker: 'shaker', none: 'off' };
-  const tile = (act, attrs, icon, label, on, cls) =>
-    `<button class="so-tile${on ? ' on' : ''}${cls || ''}" data-act="${act}" ${attrs} aria-pressed="${on ? 'true' : 'false'}">${IC[icon]}<span>${label}</span></button>`;
+  // how busy: five words, with the places in two bars of eighths that the picture marks
+  const BUSY = ['Sparse', 'Light', 'Medium', 'Busy', 'Packed'],
+    HITS = [
+      [0, 11],
+      [0, 5, 11],
+      [0, 3, 8, 11, 13],
+      [0, 3, 5, 8, 9, 11, 14],
+      [0, 2, 3, 5, 6, 8, 10, 11, 13, 14]
+    ],
+    step = v => Math.min(4, Math.floor(v * 5));
+  // the instrument that plays the arpeggios of a style
+  const ARPS = { rock: ['guitar'], lofi: ['keys', 'guitar'], bossa: ['guitar'], rnb: ['keys'] };
 
   // time signature of what the pop-up is for: { choice, M }. A song (sh.song) has its own choice and falls back
   // to its chart; everything else uses the drill setting.
@@ -21373,107 +22552,195 @@ CT.LATIN = {
       .map(g => `<div class="so-lab">${g}</div><div class="${wrap || 'so-styles'}">${groups[g].map(button).join('')}</div>`)
       .join('');
   }
-  // the chord instruments of a style that are switched on: [volume option, name]
-  function playersOn(S, o) {
-    return S.players.map((p, i) => [i ? 'vComp2' : 'vComp', p.name, i ? 'second' : 'first', p.icon]).filter(p => o[p[2]]);
+  const btn = (act, cls, body, more) => `<button type="button" class="${cls}" data-act="${act}" ${more || ''}>${body}</button>`;
+  const pick = (act, on, body, more) => btn(act, 'so-st' + (on ? ' on' : ''), body, `aria-pressed="${!!on}" ${more || ''}`);
+  const toggle = (act, on, name, off) =>
+    btn(
+      act,
+      'so-tgb',
+      `<span class="tg${on ? ' on' : ''}"></span>`,
+      `role="switch" aria-checked="${!!on}" aria-label="${name}"${off ? ' disabled' : ''}`
+    );
+  const slider = (act, k, v, max, name) =>
+    `<input type="range" data-act="${act}" data-k="${k}" min="0" max="${max}" step="0.05" value="${v}" aria-label="${name}">`;
+  const bars = v => Array.from({ length: 16 }, (_, i) => `<u${HITS[step(v)].includes(i) ? ' class="h"' : ''}></u>`).join('');
+
+  const extrasOn = (id, o) => CT.LINEUP[id].extras.filter(x => CT.extraOn(o, x.id));
+  const extraIcon = x =>
+    x === 'organ'
+      ? 'organ'
+      : x === 'vinyl'
+        ? 'record'
+        : /bell|agogo/.test(x)
+          ? 'bell'
+          : /congas|bongos|timbales|surdo/.test(x)
+            ? 'drums'
+            : 'shaker';
+  function iconOf(id, o, row) {
+    if (row === 'two') return 'guitar';
+    if (row !== 'extras') return row;
+    const x = extrasOn(id, o)[0] || CT.LINEUP[id].extras[0];
+    return x ? extraIcon(x.id) : 'shaker';
+  }
+  function labelOf(id, o, row) {
+    if (row === 'extras') {
+      const on = extrasOn(id, o);
+      return on.length ? CT.EXTRAS[on[0].id] + (on.length > 1 ? ' + ' + (on.length - 1) : '') : 'Extras';
+    }
+    return soundName(id, row, row === 'drums' && id === 'lofi' ? 'midi' : o[CT.rowOpt('s', row)]);
+  }
+  function soundName(id, row, s) {
+    if (row === 'drums' && s === 'real') return id === 'click' ? 'Click' : CT.STYLES[id].group === 'Latin' ? 'Percussion' : 'Real drums';
+    return CT.SOUNDS[row][s];
+  }
+
+  // the setting on the right of a row and what it opens
+  function setting(sh, id, o, row) {
+    const S = CT.STYLES[id],
+      open = sh.open === row,
+      b = CT.rowOpt('b', row),
+      name = WORD[row],
+      button = (text, on, label) =>
+        btn(
+          'so-open',
+          'so-set' + (open && on ? ' open' : ''),
+          text + IC.chev,
+          `data-k="${row}" aria-expanded="${open && on}" aria-label="${label}"${on ? '' : ' disabled'}`
+        );
+    if (row === 'bass' || (row === 'extras' && (!CT.extraOn(o, 'organ') || S.noBusy))) return ['', ''];
+    if (row === 'drums') {
+      if (id === 'click') return ['', ''];
+      const cy = CT.CYMBALS[id],
+        has = k => cy.find(c => c === k || (k === 'hat' && c === 'hat24')),
+        now = TIME.find(t => has(t[0]) && has(t[0]) === o.cymbal),
+        none = cy.includes('none') ? [['none', id === 'afro' ? 'Bell only' : 'None', 'off']] : [],
+        list = TIME.concat(none);
+      if (cy.length < 2) return [button('Fixed', false, 'The cymbals are fixed in this style'), ''];
+      return [
+        button(now ? now[1] : none[0][1], true, 'Hats, ride, brushes or mix'),
+        `<div class="so-opts" style="grid-template-columns:repeat(${list.length},minmax(0,1fr))">${list
+          .map(t =>
+            pick(
+              'so-set',
+              o.cymbal === (has(t[0]) || t[0]),
+              IC[t[2]] + t[1],
+              `data-k="cymbal" data-v="${has(t[0]) || t[0]}"${has(t[0]) ? '' : ' disabled'}`
+            )
+          )
+          .join('')}</div>`
+      ];
+    }
+    if (S.noBusy) return [button('Fixed', false, 'This part is fixed in this style'), ''];
+    let more = `<div class="so-busy"><div class="so-bars" aria-hidden="true">${bars(o[b])}</div><span>Sparse</span>${slider('so-busy', b, o[b], 1, `How busy the ${name} part is`)}<span>Busy</span></div>`;
+    if ((ARPS[id] || []).includes(row)) {
+      const on = o.arp === 'on';
+      more += `<div class="so-line"><b>Arpeggios</b>${toggle('so-arp', on, 'Arpeggios')}${on ? `<small>Less</small><input type="range" data-act="so-num" data-k="arpAmt" min="0.05" max="1" step="0.05" value="${o.arpAmt}" aria-label="How often the part is arpeggios"><small>Always</small>` : ''}</div>`;
+    }
+    return [button(`<span>${BUSY[step(o[b])]}</span>`, true, `How busy the ${name} part is`), more];
+  }
+
+  function rowHTML(sh, id, o, row) {
+    const L = CT.LINEUP[id],
+      name = WORD[row],
+      extras = row === 'extras';
+    if (!(extras ? L.extras.length : L[row]))
+      return `<div class="so-in no"><span class="so-mute">${IC[iconOf(id, o, row)]}</span><span class="so-nm">No ${name} in this style</span></div>`;
+    const on = CT.rowOn(o, id, row),
+      label = labelOf(id, o, row),
+      menu = sh.menu === row,
+      [set, more] = setting(sh, id, o, row),
+      item = (act, v, sel, text, right) =>
+        btn(act, sel ? 'on' : '', `<span>${text}</span>${right || ''}`, `data-k="${row}" data-v="${v}" aria-pressed="${sel}"`),
+      sounds = extras ? [] : row === 'drums' && id === 'lofi' ? ['midi'] : L[row].sounds,
+      list = extras
+        ? L.extras.map(x =>
+            item('so-extra', x.id, CT.extraOn(o, x.id), CT.EXTRAS[x.id], `<small>${CT.extraOn(o, x.id) ? 'On' : 'Off'}</small>`)
+          )
+        : sounds.map(
+            (s, i) => (s === 'midi' && i ? '<hr>' : '') + item('so-sound', s, s === o[CT.rowOpt('s', row)], soundName(id, row, s))
+          ),
+      one = !extras && list.length < 2,
+      pair = L.two && (row === 'two' || row === 'guitar') ? `<i>${row === 'two' ? 1 : 2}</i>` : '';
+    return `<div class="so-in${on ? '' : ' dim'}" data-row="${row}">${btn('so-mute', 'so-mute' + (on ? '' : ' off'), IC[iconOf(id, o, row)] + pair, `data-k="${row}" aria-pressed="${!on}" aria-label="${on ? 'Mute' : 'Turn on'} ${name}"`)}
+      <div><div class="so-ln">${btn('so-menu', 'so-nm' + (menu ? ' open' : ''), `<span>${label}</span>${one ? '' : IC.chev}`, `data-k="${row}" aria-expanded="${menu}" aria-label="${label}: choose the ${name} sound"${one ? ' disabled' : ''}`)}${on ? set : '<span class="so-off">Off</span>'}</div>
+      ${slider('so-vol', CT.rowOpt('v', row), o[CT.rowOpt('v', row)], 1.5, `${label} volume`)}</div>${on && sh.open === row && more ? `<div class="so-more">${more}</div>` : ''}${menu ? `<div class="so-pop">${list.join('')}</div>` : ''}</div>`;
+  }
+
+  const fold = (sh, k, name, sum, body) =>
+    `<div class="so-fold">${btn('so-fold', sh.fold === k ? 'open' : '', `<b>${name}</b><span data-sum="${k}">${sum}</span>${IC.chev}`, `data-k="${k}" aria-expanded="${sh.fold === k}"`)}${sh.fold === k ? `<div class="so-in2">${body}</div>` : ''}</div>`;
+  const feelsOf = S => FEELS.filter(f => !S.feels || S.feels.includes(f));
+  const hasTempo = sh => sh.where === 'free' || !!sh.liveTempo;
+  // shuffle needs eighths to swing, so meters counted in eighths have none
+  const shuffles = (sh, S) => !S.noShuffle && meterOf(sh).M.unit !== 8;
+  function grooveSum(sh, api) {
+    const S = CT.STYLES[sh.style],
+      o = CT.styleOpts(sh.style);
+    return [
+      hasTempo(sh) && (o.bpm || api.defaultBpm(sh.style)) + ' bpm',
+      feelsOf(S).length && cap(o.feel) + ' feel',
+      o.shuffle && shuffles(sh, S) && 'shuffle'
+    ]
+      .filter(Boolean)
+      .join(', ');
+  }
+  function grooveHTML(sh, api) {
+    const id = sh.style,
+      S = CT.STYLES[id],
+      o = CT.styleOpts(id),
+      feels = feelsOf(S);
+    let h = '';
+    if (hasTempo(sh)) {
+      const def = api.defaultBpm(id),
+        bpm = o.bpm || def,
+        lo = Math.max(30, def - 100),
+        hi = def + 100;
+      h += `<div class="so-line"><b>Tempo</b>${btn('so-bpm-step', 'iconbtn', '−', 'data-v="-1" aria-label="Slower"')}<input class="so-bpm" type="number" inputmode="numeric" data-act="so-bpm-box" min="30" max="320" value="${bpm}" aria-label="Tempo in bpm">${btn('so-bpm-step', 'iconbtn', '+', 'data-v="1" aria-label="Faster"')}${btn('so-bpm-reset', 'so-reset' + (o.bpm != null && o.bpm !== def ? '' : ' hide'), `${IC.reset}<span>${def}</span>`, `aria-label="Back to ${def} bpm"`)}</div>
+        <input type="range" data-act="so-bpm" min="${lo}" max="${hi}" step="1" value="${Math.min(hi, Math.max(lo, bpm))}" aria-label="Tempo">`;
+    }
+    if (feels.length)
+      h += `<div class="so-line"><b>Feel</b><div class="so-opts" style="grid-template-columns:repeat(${feels.length},1fr)">${feels.map(f => pick('so-set', o.feel === f, cap(f), `data-k="feel" data-v="${f}"`)).join('')}</div></div>`;
+    if (!S.noShuffle) {
+      const can = shuffles(sh, S),
+        on = o.shuffle && can;
+      h += `<div class="so-line${can ? '' : ' dis'}"><b>Shuffle</b>${toggle('so-shuf', on, 'Shuffle', !can)}${on ? `<small>Light</small><input type="range" data-act="so-num" data-k="shufAmt" min="0.05" max="1" step="0.05" value="${o.shufAmt}" aria-label="Shuffle amount"><small>Heavy</small>` : ''}</div>`;
+    }
+    return h;
+  }
+  const countIn = () => !window.A || !A.settings || A.settings.countIn !== false;
+  function timeHTML(sh) {
+    const now = meterOf(sh).choice;
+    return `<div class="so-meters">${['auto']
+      .concat(CT.metersOf(sh.style))
+      .map(m => pick('so-meter', now === m, m === 'auto' ? 'Auto' : m, `data-v="${m}"`))
+      .join(
+        ''
+      )}</div><div class="so-line"><b class="wide">Count-in<small>A bar of clicks before the band starts</small></b>${toggle('so-countin', countIn(), 'Count-in')}</div>`;
+  }
+  function revertHTML(sh) {
+    const n = CT.changedStyles().length;
+    return (
+      btn('so-restore', 'so-rest', IC.reset + 'Revert this style', CT.styleOptsChanged(sh.style) ? '' : 'disabled') +
+      btn('so-all', 'so-rest' + (sh.ask ? ' sure' : ''), sh.ask ? `Yes, revert ${n}` : IC.reset + 'Revert all styles', n ? '' : 'disabled')
+    );
   }
 
   function html(sh, api) {
     const id = sh.style,
       S = CT.STYLES[id],
       o = CT.styleOpts(id),
-      keysName = S.jazz ? 'Piano' : 'Keys',
-      playing = api.demoOn();
-    let h = `<div class="sheet so"><div class="so-head"><h3>${S.name}</h3><button class="iconbtn${playing ? ' on' : ''}" data-act="so-play" aria-label="${playing ? 'Stop preview' : 'Preview'}">${IC[playing ? 'stop' : 'play']}</button><button class="iconbtn" data-act="close-sheet" aria-label="Close">${IC.close}</button></div>`;
-    if (sh.where !== 'session')
-      h += styleMenu(
-        s =>
-          `<button class="so-st${s.id === id ? ' on' : ''}" data-act="so-style" data-v="${s.id}">${s.name}${CT.styleOptsChanged(s.id) || CT.styleOpts(s.id).bpm != null ? '<i></i>' : ''}</button>`
-      );
-    if (sh.where === 'free' || sh.liveTempo) {
-      const def = api.defaultBpm(id),
-        bpm = o.bpm || def,
-        lo = Math.max(30, def - 100),
-        hi = def + 100;
-      h += `<div class="so-lab">Tempo</div><div class="so-tempo"><button class="iconbtn" data-act="so-bpm-step" data-v="-1" aria-label="Slower">−</button><input class="so-bpm" type="number" inputmode="numeric" data-act="so-bpm-box" min="30" max="320" value="${bpm}" aria-label="Tempo in bpm"><span class="small">bpm</span><button class="iconbtn" data-act="so-bpm-step" data-v="1" aria-label="Faster">+</button>
-        <button class="so-reset${o.bpm != null && o.bpm !== def ? '' : ' hide'}" data-act="so-bpm-reset" aria-label="Back to ${def} bpm">${IC.reset}<span>${def}</span></button></div>
-        <input type="range" data-act="so-bpm" min="${lo}" max="${hi}" step="1" value="${Math.min(hi, Math.max(lo, bpm))}">`;
-    }
-    const feels = FEELS.filter(f => !S.feels || S.feels.includes(f[0]));
-    if (feels.length)
-      h += `<div class="so-lab">Feel</div><div class="so-tiles c3">${feels.map(f => tile('so-set', `data-k="feel" data-v="${f[0]}"`, f[0], f[1], o.feel === f[0])).join('')}</div>`;
-    // shuffle: a switch; when it is on, the amount slider shows under it. Meters in eighths have no
-    // shuffle, so there the switch shows off and can't be turned on.
-    const { choice: ms, M } = meterOf(sh),
-      noShuf = M.unit === 8,
-      shufOn = o.shuffle && !noShuf && !S.noShuffle;
-    if (!S.noShuffle)
-      h += `<div class="switch so-shuf${noShuf ? ' dis' : ''}" data-act="${noShuf ? 'so-noop' : 'so-shuf'}" aria-disabled="${noShuf}"><div>Shuffle</div><div class="tg${shufOn ? ' on' : ''}"></div></div>`;
-    if (shufOn)
-      h += `<label class="so-vol so-shufamt"><span>Light</span><input type="range" data-act="so-shuf-amt" min="0.05" max="1" step="0.05" value="${o.shufAmt}" aria-label="Shuffle amount"><b>Heavy</b></label>`;
-    // arpeggios: same pattern, a switch and then a slider with four stops
-    if (CT.ARP_STYLES.indexOf(id) >= 0) {
-      const aOn = o.arp === 'on';
-      h += `<div class="switch so-shuf" data-act="so-arp"><div>Arpeggios</div><div class="tg${aOn ? ' on' : ''}"></div></div>`;
-      if (aOn)
-        h += `<label class="so-vol so-shufamt"><span>Less</span><input type="range" data-act="so-arp-amt" min="0.05" max="1" step="0.05" value="${o.arpAmt}" aria-label="How often the comping is arpeggios"><b>Always</b></label>`;
-    }
-    const part = (k, icon, name) => tile('so-tog', `data-k="${k}"`, icon, name, o[k], o[k] ? '' : ' x'),
-      band = [
-        !S.noDrums && part('drums', 'drums', S.id === 'click' ? 'Click' : 'Drums'),
-        hasBass(S) && part('bass', 'bass', 'Bass'),
-        ...(S.stage ? S.players.map((p, i) => part(i ? 'second' : 'first', p.icon, p.name)) : [])
-      ].filter(Boolean),
-      on = S.stage ? playersOn(S, o) : [];
-    h += `<div class="so-lab">Band</div><div class="so-tiles c${band.length > 3 ? 4 : 3}">${band.join('')}</div>`;
-    if (!S.stage)
-      h += `<div class="so-lab">Comping</div><div class="so-tiles c3">${COMPS.filter(c => !S.comps || S.comps.includes(c[0]))
-        .map(c =>
-          tile(
-            'so-set',
-            `data-k="comp" data-v="${c[0]}"`,
-            c[0] === 'none' ? 'off' : c[0],
-            c[0] === 'keys' ? keysName : c[1],
-            o.comp === c[0]
-          )
-        )
-        .join('')}</div>`;
-    else if (on.length && !S.noBusy) {
-      h += `<div class="so-lab">Comping</div>`;
-      // two chord instruments: which one the slider makes busier
-      if (on.length > 1)
-        h += `<div class="so-styles">${on
-          .map(p => [p[2], p[1]])
-          .concat([['both', 'Both']])
-          .map(
-            ([k, name]) =>
-              `<button class="so-st${o.busyOn === k ? ' on' : ''}" data-act="so-set" data-k="busyOn" data-v="${k}">${name}</button>`
-          )
-          .join('')}</div>`;
-    }
-    if (o.comp !== 'none' && !S.noBusy)
-      h += `<label class="so-vol so-shufamt so-compamt"><span>Sparse</span><input type="range" data-act="so-comp-amt" min="0" max="1" step="0.05" value="${o.compAmt}" aria-label="How busy the comping is"><b>Busy</b></label>`;
-    // the synthesized instruments, for the parts that play recordings in this style
-    const midi = CT.midiParts(id);
-    if (midi.length)
-      h += `<div class="so-lab">MIDI sounds</div><div class="so-tiles c3">${midi.map(([k, icon, lab]) => tile('so-tog', `data-k="${k}"`, icon, lab, o[k])).join('')}</div>`;
-    const cy = CT.CYMBALS[id];
-    if (cy.length > 1)
-      h += `<div class="so-lab">${S.jazz ? 'Cymbals' : 'Timekeeping'}</div><div class="so-tiles c${Math.max(3, cy.length)}${o.drums ? '' : ' dim'}">${cy.map(c => tile('so-set', `data-k="cymbal" data-v="${c[0]}"`, CYM_ICON[c[0]], c[1], o.cymbal === c[0])).join('')}</div>`;
-    const MIX = [['vDrums', 'Drums'], ['vBass', 'Bass'], ...(S.stage ? on : [['vComp', o.comp === 'guitar' ? 'Guitar' : keysName]])].filter(
-      m => !(S.noDrums && m[0] === 'vDrums') && !(!hasBass(S) && m[0] === 'vBass')
-    );
-    h += `<div class="so-lab">Mix</div><div class="so-mix">${MIX.map(([k, lab]) => `<label class="so-vol"><span>${lab}</span><input type="range" data-act="so-vol" data-k="${k}" min="0" max="1.5" step="0.05" value="${o[k]}" aria-label="${lab} volume"><b>${Math.round(o[k] * 100)}%</b></label>`).join('')}</div>`;
-    // time signature for playback: Auto plays a song as written and drills in 4/4
-    h += `<div class="so-lab so-labrow"><span>Time signature</span><button class="so-reset${ms === 'auto' ? ' hide' : ''}" data-act="so-meter" data-v="auto" aria-label="Back to Auto">${IC.reset}<span>Auto</span></button></div>
-      <div class="so-meters">${['auto']
-        .concat(CT.metersOf(id))
-        .map(m => `<button class="so-st${ms === m ? ' on' : ''}" data-act="so-meter" data-v="${m}">${m === 'auto' ? 'Auto' : m}</button>`)
-        .join('')}</div>`;
-    const ci = !window.A || !A.settings || A.settings.countIn !== false;
-    h += `<div class="switch so-countin" data-act="so-countin"><div><div>Count-in</div><div class="small">A bar of clicks before the band starts</div></div><div class="tg${ci ? ' on' : ''}"></div></div>`;
-    h += `<button class="btn block ghost so-restore" data-act="so-restore" ${CT.styleOptsChanged(id) ? '' : 'disabled'}>${IC.reset}Restore ${S.name} defaults</button></div>`;
-    return h;
+      playing = api.demoOn(),
+      styles = sh.where !== 'session',
+      choosing = styles && sh.fold === 'style',
+      groove = grooveHTML(sh, api),
+      m = meterOf(sh).choice;
+    return `<div class="sheet so"><div class="so-head"><h3>${styles ? btn('so-fold', choosing ? 'open' : '', `<span>${S.name}</span>${IC.chev}`, `data-k="style" aria-expanded="${choosing}" aria-label="${S.name}: choose a style"`) : S.name}</h3>${btn('so-play', 'iconbtn' + (playing ? ' on' : ''), IC[playing ? 'stop' : 'play'], `aria-label="${playing ? 'Stop preview' : 'Preview'}"`)}${btn('close-sheet', 'iconbtn', IC.close, 'aria-label="Close"')}</div>
+      ${choosing ? `<div class="so-sty">${styleMenu(s => pick('so-style', s.id === id, s.name + (CT.styleOptsChanged(s.id) ? '<i></i>' : ''), `data-v="${s.id}"`))}</div>` : ''}
+      ${sh.menu ? '<div class="so-away" data-act="so-away"></div>' : ''}
+      ${CT.rowsOf(id)
+        .map(r => rowHTML(sh, id, o, r))
+        .join('')}
+      ${groove ? fold(sh, 'groove', 'Groove', grooveSum(sh, api), groove) : ''}${fold(sh, 'time', 'Time', (m === 'auto' ? 'Auto' : m) + (countIn() ? ', count-in' : ''), timeHTML(sh))}
+      <div class="so-rests">${revertHTML(sh)}</div></div>`;
   }
 
   // returns true when the click was handled
@@ -21481,31 +22748,71 @@ CT.LATIN = {
     const sh = api.sheet();
     if (!sh || sh.type !== 'style') return false;
     const id = sh.style,
-      d = el.dataset;
-    if (act === 'so-style') {
+      d = el.dataset,
+      o = CT.styleOpts(id),
+      set = (k, v) => CT.setStyleOpt(id, k, v),
+      flip = (k, v) => (sh[k] = sh[k] === v ? '' : v);
+    let warm = false,
+      show = '';
+    if (act !== 'so-all') sh.ask = false;
+    if (act !== 'so-menu' && act !== 'so-extra') sh.menu = '';
+    if (act === 'so-away') {
+      // closes the menu
+    } else if (act === 'so-menu') {
+      flip('menu', d.k);
+      show = '.so-pop';
+    } else if (act === 'so-open') {
+      flip('open', d.k);
+      show = '.so-more';
+    } else if (act === 'so-fold') {
+      flip('fold', d.k);
+      show = d.k === 'style' ? '' : '.so-in2';
+    } else if (act === 'so-mute') {
+      const on = CT.rowOn(o, id, d.k);
+      set(d.k, !on);
+      // extras come back as they were, or with the first one
+      if (d.k === 'extras' && !on && !CT.LINEUP[id].extras.some(x => o['x_' + x.id])) set('x_' + CT.LINEUP[id].extras[0].id, true);
+      warm = !on;
+    } else if (act === 'so-sound') {
+      set(CT.rowOpt('s', d.k), d.v);
+      set(d.k, true);
+      warm = true;
+    } else if (act === 'so-extra') {
+      // from off, a tap turns on that one alone
+      if (!o.extras) CT.LINEUP[id].extras.forEach(x => set('x_' + x.id, false));
+      set('x_' + d.v, !CT.extraOn(o, d.v));
+      set('extras', true);
+      warm = true;
+    } else if (act === 'so-style') {
       sh.style = d.v;
+      sh.open = sh.fold = '';
       api.setStyle(d.v);
       if (api.demoOn()) {
         api.demo(false);
         api.demo(true);
       }
     } else if (act === 'so-set') {
-      CT.setStyleOpt(id, d.k, d.v);
-      if ((d.k === 'comp' || d.k === 'cymbal') && api.warmBand) api.warmBand();
-    } else if (act === 'so-tog') {
-      CT.setStyleOpt(id, d.k, !CT.styleOpts(id)[d.k]);
-      if (/^midi|^first|^second/.test(d.k) && api.warmBand) api.warmBand();
-    } else if (act === 'so-restore') CT.resetStyleOpts(id);
-    else if (act === 'so-bpm-reset') {
+      set(d.k, d.v);
+      warm = d.k === 'cymbal';
+    } else if (act === 'so-restore' || act === 'so-all') {
+      if (act === 'so-restore') CT.resetStyleOpts(id);
+      else {
+        if (sh.ask) CT.resetAllStyles();
+        sh.ask = !sh.ask;
+      }
+      if (act === 'so-restore' || !sh.ask) {
+        api.tempoChanged();
+        api.mixChanged();
+        warm = true;
+      }
+    } else if (act === 'so-bpm-reset') {
       CT.resetStyleTempo(id);
       api.tempoChanged();
-    } else if (act === 'so-bpm-step') return setBpm((CT.styleOpts(id).bpm || api.defaultBpm(id)) + Number(d.v), api, true);
+    } else if (act === 'so-bpm-step') return setBpm((o.bpm || api.defaultBpm(id)) + Number(d.v), api, true);
     else if (act === 'so-play') api.demo(!api.demoOn());
-    else if (act === 'so-shuf') CT.setStyleOpt(id, 'shuffle', !CT.styleOpts(id).shuffle);
-    else if (act === 'so-noop') return true;
-    else if (act === 'so-arp') {
-      CT.setStyleOpt(id, 'arp', CT.styleOpts(id).arp === 'on' ? 'off' : 'on');
-    } else if (act === 'so-meter') {
+    else if (act === 'so-shuf') set('shuffle', !o.shuffle);
+    else if (act === 'so-arp') set('arp', o.arp === 'on' ? 'off' : 'on');
+    else if (act === 'so-meter') {
       const song = songOf(sh);
       if (song) {
         song.meter = d.v === 'auto' ? '' : d.v;
@@ -21514,12 +22821,15 @@ CT.LATIN = {
         A.settings.meter = d.v;
         CT.saveSettings(A.settings);
       }
-      if (api.meterChanged) api.meterChanged();
+      api.meterChanged();
     } else if (act === 'so-countin') {
       A.settings.countIn = A.settings.countIn === false;
       CT.saveSettings(A.settings);
     } else return false;
+    if (warm) api.warmBand();
     api.redraw();
+    const box = show && document.querySelector('.so ' + show);
+    if (box) box.scrollIntoView({ block: 'nearest' });
     return true;
   }
   function setBpm(v, api, redraw) {
@@ -21542,63 +22852,39 @@ CT.LATIN = {
     }
     return true;
   }
+  // a slider moves: save it and update what shows it, without redrawing the sheet under the finger
   function input(el, api) {
-    if (el.dataset.act === 'so-bpm') return setBpm(parseFloat(el.value), api, false);
-    if (el.dataset.act === 'so-shuf-amt') {
-      const sh = api.sheet();
-      if (!sh) return true;
-      const v = Math.round(parseFloat(el.value) * 20) / 20,
-        o = CT.styleOpts(sh.style);
-      CT.setStyleOpt(sh.style, 'shufAmt', v);
-      // moving the slider switches shuffle on
-      if (!o.shuffle) {
-        CT.setStyleOpt(sh.style, 'shuffle', true);
-        const tg = document.querySelector('.so-shuf .tg');
-        if (tg) tg.classList.add('on');
-      }
-      const sm = document.querySelector('.so-shuf .small');
-      if (sm) sm.textContent = Math.round(v * 100) + '%';
-      const rs = document.querySelector('[data-act="so-restore"]');
-      if (rs) rs.disabled = !CT.styleOptsChanged(sh.style);
-      return true;
-    }
-    if (el.dataset.act === 'so-arp-amt' || el.dataset.act === 'so-comp-amt') {
-      const sh = api.sheet();
-      if (!sh) return true;
-      CT.setStyleOpt(sh.style, el.dataset.act === 'so-arp-amt' ? 'arpAmt' : 'compAmt', Math.round(parseFloat(el.value) * 20) / 20);
-      const rs = document.querySelector('[data-act="so-restore"]');
-      if (rs) rs.disabled = !CT.styleOptsChanged(sh.style);
-      return true;
-    }
-    if (el.dataset.act === 'so-vol') {
-      const sh = api.sheet();
-      if (!sh) return true;
+    const act = el.dataset.act,
+      sh = api.sheet();
+    if (!['so-bpm', 'so-num', 'so-busy', 'so-vol'].includes(act)) return false;
+    if (!sh) return true;
+    sh.ask = false;
+    if (act === 'so-bpm') setBpm(parseFloat(el.value), api, false);
+    else {
       const v = Math.round(parseFloat(el.value) * 20) / 20;
       CT.setStyleOpt(sh.style, el.dataset.k, v);
-      const b = el.parentNode.querySelector('b');
-      if (b) b.textContent = Math.round(v * 100) + '%';
-      const rs = document.querySelector('[data-act="so-restore"]');
-      if (rs) rs.disabled = !CT.styleOptsChanged(sh.style);
-      if (api.mixChanged) api.mixChanged();
-      return true;
+      if (act === 'so-vol') api.mixChanged();
+      if (act === 'so-busy') {
+        const row = el.closest('.so-in');
+        row.querySelector('.so-bars').innerHTML = bars(v);
+        row.querySelector('.so-set span').textContent = BUSY[step(v)];
+      }
     }
-    return false;
+    const sum = document.querySelector('.so [data-sum="groove"]'),
+      rests = document.querySelector('.so-rests');
+    if (sum) sum.textContent = grooveSum(sh, api);
+    if (rests) rests.innerHTML = revertHTML(sh);
+    return true;
   }
   function change(el, api) {
-    if (el.dataset.act === 'so-bpm-box') return setBpm(parseFloat(el.value), api, true);
-
-    return false;
+    return el.dataset.act === 'so-bpm-box' ? setBpm(parseFloat(el.value), api, true) : false;
   }
-  // compact summary for the Free page: icons for the current setup, tap to open the pop-up
+  // the band at a glance for the Open page and Settings: tempo, time signature and who plays. A tap opens the sheet.
   function summary(id, bpm, songId) {
-    const o = CT.styleOpts(id);
-    const parts = [IC[o.feel]];
-    if (o.drums && !CT.STYLES[id].noDrums) parts.push(IC.drums);
-    if (o.bass && hasBass(CT.STYLES[id])) parts.push(IC.bass);
-    if (CT.STYLES[id].stage) playersOn(CT.STYLES[id], o).forEach(p => parts.push(IC[p[3]]));
-    else if (o.comp !== 'none') parts.push(IC[o.comp]);
-    const ms = meterOf({ song: songId, style: id }).choice;
-    return `<button class="so-sum" data-act="style-opts">${bpm ? `<b>${bpm}</b><span class="small">bpm</span>` : ''}${ms !== 'auto' ? `<b class="so-sum-m">${ms}</b>` : ''}<span class="so-ics">${parts.join('')}</span><span class="so-gear">${IC.gear}</span></button>`;
+    const o = CT.styleOpts(id),
+      ms = meterOf({ song: songId, style: id }).choice,
+      on = CT.rowsOf(id).filter(r => CT.rowOn(o, id, r));
+    return `<button class="so-sum" data-act="style-opts">${bpm ? `<b>${bpm}</b><span class="small">bpm</span>` : ''}${ms !== 'auto' ? `<b class="so-sum-m">${ms}</b>` : ''}<span class="so-ics">${on.map(r => IC[iconOf(id, o, r)]).join('')}</span><span class="so-gear">${IC.gear}</span></button>`;
   }
 
   CT.styleUI = { html, styleMenu, click, input, change, summary, meterOf, IC };

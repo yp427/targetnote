@@ -7,6 +7,7 @@
     bassNote(t, midi, dur, v) {
       if (this.style.jazz) return this.upright(t, midi, dur, v);
       if (this.style.stage) return this.style.bass ? this.stageBass(t, midi, dur, v) : null;
+      if (!this.ownSound('bass')) return this.stageBass(t, midi, dur, v * 0.85);
       // Lo-fi: a round bass
       if (this.isPhraseTop(t, 0.03)) v = Math.min(1, v * 1.12); // the 1 of each 4-bar phrase is firm
       this.roundBass(t, midi, dur, v, 0.9, 0.6);
@@ -128,6 +129,7 @@
         } else if (kind === 'light') roll *= 0.4;
         this.lastRoll = kind;
       }
+      if (!this.ownSound('keys')) return this.playKeys(this.soundOf('keys'), t, notes, dur, vel * 1.6, { spread: roll });
       notes.forEach((m, i) =>
         this.rhodes(t + i * roll + (Math.random() - 0.5) * spread, m, dur, vel * (0.88 + Math.random() * 0.24), o.att)
       );

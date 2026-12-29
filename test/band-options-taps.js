@@ -1,5 +1,5 @@
 // Tapping through the band options sheet on a phone: the sheet stays where it is scrolled, so a second tap in the same
-// place hits the button next to the first one, in every style and from every page that opens the sheet.
+// place undoes the first one, in every style and from every page that opens the sheet.
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 (async () => {
   const browser = await chromium.launch();
@@ -11,13 +11,11 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
   await page.reload(); // the splash plays once
   await page.waitForTimeout(400);
   const styles = await page.evaluate(() => Object.keys(CT.STYLES));
-  const sel = (k, v) => `.sheet [data-k="${k}"]${v ? `[data-v="${v}"]` : ''}`;
   const at = s =>
     page.evaluate(s => {
       const r = document.querySelector(s).getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     }, s);
-  const value = (id, k) => page.evaluate(([id, k]) => CT.styleOpts(id)[k], [id, k]);
   let taps = 0;
   for (const where of ['free', 'session'])
     for (const id of styles) {
@@ -30,24 +28,19 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
         },
         [where, id]
       );
-      // jazz styles and Lo-fi choose piano or guitar; the others switch each instrument on and off
-      const pairs = await page.evaluate(() => {
-        const comps = [...document.querySelectorAll('.sheet [data-k="comp"]')].map(e => e.dataset.v);
-        if (comps.length)
-          return comps.includes('guitar') && comps.includes('keys') ? [['comp', 'guitar', 'keys']] : [['comp', ...comps.slice().reverse()]];
-        return ['first', 'second'].filter(k => document.querySelector(`.sheet [data-k="${k}"]`)).map(k => [k]);
-      });
-      for (const [k, a, b] of pairs) {
-        await page.evaluate(s => document.querySelector(s).scrollIntoView({ block: 'center' }), sel(k, a));
-        const start = await value(id, k),
-          pa = await at(sel(k, a)),
-          pb = b ? await at(sel(k, b)) : pa;
-        await page.touchscreen.tap(...pa);
-        const mid = await value(id, k);
-        await page.touchscreen.tap(...pb);
-        const end = await value(id, k);
+      const rows = await page.evaluate(() => [...document.querySelectorAll('.sheet [data-act="so-mute"]')].map(e => e.dataset.k));
+      const playing = r => page.evaluate(([id, r]) => CT.rowOn(CT.styleOpts(id), id, r), [id, r]);
+      for (const r of rows) {
+        const s = `.sheet [data-act="so-mute"][data-k="${r}"]`;
+        await page.evaluate(s => document.querySelector(s).scrollIntoView({ block: 'center' }), s);
+        const seen = [await playing(r)],
+          p = await at(s);
+        for (let i = 0; i < 2; i++) {
+          await page.touchscreen.tap(...p);
+          seen.push(await playing(r));
+        }
         taps += 2;
-        if (a ? mid !== a || (b && end !== b) : mid === start || end !== start) fails.push(`${where} ${id} ${k}: ${start} ${mid} ${end}`);
+        if (seen[1] === seen[0] || seen[2] !== seen[0]) fails.push(`${where} ${id} ${r}: ${seen}`);
       }
       const style = await page.evaluate(() => A.sheet && A.sheet.style);
       if (style !== id) fails.push(`${where} ${id}: a tap changed the style to ${style}`);

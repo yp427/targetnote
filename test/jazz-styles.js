@@ -23,6 +23,9 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
           .concat(...CT.QUAL[c.q].v.map(f => f.map(d => DEG[d.replace('+', '')])))
           .map(x => mod(c.root + x, 12))
       );
+    // one chord instrument playing, and how busy they all are
+    const only = r => ({ keys: r === 'keys', two: r === 'guitar', guitar: r === 'guitar' }),
+      busy = v => ({ bKeys: v, bTwo: v, bGuitar: v });
     const chord = (root, q) => ({ root, q, third: CT.QUAL[q].third, fifth: CT.QUAL[q].fifth });
 
     // the playing is checked without sound (render-styles.js and band-options-audio.js render it), one band a style
@@ -46,7 +49,16 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       for (const k in opts) CT.setStyleOpt(id, k, opts[k]);
       const band = bands[id] || (bands[id] = openBand(id)),
         log = [];
-      Object.assign(band, { jz: null, barNo: 0, drumBar: 0, feelBar: 0, brushes: null, grip: [] });
+      Object.assign(band, {
+        jz: null,
+        barNo: 0,
+        drumBar: 0,
+        feelBar: 0,
+        brushes: null,
+        grip: [],
+        hand: { top: 67 },
+        guestHand: { top: 67 }
+      });
       let k = 0;
       const tap = (name, notes) => {
         band[name] = function (t, n, dur) {
@@ -74,13 +86,13 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     }
     const quals = Object.keys(CT.QUAL);
     for (const id of ids)
-      for (const comp of CT.STYLES[id].comps || ['keys', 'guitar', 'none'])
+      for (const comp of id === 'gypsy' ? ['guitar', 'none'] : ['keys', 'guitar', 'none'])
         for (const mid of Object.keys(CT.METERS)) {
           const M = CT.METERS[mid];
           // every quality held for a whole bar, so all notes of a bar must belong to it or to the next chord
           const bars = quals.map((q, i) => [{ b: 0, d: M.beats, chord: chord((i * 5) % 12, q) }]);
           const name = [id, comp, mid].join(' ');
-          run(id, { comp, compAmt: 0.5 }, M, bars, 0.5).forEach(h => {
+          run(id, only(comp), M, bars, 0.5).forEach(h => {
             if (h.notes.some(n => !(n > 20 && n < 100)) || !(h.dur > 0)) out.add(name + ' bad note ' + h.notes + ' ' + h.dur);
             const ok = [h.k, h.k + 1].map(i => tonesOf(bars[i % bars.length][0].chord));
             if (!ok.some(s => h.notes.every(n => s.has(mod(n, 12)))))
@@ -103,7 +115,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     for (const id of ids)
       for (const feel of ['four', 'half', 'double'])
         for (const amt of [0, 0.5, 1])
-          run(id, { feel, compAmt: amt }, CT.METERS['4/4'], mix.concat(mix), 0.4).forEach(h => {
+          run(id, Object.assign({ feel }, busy(amt)), CT.METERS['4/4'], mix.concat(mix), 0.4).forEach(h => {
             if (h.k % 4 === 1 && h.t >= 0 && h.t < 4 * 0.4 * 0.8 && id !== 'afro') out.add(id + ' comps over a no-chord bar');
           });
 
@@ -112,7 +124,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     const n = {};
     for (const id of ids) {
       const M = CT.meterFor(null, null, id);
-      n[id] = [0, 0.25, 0.5, 0.75, 1].map(amt => run(id, { compAmt: amt }, M, loop(M), 0.6).length / 96);
+      n[id] = [0, 0.25, 0.5, 0.75, 1].map(amt => run(id, busy(amt), M, loop(M), 0.6).length / 96);
       if (!(n[id][0] < n[id][2] && n[id][2] < n[id][4])) out.add(id + ' slider ' + n[id].map(x => x.toFixed(2)));
     }
     if (n.jazz[2] < 1 || n.jazz[2] > 1.5) out.add('Down the Middle default is ' + n.jazz[2].toFixed(2) + ' chords a bar');

@@ -112,7 +112,8 @@
       const conv = c.createConvolver();
       conv.buffer = this.ir;
       this.hall = conv;
-      this.midiGtr = null;
+      this.midiGtr = {};
+      this.crackle = null;
       const wet = c.createGain();
       wet.gain.value = st.wet * (cfg.reverb / 0.35);
       trem.connect(conv);
@@ -120,7 +121,15 @@
       wet.connect(master);
       // comping guitar: same level control (and mic ducking) as the keys, no tremolo
       this.gtrIn = null;
-      if (!st.jazz && !st.stage) this.openGuitar(st, cfg, keysLevel, conv);
+      this.gtrLevels = {};
+      ['two', 'guitar'].forEach(r => {
+        this.gtrLevels[r] = c.createGain();
+        this.gtrLevels[r].connect(master);
+      });
+      this.gtrs = {};
+      this.hand = { top: 67 }; // where the fretting hand is (archtop.js)
+      this.guestHand = { top: 67 };
+      if (!st.jazz && !st.stage) this.openGuitar(st, cfg, this.gtrLevels.guitar, conv);
       const dr = c.createGain();
       dr.gain.value = 0.12;
       this.drums.connect(dr);
@@ -186,7 +195,6 @@
       this.style = st;
       this.rb = null;
       this.kitOut = null; // where a recorded kit goes when it has its own bus (stage-mix.js)
-      if (st.recorded || st.stage) this.openRecorded(cfg);
       this.jz = null;
       this.barNo = 0;
       this.brushes = null; // sticks or brushes, held for the whole tune
@@ -200,11 +208,12 @@
       this.gRest = 0;
       this.compCell = null;
       this.opts = this.readOpts();
+      if (st.jazz || st.stage) this.openRecorded(cfg);
       this.keysGain = cfg.keysGain == null ? 1 : cfg.keysGain;
       // until the recordings have arrived the synthesized bass and keys cover
       CT.loadRecorded(CT.recordedFor(st.id)).catch(() => {});
       CT.warmMidi(c, st.id);
-      if ((st.players || []).some(p => p.kind === 'clav')) CT.warmClav(c);
+      if (this.opts.sKeys === 'clav') CT.warmClav(c);
       this.master = master;
       this.applyMix(true);
       if (st.vinyl && cfg.vinyl) {
@@ -216,12 +225,14 @@
         bp.frequency.value = 2800;
         bp.Q.value = 0.4;
         const g = c.createGain();
-        g.gain.value = 0.003;
+        g.gain.value = 0;
+        this.crackle = g;
         n.connect(bp);
         bp.connect(g);
         g.connect(master);
         n.start();
         this.nodes.push(n);
+        this.applyMix(true);
       }
     }
 
@@ -248,7 +259,7 @@
       this.master = null;
     }
 
-    // per-style mix (drums, bass, rhythm instrument) from the options pop-up, on top of the global levels
+    // per-style mix (one level a row) from the options pop-up, on top of the global levels
     applyMix(now) {
       if (!this.master) return;
       const o = this.opts || this.readOpts(),
@@ -265,8 +276,14 @@
       set(this.roomIn, drums);
       set(this.hallIn, drums);
       set(this.bass, L.bass * m('vBass'));
-      set(this.keysLevel, L.keys * kg * m('vComp'));
-      if (this.rb) this.mixRecorded(set, L, L.keys * kg, m);
+      set(this.keysLevel, L.keys * kg * m('vKeys'));
+      for (const r in this.gtrLevels) set(this.gtrLevels[r], L.keys * kg * m(CT.rowOpt('v', r)));
+      set(this.crackle, this.vinylOn() ? 0.003 * m('vExtras') : 0);
+      for (const k in this.rb) this.balance(k, now);
+    }
+
+    vinylOn() {
+      return !!this.style.vinyl && !!this.cfg.vinyl && CT.extraOn(this.opts, 'vinyl');
     }
 
     noiseSrc(t, dur) {
@@ -300,17 +317,18 @@
       const o = (this.opts = this.readOpts());
       this.applyMix();
       this.markPhrase(info.t0, 4 * info.spb);
+      this.guests(Object.assign({}, info, { beats: 4, segs: [{ b: 0, d: 4, chord: info.chord }] }));
       this.compCell = o.comp !== 'none' ? this.compPart(info) : null;
       if (o.drums) this.inFeel(info, o.feel, d => this.drumPart(d, o));
       if (o.bass) this.bassPart(info, o.feel);
-      if (st.id === 'lofi' && this.cfg.vinyl) for (let i = 0; i < 4; i++) if (chance(0.5)) this.tick(T(rnd(0, 4)), rnd(0.05, 0.16));
+      if (this.vinylOn()) for (let i = 0; i < 4; i++) if (chance(0.5)) this.tick(T(rnd(0, 4)), rnd(0.05, 0.16));
+      this.flushGuitars();
       this.feelBar++;
       this.barNo++;
     }
 
     readOpts() {
-      const o = CT.styleOpts ? CT.styleOpts(this.style.id) : null;
-      return o || { feel: 'four', drums: true, bass: true, comp: 'keys', cymbal: null };
+      return CT.styleOpts(this.style.id);
     }
 
     // Run a groove part in the chosen feel. four: as written. half: the pattern stretched over two
