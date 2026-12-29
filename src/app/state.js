@@ -29,6 +29,7 @@
     for (let i = 0; i < p.length - 1; i++) o = o[p[i]];
     o[p[p.length - 1]] = val;
     CT.saveSettings(A.settings);
+    if (path === 'style') CT.loadRecorded(CT.recordedFor(val)).catch(() => {}); // ready before the band starts
   }
 
   const getS = path => path.split('.').reduce((o, k) => o[k], A.settings);

@@ -1,7 +1,7 @@
 // The backing band. Band opens the mix (drums, bass, keys or guitar, room) and plays it a bar at a time.
 // The files after this one add the instruments and the parts they play as methods of Band.
 (function () {
-  const { clamp, chance, rnd, gauss } = CT.util;
+  const { chance, rnd } = CT.util;
   const { STYLES, makeupDb, safeOut } = CT;
 
   class Band {
@@ -50,7 +50,7 @@
       if (!this.noiseBuf) this.noiseBuf = this.makeNoise();
       if (!this.ir) this.ir = this.makeIR(2.4, 2.8);
       const master = c.createGain();
-      master.gain.value = 0.6;
+      master.gain.value = 0.6 * Math.pow(10, (st.level || 0) / 20);
       // glue compressor, its makeup gain taken back off
       const comp = c.createDynamicsCompressor();
       comp.threshold.value = -10;
@@ -111,41 +111,16 @@
       trem.connect(keysLevel);
       const conv = c.createConvolver();
       conv.buffer = this.ir;
+      this.hall = conv;
+      this.midiGtr = null;
       const wet = c.createGain();
       wet.gain.value = st.wet * (cfg.reverb / 0.35);
       trem.connect(conv);
       conv.connect(wet);
       wet.connect(master);
-      // comping guitar: recorded archtop pickup samples (Shinyguitar), darkened toward Yash's reference
-      // (energy at 80 to 320 Hz, about -27 dB by 1 kHz with a small lift near 1.7 kHz). Funk stays brighter.
-      // Same level control (and mic ducking) as the keys, no tremolo, generous reverb to sit back in the mix.
-      const funkG = cfg.style === 'funk',
-        GT = { jazz: 1000, lofi: 900, rnb: 1150, funk: 3200, bossa: 950, rock: 1400 }[cfg.style] || 1100;
-      const gf = (type, f, q, gain) => {
-        const n = c.createBiquadFilter();
-        n.type = type;
-        n.frequency.value = f;
-        n.Q.value = q;
-        if (gain != null) n.gain.value = gain;
-        return n;
-      };
-      const gchain = [
-        gf('highpass', 60, 0.5),
-        gf('lowshelf', 180, 0.7, funkG ? 0 : 5),
-        gf('peaking', 550, 0.8, funkG ? 0 : -7),
-        gf('lowpass', GT * (0.75 + 0.4 * cfg.brightness), 0.5),
-        gf('peaking', 1700, 1.2, funkG ? 0 : 6)
-      ];
-      this.gtrIn = c.createGain();
-      this.gtrIn.gain.value = funkG ? 0.8 : 1;
-      let gn = this.gtrIn;
-      gchain.forEach(n => {
-        gn.connect(n);
-        gn = n;
-      });
-      gn.connect(keysLevel); // funk guitar 2 dB down
-      const gs = c.createGain();
-      gs.gain.value = funkG ? 0.04 : 0.55; // funk guitar nearly dry so the rhythm stays tight gn.connect(gs); gs.connect(conv);
+      // comping guitar: same level control (and mic ducking) as the keys, no tremolo
+      this.gtrIn = null;
+      if (!st.jazz && !st.stage) this.openGuitar(st, cfg, keysLevel, conv);
       const dr = c.createGain();
       dr.gain.value = 0.12;
       this.drums.connect(dr);
@@ -160,7 +135,7 @@
       this.arpKeys.connect(this.keysIn);
       this.arpGtr = c.createGain();
       this.arpGtr.gain.value = 0.8;
-      this.arpGtr.connect(this.gtrIn);
+      if (this.gtrIn) this.arpGtr.connect(this.gtrIn);
       const as = c.createGain();
       as.gain.value = 0.9;
       this.arpKeys.connect(as);
@@ -209,32 +184,27 @@
       this.nodes = [lfo, this.wob];
       this.prevVoicing = null;
       this.style = st;
-      // jazz feel state lives for the whole tune: sticks or brushes, walking or two-feel, timing drift
+      this.rb = null;
+      this.kitOut = null; // where a recorded kit goes when it has its own bus (stage-mix.js)
+      if (st.recorded || st.stage) this.openRecorded(cfg);
+      this.jz = null;
       this.barNo = 0;
-      this.brushes = null;
-      this.walkFeel = null;
-      this.sprinkled = false;
-      this.bassPrev = null;
-      this.bassPlanned = null;
-      this.drifts = {};
+      this.brushes = null; // sticks or brushes, held for the whole tune
+      this.br = false;
       this.lastCell = -1;
-      this.pendingCrash = false;
       this.feelBar = 0;
       this.drumBar = 0;
       this.fk = null;
       this.motif = null;
-      this.motifLeft = 0;
-      this.prevShell = null;
-      this.gVoices = [];
       this.gPlay = 0;
       this.gRest = 0;
       this.compCell = null;
-      this.bLast = [];
-      this.bBassAlt = false;
       this.opts = this.readOpts();
       this.keysGain = cfg.keysGain == null ? 1 : cfg.keysGain;
-      // the guitar samples download when the app starts; if they have not arrived yet the keys cover
-      if (this.opts.comp === 'guitar' && CT.loadGuitar) CT.loadGuitar(c).catch(() => {});
+      // until the recordings have arrived the synthesized bass and keys cover
+      CT.loadRecorded(CT.recordedFor(st.id)).catch(() => {});
+      CT.warmMidi(c, st.id);
+      if ((st.players || []).some(p => p.kind === 'clav')) CT.warmClav(c);
       this.master = master;
       this.applyMix(true);
       if (st.vinyl && cfg.vinyl) {
@@ -290,11 +260,13 @@
         if (now) n.gain.value = v;
         else n.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
       };
-      set(this.drums, L.drums * m('vDrums'));
-      set(this.roomIn, L.drums * m('vDrums'));
-      set(this.hallIn, L.drums * m('vDrums'));
+      const drums = L.drums * (this.style.drumGain || 1) * m('vDrums');
+      set(this.drums, drums);
+      set(this.roomIn, drums);
+      set(this.hallIn, drums);
       set(this.bass, L.bass * m('vBass'));
       set(this.keysLevel, L.keys * kg * m('vComp'));
+      if (this.rb) this.mixRecorded(set, L, L.keys * kg, m);
     }
 
     noiseSrc(t, dur) {
@@ -323,11 +295,11 @@
         for (let b = 0; b < 4; b++) this.click(T(b), b === 0);
         return;
       }
+      if (st.jazz) return this.jazzBar(Object.assign({}, info, { beats: 4, segs: [{ b: 0, d: 4, chord: info.chord }] }));
+      if (st.stage) return this.stageBar(Object.assign({}, info, { beats: 4, segs: [{ b: 0, d: 4, chord: info.chord }] }));
       const o = (this.opts = this.readOpts());
       this.applyMix();
       this.markPhrase(info.t0, 4 * info.spb);
-      if (st.id === 'jazz') this.jazzSetup(info);
-      if (st.id === 'funk') this.funkSetup();
       this.compCell = o.comp !== 'none' ? this.compPart(info) : null;
       if (o.drums) this.inFeel(info, o.feel, d => this.drumPart(d, o));
       if (o.bass) this.bassPart(info, o.feel);
@@ -366,13 +338,6 @@
 
     isPhraseTop(t, tol) {
       return this.phraseT0 != null && Math.abs(t - this.phraseT0) < (tol || 0.002);
-    }
-
-    // slow random walk per player, so timing wanders like a person instead of jittering like noise
-    drift(key, sd) {
-      const x = clamp((this.drifts[key] || 0) * 0.8 + gauss() * sd, -0.012, 0.012);
-      this.drifts[key] = x;
-      return x;
     }
   }
 

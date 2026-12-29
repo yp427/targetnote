@@ -1,6 +1,6 @@
 // Headroom check: renders every backing style offline and reports sample peak, 4x true peak, RMS and the
 // peak of the content under 150 Hz, for the full mix and for each part on its own.
-// node test/headroom.js [out.json] [wavdir]   (needs: python3 -m http.server 8765 --directory dist)
+// node test/headroom.js [out.json] [wavdir] [styles]   (needs: python3 -m http.server 8765 --directory dist)
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 const fs = require('fs');
 const outJson = process.argv[2],
@@ -27,13 +27,18 @@ function wav(path, L, R, sr) {
   h.writeUInt32LE(pcm.length, 40);
   fs.writeFileSync(path, Buffer.concat([h, pcm]));
 }
-(async () => {
+const ALL = ['jazz', 'ballad', 'waltz', 'modern', 'gypsy', 'afro', 'lofi'].concat(
+  'rnb neosoul soul gospel funk shuffle slowblues road rock punk bossa samba son chacha bolero cumbia reggaeton long click'.split(' ')
+);
+const JAZZ_LOFI = 7; // the first ones are measured part by part, the others as a mix
+// measures one group of styles in its own browser
+async function measure(STY) {
   const browser = await chromium.launch();
   const page = await (await browser.newContext()).newPage();
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.goto('http://localhost:8765/index.html');
-  await page.evaluate(() => CT.loadGuitar(new OfflineAudioContext(1, 1, 44100)));
+  await page.evaluate(() => CT.loadRecorded(Object.keys(CT.RECORDED)));
   await page.evaluate(() => {
     // 4x oversampled peak with a 48-tap windowed sinc per phase (close to ITU-R BS.1770 true peak)
     const TAPS = 48,
@@ -94,7 +99,6 @@ function wav(path, L, R, sr) {
       return { peak: db(pk), tp: db(tp), rms: db(Math.sqrt(sum / d.length)), low: db(lowPk), clip };
     };
   });
-  const STY = ['jazz', 'lofi', 'rnb', 'funk', 'bossa'];
   const PARTS = {
     mix: {},
     drums: { bass: false, comp: 'none' },
@@ -111,10 +115,11 @@ function wav(path, L, R, sr) {
       for (const comp of ['keys', 'guitar'])
         for (const part in PARTS) {
           if (part !== 'mix' && part !== 'comp' && comp === 'guitar') continue;
+          if (ALL.indexOf(style) >= JAZZ_LOFI && (part !== 'mix' || comp === 'guitar')) continue;
           const P = PROFILES[prof],
-            wantWav = wavDir && part === 'mix' && comp === (style === 'bossa' ? 'guitar' : 'keys');
+            wantWav = wavDir && part === 'mix' && comp === 'keys';
           const r = await page.evaluate(
-            async ({ style, comp, opts, P, wantWav }) => {
+            async ({ style, comp, opts, P, wantWav, secs }) => {
               Math.random = (() => {
                 let s = 12345;
                 return () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -124,7 +129,6 @@ function wav(path, L, R, sr) {
               const o = Object.assign({ comp, vDrums: P.mix, vBass: P.mix, vComp: P.mix }, opts);
               for (const k in o) CT.setStyleOpt(style, k, o[k]);
               const sr = 44100,
-                secs = 24,
                 ctx = new OfflineAudioContext(2, sr * secs, sr),
                 band = new CT.Band(ctx),
                 st = CT.settings();
@@ -174,7 +178,7 @@ function wav(path, L, R, sr) {
               for (const k in mL) m[k] = Math.max(mL[k], mR[k]);
               return { m, L: wantWav ? Array.from(L) : null, R: wantWav ? Array.from(R) : null };
             },
-            { style, comp, opts: PARTS[part], P, wantWav }
+            { style, comp, opts: PARTS[part], P, wantWav, secs: ALL.indexOf(style) < JAZZ_LOFI ? 24 : 14 }
           );
           if (wantWav) wav(`${wavDir}/${prof}-${style}.wav`, r.L, r.R, 44100);
           const row = Object.assign({ prof, style, comp, part }, r.m);
@@ -195,7 +199,14 @@ function wav(path, L, R, sr) {
             row.clip ? 'CLIP ' + row.clip : ''
           );
         }
-  if (outJson) fs.writeFileSync(outJson, JSON.stringify(res, null, 1));
-  console.log('ERRORS', errs.length ? errs.join('\n') : 'none');
   await browser.close();
+  return { res, errs };
+}
+(async () => {
+  const only = process.argv[4] ? process.argv[4].split(',') : ALL;
+  const groups = [0, 1, 2].map(k => only.filter((_, i) => i % 3 === k)).filter(g => g.length);
+  const done = await Promise.all(groups.map(measure));
+  if (outJson) fs.writeFileSync(outJson, JSON.stringify([].concat(...done.map(d => d.res)), null, 1));
+  const errs = [].concat(...done.map(d => d.errs));
+  console.log('ERRORS', errs.length ? errs.join('\n') : 'none');
 })();

@@ -18,7 +18,7 @@
     '7/8': { n: 7, unit: 8, groups: [2, 2, 3], K: [0, 4], S: [2] },
     '12/8': { n: 12, unit: 8, groups: [3, 3, 3, 3], K: [0, 6], S: [3, 9] }
   };
-  const IDS = Object.keys(METERS); // the ones offered in the pop-up
+  const IDS = Object.keys(METERS); // offered in the pop-up
   // written on some charts, played when a song asks for them
   Object.assign(METERS, {
     '6/4': { n: 6, unit: 4, groups: [3, 3], K: [0, 3], S: [2, 5] },
@@ -40,6 +40,9 @@
     // where the staff draws a beat slash, in quarter beats: every quarter, or every group in eighth meters
     M.slashes = M.unit === 4 ? Array.from({ length: M.n }, (_, i) => i) : M.starts.map(s => s * M.q);
   });
+  // a bar of four in twelve triplets, for the styles with a triplet feel (Sunday Gospel, Slow Blues) on a 4/4 chart: the
+  // tempo still counts the four beats
+  const TRIPLETS = Object.assign({}, METERS['12/8'], { q: 1 / 3, beats: 4, slashes: [0, 1, 2, 3], triplets: true });
   // a song's own meter by lead sheet time signature code (2/2 is a bar of four quarters)
   const NATIVE = {
     22: '4/4',
@@ -60,14 +63,25 @@
     const s = CT.settings ? CT.settings() : {};
     return METERS[s.meter] ? s.meter : 'auto';
   };
+  // Jazz Waltz (oddMeters) plays odd meters only. Any other saved choice counts as 'auto' there and stays saved for
+  // the other styles. noMeters: what a style leaves out.
+  const fits = (id, style) => {
+    const S = CT.STYLES[style] || {};
+    return (!S.oddMeters || METERS[id].n % 2 === 1) && !(S.noMeters || []).includes(id);
+  };
+  const metersOf = style => IDS.filter(id => fits(id, style)); // the ones the pop-up offers
+  const chosen = (choice, style) => (METERS[choice] && fits(choice, style) ? choice : 'auto');
   // the meter to play. Drills (no ts): the playback setting, 4/4 on 'auto'. Songs: the time signature on the
   // chart (ts), unless this song has its own playback choice.
-  function meterFor(ts, choice) {
-    if (ts == null) {
-      const m = setting();
-      return METERS[m === 'auto' ? '4/4' : m];
-    }
-    return METERS[choice] || METERS[NATIVE[ts] || '4/4'];
+  // A style with a meter of its own (Jazz Waltz) plays in it unless one was chosen.
+  // One with a triplet feel plays four beats of triplets where the bar has four beats, unless 4/4 was chosen.
+  function meterFor(ts, choice, style) {
+    const S = CT.STYLES[style] || {},
+      written = S.meter || (ts == null ? '4/4' : NATIVE[ts] || '4/4'),
+      m = chosen(ts == null ? setting() : choice, style),
+      id = METERS[m] ? m : written;
+    if (S.triplets && written === '4/4' && (m === 'auto' || m === '12/8')) return TRIPLETS;
+    return METERS[id];
   }
   // a lead sheet bar of `beats` quarter beats played as one bar of meter M: chord changes keep their place
   // in the bar, moved to the nearest beat (or group start in eighth meters)
@@ -92,12 +106,14 @@
   P.songBar = function (info) {
     const M = info.meter;
     if (!M || M.id === '4/4') return songBar.call(this, info);
+    if (this.style.jazz && !info.countIn) return this.jazzBar(info);
+    if (this.style.stage && !info.countIn) return this.stageBar(info);
     return this.meterBar(info);
   };
   P.loopBar = function (info) {
     const M = info.meter;
     if (!M || M.id === '4/4') return loopBar.call(this, info);
-    this.meterBar(Object.assign({}, info, { segs: info.countIn ? [] : [{ b: 0, d: M.beats, chord: info.chord }] }));
+    this.songBar(Object.assign({}, info, { segs: info.countIn ? [] : [{ b: 0, d: M.beats, chord: info.chord }] }));
   };
 
   // info: { t0, spb (quarter), meter, segs [{b, d, chord}] in quarter beats, next, swing, countIn }
@@ -118,9 +134,7 @@
     const o = (this.opts = this.readOpts());
     this.applyMix();
     this.markPhrase(info.t0, len);
-    const segs = info.segs || [],
-      first = segs.find(s => s.chord) || null;
-    if (this.style.id === 'jazz') this.jazzSetup(Object.assign({}, info, { chord: first ? first.chord : null }));
+    const segs = info.segs || [];
     const sw = M.unit === 4 ? info.swing || 0 : 0,
       off = CT.swingFrac(sw, spb);
     // eighth positions in quarter beats; in quarter meters the upbeat takes the shuffle
@@ -162,14 +176,15 @@
       human = () => (Math.random() - 0.5) * 0.008;
     const end = this.drumBar % 4 === 3,
       top = this.isPhraseTop(info.t0),
-      jazz = id === 'jazz';
+      jazz = !!this.style.jazz;
     const br = jazz ? this.br : false;
     const lag = id === 'lofi' ? 0.018 : 0;
     // time: eighths (quarter meters) or every pulse (eighth meters), louder on the group starts
     const steps = M.unit === 4 ? M.n * 2 : M.n,
       at = i => (M.unit === 4 ? i / 2 : i * q);
     const groupStart = b => M.starts.some(s => Math.abs(s * q - b) < 1e-6);
-    const keep = jazz ? null : cy;
+    const keep = jazz ? null : cy === 'auto' || (cy == null && this.style.stage) ? 'hat' : cy;
+    if (jazz && cy !== 'hat24') M.starts.forEach((s, k) => this.stir(T(s * q), ((M.starts[k + 1] || M.n) - s) * q * info.spb));
     for (let i = 0; i < steps; i++) {
       const b = at(i),
         t = T(b) + lag + human(),
@@ -231,7 +246,7 @@
     const from = si.b0,
       to = si.b0 + si.d;
     const notes = []; // {b, m, d, v}
-    if (id === 'jazz' && M.unit === 4) {
+    if (this.style.jazz && M.unit === 4) {
       // walking quarters: root, chord tones, and a chromatic step into the next chord on the last beat
       const n = Math.round(si.d);
       for (let k = 0; k < n; k++) {
@@ -279,7 +294,7 @@
     if (CT.ARP_STYLES.indexOf(id) >= 0 && this.arpPick(si)) return this.arpMeter(si, M);
     const starts = M.starts.map(s => s * q).filter(b => b >= from - 1e-6 && b < to - 1e-6);
     if (!starts.length || starts[0] > from + 1e-6) starts.unshift(from);
-    const W = { rnb: [4, 1, 1], lofi: [3, 2, 1], bossa: [2, 2, 2], jazz: [2, 2, 2], funk: [1, 3, 1], rock: [3, 3, 0.5] }[id] || [2, 2, 1];
+    const W = { rnb: [4, 1, 1], lofi: [3, 2, 1], bossa: [2, 2, 2], funk: [1, 3, 1], rock: [3, 3, 0.5] }[id] || [2, 2, 1];
     let r = Math.random() * (W[0] + W[1] + W[2]),
       kind = r < W[0] ? 'hold' : r < W[0] + W[1] ? 'groups' : 'stab';
     if (this.cfg.variety === 0) kind = (this.barNo || 0) % 2 ? 'groups' : 'hold';
@@ -299,9 +314,9 @@
     }
     // the hits are placed by comp() at t0 + b * spb, so pass the slice start without its own swing shift
     const base = Object.assign({}, si, { t0: si.t0 - (T(from) - (T(0) + from * spb)) });
-    const lag = id === 'lofi' ? 0.018 : id === 'jazz' ? 0.014 : 0.006;
+    const lag = id === 'lofi' ? 0.018 : this.style.jazz ? 0.014 : 0.006;
     return this.comp(base, [], lag, 0.35, { roll: kind === 'hold' ? 0.02 : 0.006, jit: 0.006, cell });
   };
 
-  Object.assign(CT, { METERS, METER_IDS: IDS, meterFor, meterSetting: setting, remapSegs });
+  Object.assign(CT, { METERS, TRIPLETS, metersOf, meterChosen: chosen, meterFor, meterSetting: setting, remapSegs });
 })();

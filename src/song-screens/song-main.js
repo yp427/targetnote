@@ -91,11 +91,9 @@
         }
       ).join('')}</div><div class="row" style="margin-top:14px"><button class="btn primary grow" data-act="sg-sheetx">Done</button></div>`;
     } else if (sh.type === 'style') {
-      h = `<h3>Band style</h3><div class="so-styles" style="margin-top:12px">${Object.values(CT.STYLES)
-        .map(s => `<button class="so-st${v.style === s.id ? ' on' : ''}" data-act="sg-setstyle" data-v="${s.id}">${s.name}</button>`)
-        .join(
-          ''
-        )}</div><div class="row" style="margin-top:14px"><button class="btn grow" data-act="sg-band">${songIcon('mixer', 18)}Band options</button><button class="btn primary grow" data-act="sg-sheetx">Done</button></div>`;
+      h = `<h3>Band style</h3>${CT.styleUI.styleMenu(
+        s => `<button class="so-st${v.style === s.id ? ' on' : ''}" data-act="sg-setstyle" data-v="${s.id}">${s.name}</button>`
+      )}<div class="row" style="margin-top:14px"><button class="btn grow" data-act="sg-band">${songIcon('mixer', 18)}Band options</button><button class="btn primary grow" data-act="sg-sheetx">Done</button></div>`;
     } else if (sh.type === 'share') {
       const row = (act, ic, label, sub) =>
         `<button class="sgmrow" data-act="${act}">${ic}<span class="grow">${label}<span class="small">${sub}</span></span></button>`;
@@ -161,6 +159,8 @@
   function open(view, id) {
     G.view = view;
     if (id != null) G.id = id;
+    const song = view === 'lib' ? null : S.get(G.id);
+    if (song) CT.loadRecorded(CT.recordedFor(songView(song).style)).catch(() => {}); // ready before Play is tapped
     G.keepScroll = false;
     draw();
   }

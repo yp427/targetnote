@@ -259,6 +259,34 @@
       }
     },
 
+    // tambourine: the jingles land a moment apart
+    tamb(t, v) {
+      [0.13, 0.09, 0.07].forEach((k, i) => {
+        const n = this.noiseSrc(t + i * 0.012, 0.14),
+          f = this.ctx.createBiquadFilter(),
+          g = this.ctx.createGain();
+        f.type = 'bandpass';
+        f.frequency.value = 6600 + 500 * i;
+        f.Q.value = 1.6;
+        this.env(g, t + i * 0.012, v * k, 0.002, 0.07);
+        n.connect(f);
+        f.connect(g);
+        g.connect(this.drums);
+      });
+    },
+
+    tom(t, v) {
+      const o = this.ctx.createOscillator(),
+        g = this.ctx.createGain();
+      o.frequency.setValueAtTime(160, t);
+      o.frequency.exponentialRampToValueAtTime(108, t + 0.1);
+      this.env(g, t, v * 0.55, 0.003, 0.34);
+      o.connect(g);
+      g.connect(this.drums);
+      o.start(t);
+      o.stop(t + 0.5);
+    },
+
     shaker(t, v) {
       const c = this.ctx,
         n = this.noiseSrc(t, 0.1),

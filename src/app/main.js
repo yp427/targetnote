@@ -169,6 +169,7 @@
     else
       setTimeout(() => {
         if (CT.loadGuitar) CT.loadGuitar().catch(() => {});
+        CT.loadRecorded(CT.recordedFor(A.settings.style)).catch(() => {});
       }, 300);
     try {
       if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});

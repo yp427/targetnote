@@ -25,9 +25,12 @@
     demo: on => {
       if (!!A.demo !== on) demoBand();
     },
-    warmGuitar: () => {
-      ensureAudio();
-      CT.loadGuitar(A.ctx).catch(() => {});
+    // download what the style needs now, so it is there when the band starts
+    warmBand: () => {
+      const id = A.sheet.style;
+      const ctx = ensureAudio();
+      CT.loadRecorded(CT.recordedFor(id)).catch(() => {});
+      if (ctx) CT.warmMidi(ctx, id);
     }
   };
 

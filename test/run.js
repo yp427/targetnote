@@ -30,7 +30,7 @@ const runTest = name =>
     child.on('close', code => {
       log.end();
       // some tests report a failure in their output and still exit with 0
-      const passed = code === 0 && !/^\s*FAIL\b|^ERRORS (?!none)/m.test(out);
+      const passed = code === 0 && !/^\s*FAIL\b|^(ERRORS|FAILS) (?!none)/m.test(out);
       console.log(`${passed ? 'pass' : 'FAIL'}  ${name}  ${Math.round((Date.now() - started) / 1000)} s`);
       done(passed);
     });

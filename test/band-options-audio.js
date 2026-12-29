@@ -1,19 +1,24 @@
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 (async () => {
   const browser = await chromium.launch();
-  const page = await (await browser.newContext()).newPage();
   const errs = [];
-  page.on('pageerror', e => errs.push('PAGEERR: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
-  await page.goto('http://localhost:8765/index.html');
-  await page.evaluate(() => CT.loadGuitar(new OfflineAudioContext(1, 1, 44100)));
-  const res = await page.evaluate(async () => {
+  const open = async () => {
+    const page = await (await browser.newContext()).newPage();
+    page.on('pageerror', e => errs.push('PAGEERR: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
+    await page.goto('http://localhost:8765/index.html');
+    return page;
+  };
+  const page = await open();
+  const only = process.argv[2] ? process.argv[2].split(',') : await page.evaluate(() => Object.keys(CT.STYLES));
+  const measure = async STYLES => {
     const out = [];
     async function render(style, opts, part) {
       localStorage.clear();
       CT.setAllStyleOpts({});
       for (const k in opts) CT.setStyleOpt(style, k, opts[k]);
+      await CT.loadRecorded(CT.recordedFor(style));
       const sr = 44100,
-        secs = 12,
+        secs = 6,
         ctx = new OfflineAudioContext(2, sr * secs, sr),
         band = new CT.Band(ctx),
         st = CT.settings();
@@ -64,16 +69,35 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       }
       return { style, opts: JSON.stringify(opts), peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(4), nan };
     }
-    for (const style of Object.keys(CT.STYLES)) {
+    for (const style of STYLES) {
       for (const feel of ['four', 'half', 'double']) out.push(await render(style, { feel }));
       for (const c of CT.CYMBALS[style]) out.push(await render(style, { cymbal: c[0] }));
-      out.push(await render(style, { drums: false, bass: false, comp: 'keys' }));
-      out.push(await render(style, { drums: false, bass: false, comp: 'guitar' }));
-      out.push(await render(style, { comp: 'none', drums: false }));
-      out.push(await render(style, { feel: 'double', comp: 'guitar' }));
+      const parts = CT.STYLES[style].stage
+        ? [{ drums: false, bass: false }, { first: false }, { second: false }]
+        : [
+            { drums: false, bass: false, comp: 'keys' },
+            { drums: false, bass: false, comp: 'guitar' },
+            { comp: 'none', drums: false },
+            { feel: 'double', comp: 'guitar' }
+          ];
+      for (const o of parts) out.push(await render(style, o));
     }
     return out;
-  });
+  };
+  // each style in a page of its own, three at a time: many bands in one page crash the tab
+  const todo = only.slice(),
+    res = [];
+  await page.close();
+  await Promise.all(
+    [0, 1, 2].map(async () => {
+      while (todo.length) {
+        const style = todo.shift(),
+          p = await open();
+        res.push(...(await p.evaluate(measure, [style])));
+        await p.close();
+      }
+    })
+  );
   res.forEach(r => console.log(r.style.padEnd(5), r.opts.padEnd(48), 'peak', r.peak, 'rms', r.rms, r.nan ? 'NAN ' + r.nan : ''));
   console.log('ERRORS', errs.length ? errs.join('\n') : 'none');
   await browser.close();

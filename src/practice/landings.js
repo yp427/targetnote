@@ -29,7 +29,7 @@
         variety,
         richness: st.richness,
         swing: CT.swingFor(style),
-        meter: CT.meterFor(null),
+        meter: CT.meterFor(null, null, style),
         ask: null,
         lastDeg: null,
         endAt: null
@@ -192,7 +192,7 @@
         ctx = this.env.ctx,
         band = this.env.band;
       // band options apply from the next bar while it plays: time signature, tempo (Open mode), shuffle
-      L.meter = CT.meterFor(null);
+      L.meter = CT.meterFor(null, null, this.cfg.style);
       L.barLen = L.meter.beats * L.spb;
       const spb = L.spb,
         t0 = L.nextBarT;
