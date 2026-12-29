@@ -28,8 +28,9 @@
     // download what the style needs now, so it is there when the band starts
     warmBand: () => {
       const id = A.sheet.style;
-      ensureAudio();
+      const ctx = ensureAudio();
       CT.loadRecorded(CT.recordedFor(id)).catch(() => {});
+      if (ctx) CT.warmMidi(ctx, id);
     }
   };
 

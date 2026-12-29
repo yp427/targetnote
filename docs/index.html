@@ -8569,6 +8569,7 @@ CT.util = {
       id: 'jazz',
       name: 'Down the Middle',
       jazz: true,
+      midiGroove: true, // the old Jazz drum part (midi-grooves.js)
       recorded: ['bass', 'piano'],
       base: 62,
       step: 7,
@@ -8773,10 +8774,12 @@ CT.util = {
 
   // the recordings a style needs with its current options (names in audio/recorded-notes.js)
   function recordedFor(id) {
-    const need = (STYLES[id] || {}).recorded;
-    const gtr = CT.styleOpts(id).comp === 'guitar';
-    if (!need) return gtr && STYLES[id] ? [CT.guitarOf(id).sprite] : [];
-    return gtr ? need.map(x => (x === 'piano' ? 'archtop' : x)) : need;
+    if (!STYLES[id]) return [];
+    const o = CT.styleOpts(id),
+      gtr = o.comp === 'guitar',
+      need = STYLES[id].recorded || (gtr ? [CT.guitarOf(id).sprite] : []);
+    const midi = { perc: o.midiDrums, bass: o.midiBass, piano: o.midiKeys };
+    return need.map(x => (gtr && x === 'piano' ? 'archtop' : x)).filter(x => !(x in midi ? midi[x] : o.midiGuitar));
   }
   const RUNG_TEMPO_OFFSET = { 1: 0, 2: -4, 3: -4, 4: -6 };
 
@@ -9216,6 +9219,8 @@ CT.util = {
       trem.connect(keysLevel);
       const conv = c.createConvolver();
       conv.buffer = this.ir;
+      this.hall = conv;
+      this.midiGtr = null;
       const wet = c.createGain();
       wet.gain.value = st.wet * (cfg.reverb / 0.35);
       trem.connect(conv);
@@ -9307,6 +9312,7 @@ CT.util = {
       this.keysGain = cfg.keysGain == null ? 1 : cfg.keysGain;
       // until the recordings have arrived the synthesized bass and keys cover
       CT.loadRecorded(CT.recordedFor(st.id)).catch(() => {});
+      CT.warmMidi(c, st.id);
       this.master = master;
       this.applyMix(true);
       if (st.vinyl && cfg.vinyl) {
@@ -10412,7 +10418,12 @@ CT.util = {
     vBass: 1,
     vComp: 1,
     shuffle: false,
-    shufAmt: 0.7
+    shufAmt: 0.7,
+    // MIDI sounds in place of the recorded ones (midi.js)
+    midiDrums: false,
+    midiBass: false,
+    midiKeys: false,
+    midiGuitar: false
   };
   const STYLE_DEFAULTS = {
     jazz: Object.assign({}, BASE, { cymbal: 'ride', shuffle: true, shufAmt: 1 }),
@@ -10435,7 +10446,25 @@ CT.util = {
     d.arp = d.arp ? 'on' : 'off';
     d.arpAmt = id === 'bossa' ? 0.4 : 0.35;
   });
-  const KEYS = ['arp', 'arpAmt', 'feel', 'drums', 'bass', 'comp', 'compAmt', 'cymbal', 'vDrums', 'vBass', 'vComp', 'shuffle', 'shufAmt'];
+  const KEYS = [
+    'arp',
+    'arpAmt',
+    'feel',
+    'drums',
+    'bass',
+    'comp',
+    'compAmt',
+    'cymbal',
+    'vDrums',
+    'vBass',
+    'vComp',
+    'shuffle',
+    'shufAmt',
+    'midiDrums',
+    'midiBass',
+    'midiKeys',
+    'midiGuitar'
+  ];
   let cache = null;
   function all() {
     if (!cache) {
@@ -12596,7 +12625,7 @@ CT.util = {
     // One key: harder means a different recording (brighter), not just louder. The damper falls slowly, with the
     // small thud the key makes on the way up.
     pianoKey(t, m, dur, v, rel) {
-      if (!CT.hasRecorded('piano')) return this.rhodes(t, m, dur, v * 0.45);
+      if (!this.recorded('piano', 'Keys')) return this.rhodes(t, m, dur, v * 0.45);
       const dest = this.rb.piano.inp;
       CT.playRecorded(this.ctx, 'piano', m, clamp(Math.round((v - 0.2) / 0.13 + gs() * 0.3), 0, 4), t, dur, 0.55 + 0.75 * v, dest, {
         rel: rel || 0.1,
@@ -12695,6 +12724,10 @@ CT.util = {
     // o: { up, sp (s between strings), near }
     strumSteel(t, grip, ring, v, bus, o) {
       const l = o.up ? grip.slice().reverse() : grip;
+      if (this.midi('Guitar')) {
+        this.midiScrape(t - 0.01, v);
+        return l.forEach(([, m], i) => this.midiString(m, t + i * o.sp, ring, (0.2 + 0.45 * v) * (0.9 + Math.random() * 0.2), 0.03));
+      }
       if (!CT.hasRecorded('steel')) return l.forEach(([, m]) => this.rhodes(t, m, ring, v * 0.3));
       let x = t - (o.up ? 0 : o.sp * 1.2);
       l.forEach(([st, m], i) => {
@@ -12810,7 +12843,7 @@ CT.util = {
 
   Object.assign(CT.Band.prototype, {
     onArchtop() {
-      return this.opts.comp === 'guitar' && !!this.rb.g1 && CT.hasRecorded('sge');
+      return this.opts.comp === 'guitar' && !!this.rb.g1 && (this.midi('Guitar') || CT.hasRecorded('sge'));
     },
 
     // The fingers come up: each string dies over a few hundredths of a second, not all at once, with the soft
@@ -12828,7 +12861,7 @@ CT.util = {
       this.grip = [];
     },
     fingersOff(kit, m, t, e, dest) {
-      if (!kit.release) return null;
+      if (!kit.release || this.midi('Guitar')) return null;
       return CT.playRecorded(this.ctx, kit.release, m, 0, t, null, (0.5 + 0.5 * e) * (0.8 + Math.random() * 0.4), dest);
     },
 
@@ -12838,19 +12871,23 @@ CT.util = {
       this.liftGrip(t - 0.035 - Math.random() * 0.025);
       const notes = shape.notes,
         n = notes.length,
+        midi = this.midi('Guitar'),
         order = notes.map((m, i) => i);
+      if (midi) this.midiScrape(t - 0.01, v);
       if (o.up) order.reverse();
       let x = t - 0.008;
       order.forEach(i => {
         const e = clamp(v * (i === n - 1 ? 1.12 : 0.8 + 0.06 * i) * (o.up && i === 0 ? 0.75 : 1) * (1 + gs() * 0.09), 0.1, 1),
           end = t + dur + Math.random() * 0.02;
-        const note = CT.playRecorded(this.ctx, kit.notes, notes[i], e < 0.55 ? 0 : 1, x, end - x, 0.2 + 0.45 * e, o.dest, {
-          soft: kit.soft,
-          rel: o.rel || kit.rel,
-          str: kit.perString && shape.strings ? shape.strings[i] : null,
-          near: kit.near,
-          cents: gs() * 3
-        });
+        const note = midi
+          ? this.midiString(notes[i], x, end - x, 0.2 + 0.45 * e, o.rel || kit.rel)
+          : CT.playRecorded(this.ctx, kit.notes, notes[i], e < 0.55 ? 0 : 1, x, end - x, 0.2 + 0.45 * e, o.dest, {
+              soft: kit.soft,
+              rel: o.rel || kit.rel,
+              str: kit.perString && shape.strings ? shape.strings[i] : null,
+              near: kit.near,
+              cents: gs() * 3
+            });
         if (note)
           this.grip.push(
             Object.assign(note, {
@@ -12894,7 +12931,7 @@ CT.util = {
 
   Object.assign(CT.Band.prototype, {
     hasGuitar() {
-      return !!this.opts && this.opts.comp === 'guitar' && CT.hasRecorded(guitarOf(this.style.id).notes);
+      return !!this.opts && this.opts.comp === 'guitar' && (this.midi('Guitar') || CT.hasRecorded(guitarOf(this.style.id).notes));
     },
 
     // tone and level, from the strings to the desk. All strings share one soft amp stage, except the nylon guitar.
@@ -12956,6 +12993,7 @@ CT.util = {
     guitarNote(t, midi, dur, vel, dest) {
       const kit = guitarOf(this.style.id),
         e = Math.min(1, vel * 1.7);
+      if (this.midi('Guitar')) return this.midiString(midi, t, dur, 0.12 + 0.3 * e, 0.08);
       CT.playRecorded(this.ctx, kit.notes, midi, e < 0.55 ? 0 : 1, t, Math.max(0.1, dur), 0.2 + 0.45 * e, dest, {
         soft: kit.soft,
         rel: 0.08,
@@ -12968,11 +13006,277 @@ CT.util = {
       const kit = guitarOf(this.style.id);
       if (!kit.mute || !this.hasGuitar()) return;
       this.liftGrip(t);
+      if (this.midi('Guitar')) return this.midiScrape(t, vel * 2);
       CT.playRecorded(this.ctx, kit.mute, 60, 0, t, 0.12, vel * 1.4, this.gtrIn, { rel: 0.03 });
     }
   });
 
   Object.assign(CT, { GUITARS, guitarOf });
+})();
+
+// MIDI sounds: the synthesized instruments, one per part and the same in every style, offered beside the recorded
+// ones in the band options and off by default. The kit, bass and electric piano live in drums.js and instruments.js.
+// This file adds the guitar, the hand percussion and the choice between MIDI and recorded.
+(function () {
+  const P = CT.Band.prototype;
+
+  // the parts of a style that play recordings with its current options, or have an older MIDI groove:
+  // [option, icon, label]
+  function midiParts(id) {
+    const S = CT.STYLES[id] || {},
+      rec = S.recorded || [],
+      comp = CT.styleOpts(id).comp;
+    return [
+      S.midiGroove && ['midiDrums', 'drums', 'Drums'],
+      rec.includes('perc') && ['midiDrums', 'drums', 'Percussion'],
+      rec.includes('bass') && ['midiBass', 'bass', 'Bass'],
+      comp === 'keys' && rec.includes('piano') && ['midiKeys', 'keys', 'Piano'],
+      comp === 'guitar' && ['midiGuitar', 'guitar', 'Guitar']
+    ].filter(Boolean);
+  }
+
+  // the MIDI guitar's level in each style, as loud as the recorded guitar there
+  const LEVEL = { jazz: 0.56, ballad: 0.42, gypsy: 0.44, lofi: 0.34, rnb: 0.34, funk: 0.53, bossa: 0.35, rock: 0.34 };
+
+  // One note of the MIDI guitar, added up from partials: a strong fundamental, the second about 7 dB down and the rest
+  // far below, each dying faster the higher it is, with a soft finger thump in front.
+  const notes = {};
+  function guitarTone(ctx, midi) {
+    const sr = ctx.sampleRate,
+      key = sr + '/' + midi;
+    if (notes[key]) return notes[key];
+    const f0 = 440 * Math.pow(2, (midi - 69) / 12),
+      len = Math.floor(sr * 2.6),
+      buf = ctx.createBuffer(1, len, sr),
+      d = buf.getChannelData(0),
+      level = [0, -7, -22, -25, -30, -35, -39, -43, -46, -50];
+    for (let h = 11; h <= 40; h++) level.push(-50 - (h - 10) * 0.6);
+    level.forEach((db, i) => {
+      const h = i + 1,
+        f = f0 * h * Math.sqrt(1 + 0.00008 * h * h);
+      if (f > 4800) return;
+      const amp = Math.pow(10, (db + (f > 1400 ? (f < 2800 ? 12 : 8) : 0)) / 20),
+        w = (2 * Math.PI * f) / sr,
+        fall = Math.exp(-(1 + 1.1 * i) / (sr * (1.5 - (midi - 40) * 0.02))),
+        settle = Math.exp(-1 / (sr * 0.08));
+      let a = amp,
+        b = i >= 2 ? amp * 2.2 : 0, // the upper partials start brighter: the pluck
+        p = h * 1.7;
+      for (let k = 0; k < len; k++) {
+        d[k] += Math.sin((p += w)) * (a + b);
+        a *= fall;
+        b *= settle;
+      }
+    });
+    let lp = 0,
+      thump = 0.25,
+      top = 0;
+    const gone = Math.exp(-1 / (sr * 0.012)),
+      fade = Math.floor(sr * 0.08);
+    for (let k = 0; k < len; k++) {
+      lp += (Math.random() * 2 - 1 - lp) * 0.04;
+      d[k] += lp * thump;
+      thump *= gone;
+      top = Math.max(top, Math.abs(d[k]));
+    }
+    for (let k = 0; k < len; k++) d[k] *= (0.5 / top) * Math.min(1, (len - k) / fade);
+    return (notes[key] = buf);
+  }
+  // make the notes ahead of time, one per tick, so the first chords don't hold up the band
+  let warming = false;
+  function warmMidi(ctx, id) {
+    if (warming || !CT.styleOpts(id).midiGuitar || (window.OfflineAudioContext && ctx instanceof OfflineAudioContext)) return;
+    warming = true;
+    let m = 45;
+    const next = () => {
+      if (m > 79) return (warming = false);
+      guitarTone(ctx, m++);
+      setTimeout(next, 15);
+    };
+    next();
+  }
+
+  Object.assign(P, {
+    midi(part) {
+      return !!this.opts && !!this.opts['midi' + part];
+    },
+    // play the recording? Not when this part is set to MIDI, or while the recording is still on its way
+    recorded(inst, part) {
+      return !this.midi(part) && CT.hasRecorded(inst);
+    },
+
+    midiGuitarIn() {
+      if (this.midiGtr) return this.midiGtr;
+      const c = this.ctx,
+        f = (type, freq, gain) => {
+          const n = c.createBiquadFilter();
+          n.type = type;
+          n.frequency.value = freq;
+          n.Q.value = 0.6;
+          if (gain) n.gain.value = gain;
+          return n;
+        },
+        level = c.createGain(),
+        send = c.createGain();
+      this.midiGtr = c.createGain();
+      level.gain.value = LEVEL[this.style.id] || 0.45;
+      send.gain.value = 0.5;
+      [f('highpass', 60), f('peaking', 180, 2), f('lowpass', 2600 * (0.75 + 0.4 * this.cfg.brightness)), level].reduce(
+        (a, b) => (a.connect(b), b),
+        this.midiGtr
+      );
+      level.connect(this.keysLevel);
+      level.connect(send);
+      send.connect(this.hall);
+      return this.midiGtr;
+    },
+    // one string. Returns what playRecorded does, so a lifted hand can stop it.
+    midiString(m, t, dur, v, rel) {
+      const c = this.ctx,
+        src = c.createBufferSource(),
+        g = c.createGain(),
+        t0 = Math.max(c.currentTime + 0.002, t),
+        end = t0 + Math.max(0.05, dur),
+        stop = end + rel * 8;
+      src.buffer = guitarTone(c, m);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(v, t0 + 0.014);
+      g.gain.setTargetAtTime(0, end, rel);
+      src.connect(g);
+      g.connect(this.midiGuitarIn());
+      src.start(t0);
+      src.stop(stop);
+      return { g, src, t: t0, stop };
+    },
+    // the pick crossing the strings: a short falling band of noise
+    midiScrape(t, v) {
+      const c = this.ctx,
+        t0 = Math.max(c.currentTime + 0.002, t),
+        n = this.noiseSrc(t0, 0.07),
+        f = c.createBiquadFilter(),
+        g = c.createGain();
+      f.type = 'bandpass';
+      f.Q.value = 1.4;
+      f.frequency.setValueAtTime(4200 + 800 * Math.random(), t0);
+      f.frequency.exponentialRampToValueAtTime(2200, t0 + 0.04);
+      this.env(g, t0, v * 0.06, 0.003, 0.05);
+      n.connect(f);
+      f.connect(g);
+      g.connect(this.midiGuitarIn());
+    },
+
+    // the kit's bell and congas. inst: bell, cmute (closed), copen (open), tumba (low)
+    midiPerc(inst, t, v) {
+      const c = this.ctx,
+        t0 = Math.max(c.currentTime + 0.002, t);
+      const tone = (type, f, drop, peak, dec) => {
+        const o = c.createOscillator(),
+          g = c.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f * drop, t0);
+        o.frequency.exponentialRampToValueAtTime(f, t0 + 0.03);
+        this.env(g, t0, peak, 0.002, dec);
+        o.connect(g);
+        g.connect(this.drums);
+        o.start(t0);
+        o.stop(t0 + dec + 0.05);
+      };
+      if (inst === 'bell') return [562, 845].forEach((f, i) => tone('triangle', f, 1, v * (i ? 0.25 : 0.4), 0.14));
+      if (inst === 'cmute') return tone('sine', 330, 1.25, v * 0.5, 0.05);
+      tone('sine', inst === 'tumba' ? 165 : 220, 1.15, v * 0.6, 0.3);
+    }
+  });
+
+  Object.assign(CT, { midiParts, warmMidi });
+})();
+
+// The MIDI kit's own grooves, for styles whose current drum part is a newer one. Down the Middle has the groove of the
+// old Jazz style. The other styles' grooves are still the ones they always had (drum-patterns.js, bossa.js, rock.js).
+(function () {
+  const { clamp, pick, chance, gauss } = CT.util;
+  const { swingFrac, sw8 } = CT;
+
+  // slow random walk per player, so the timing wanders like a person's
+  function drift(band, who, sd) {
+    const D = band.midiDrift || (band.midiDrift = {});
+    return (D[who] = clamp((D[who] || 0) * 0.8 + gauss() * sd, -0.012, 0.012));
+  }
+
+  Object.assign(CT.Band.prototype, {
+    // hits: what the comping played this bar, for the snare to answer
+    midiSwing(d, cy, hits) {
+      const spb = d.spb,
+        T = b => d.t0 + b * spb;
+      const off = swingFrac(d.swing, spb);
+      const pos = this.drumBar % 4,
+        phraseEnd = pos === 3;
+      const dyn = 0.94 + 0.04 * pos; // lift toward the end of each 4-bar phrase
+      const br = this.br,
+        hat24 = cy === 'hat24';
+      const rideT = b => T(b) + drift(this, 'ride', 0.0022) + gauss() * 0.0015;
+      const vary = (v, sd) => clamp(v * dyn * (1 + gauss() * (sd || 0.07)), 0.02, 1);
+
+      // crash after a fill
+      if (this.pendingCrash) {
+        this.pendingCrash = false;
+        this.jazzKick(T(0), 0.45);
+      }
+
+      // ride (brushes use the soft wash stroke in the same pattern): ding, ding-a, ding, ding-a with 2 and 4
+      // accented. Hat 2 & 4 leaves the ride out.
+      if (!hat24) {
+        const hit = (t, v) => this.ride(t, v, br);
+        const rideV = [0.6, 0.8, 0.62, 0.82];
+        for (let b = 0; b < 4; b++) hit(rideT(b), vary(rideV[b]));
+        [1, 3].forEach(b => {
+          if (!chance(0.08)) hit(rideT(b + off), vary(0.4, 0.12));
+        });
+        [0, 2].forEach(b => {
+          if (chance(0.12)) hit(rideT(b + off), vary(0.33, 0.12));
+        });
+      }
+
+      // hi-hat on 2 and 4 (a firmer chick when it carries the time alone)
+      [1, 3].forEach(b => this.hat(T(b) + drift(this, 'hh', 0.0018), vary(hat24 ? 0.85 : 0.48, 0.08), false, true));
+      // bass drum: no four on the floor. A barely-there feather on the top of some phrases, and now and
+      // then a single accent on a swung upbeat
+      const kT = b => T(b) + drift(this, 'kick', 0.002);
+      if (this.isPhraseTop(T(0)))
+        this.jazzKick(kT(0), vary(0.13, 0.1)); // marks the 1 of each 4-bar phrase
+      else if (pos === 0 && chance(0.45)) this.jazzKick(kT(0), vary(0.06, 0.15));
+      if (!phraseEnd && chance(0.16)) this.jazzKick(kT(pick([1, 2]) + off), vary(0.24, 0.15));
+
+      // snare: quiet chatter on the swung eighths, sometimes answering the comping
+      const snareT = b => T(b) + drift(this, 'sn', 0.0025) + gauss() * 0.002;
+      const tap = (b, v) => this.snare(snareT(b), v, v < 0.3);
+      for (let b = 0; b < 4; b++) {
+        if (phraseEnd && b === 3) continue;
+        if (chance(0.14)) tap(b + off, vary(0.13, 0.25));
+        else if (chance(0.05)) tap(b + 1 / 3, vary(0.1, 0.25));
+      }
+      const offs = (hits || []).filter(h => h.b % 1 > 0.1);
+      if (offs.length && this.opts.feel === 'four' && chance(0.3)) tap(sw8(pick(offs).b, off), vary(0.34, 0.12));
+      // phrase-end setup figures
+      if (phraseEnd && chance(0.5)) {
+        const f = Math.floor(Math.random() * 4);
+        if (f === 0) {
+          tap(3 + off, vary(0.42));
+          this.jazzKick(T(3 + off), vary(0.4));
+        } else if (f === 1) {
+          tap(3, vary(0.18));
+          tap(3 + 1 / 3, vary(0.26));
+          tap(3 + 2 / 3, vary(0.36));
+        } else if (f === 2) {
+          tap(2 + off, vary(0.3));
+          tap(3 + off, vary(0.42));
+        } else {
+          this.jazzKick(T(1 + off), vary(0.35));
+          tap(3 + off, vary(0.38));
+        }
+        this.pendingCrash = chance(0.45);
+      }
+    }
+  });
 })();
 
 // The recorded upright bass: single notes, and walking lines chosen a whole chord at a time.
@@ -13035,7 +13339,7 @@ CT.util = {
     o = o || {};
     const at = t + this.lean('bass', o.lean == null ? -4 : o.lean, 1.3);
     m = Math.max(LO - 1, Math.min(54, m));
-    if (!CT.hasRecorded('bass')) return this.roundBass(at, m, dur, v, 0.5, 1);
+    if (!this.recorded('bass', 'Bass')) return this.roundBass(at, m, dur, v * 0.84, 0.5, 1);
     CT.playRecorded(this.ctx, 'bass', m, v < 0.5 ? 0 : v < 0.86 ? 1 : 2, at, dur, v * v * 1.25, this.rb.bass.inp, {
       rel: o.rel || 0.045,
       lp: 900 + 2600 * v,
@@ -13234,6 +13538,7 @@ CT.util = {
       }
     }
     if (!o.drums) return;
+    if (this.midi('Drums') && this.style.midiGroove) return this.inFeel(X.info, o.feel, d => this.midiSwing(d, o.cymbal, hits));
     this.inFeel(X.info, o.feel, d => this.swingRide(d, X, o.cymbal));
     if (X.pos === 0) this.jazzKick(at(0), 0.13);
     const big = hits.filter(h => h.b % 1 > 0.4 && h.v > 0.7);
@@ -13478,7 +13783,8 @@ CT.util = {
           this.strumSteel(t, v, 0.07 + Math.random() * 0.015, (i === n - 1 ? 0.9 : 0.84) * a, this.rb.g1, { sp: 0.0045, near: 1 });
           if (two)
             this.strumSteel(T(i) + this.lean('g2', 4, 1.6), w, 0.06 + Math.random() * 0.015, 0.7 * a, this.rb.g2, { sp: 0.005, near: 1 });
-          CT.playRecorded(this.ctx, 'gmute', pick([2, 3, 4]), 0, t + 0.004, 0.05, 0.1 * a, this.rb.g1.inp, { rel: 0.02 });
+          if (!this.midi('Guitar'))
+            CT.playRecorded(this.ctx, 'gmute', pick([2, 3, 4]), 0, t + 0.004, 0.05, 0.1 * a, this.rb.g1.inp, { rel: 0.02 });
           // the up stroke that lifts into the next low one
           if (M.unit === 4 && X.chordAt((i + 0.6) * q) && chance(Math.min(1, 1.7 * amt)))
             this.strumSteel(
@@ -13537,9 +13843,13 @@ CT.util = {
       chord = x => X.chordAt((x * X.M.beats) / 12),
       a = b < 2 ? 0.88 : CT.jazzArc((b % 8) * 2);
     if (o.drums) {
-      const perc = CT.hasRecorded('bell') ? this.rb.perc.inp : null,
-        hit = (inst, l, x, dur, v, lean, sd, opt) =>
-          perc && x < stop && CT.playRecorded(this.ctx, inst, 60, l, at(x) + this.lean(lean, 2, sd), dur, v, perc, opt);
+      const perc = this.recorded('bell', 'Drums') ? this.rb.perc.inp : null,
+        hit = (inst, l, x, dur, v, lean, sd, opt) => {
+          if (x >= stop) return;
+          const t = at(x) + this.lean(lean, 2, sd);
+          if (perc) CT.playRecorded(this.ctx, inst, 60, l, t, dur, v, perc, opt);
+          else this.midiPerc(inst, t, v);
+        };
       BELL.forEach((x, i) => {
         if (o.cymbal !== 'none')
           this.ride(at(x) + this.lean('dr', 0), ([0.72, 0.46, 0.58, 0.4, 0.56, 0.5, 0.42][i] + gs() * 0.04) * a, this.br);
@@ -17152,6 +17462,10 @@ CT.util = {
       .join('')}</div>`;
     if (o.comp !== 'none')
       h += `<label class="so-vol so-shufamt so-compamt"><span>Sparse</span><input type="range" data-act="so-comp-amt" min="0" max="1" step="0.05" value="${o.compAmt}" aria-label="How busy the comping is"><b>Busy</b></label>`;
+    // the synthesized instruments, for the parts that play recordings in this style
+    const midi = CT.midiParts(id);
+    if (midi.length)
+      h += `<div class="so-lab">MIDI sounds</div><div class="so-tiles c3">${midi.map(([k, icon, lab]) => tile('so-tog', `data-k="${k}"`, icon, lab, o[k])).join('')}</div>`;
     const cy = CT.CYMBALS[id];
     if (cy.length)
       h += `<div class="so-lab">${S.jazz ? 'Cymbals' : 'Timekeeping'}</div><div class="so-tiles c${Math.max(3, cy.length)}${o.drums ? '' : ' dim'}">${cy.map(c => tile('so-set', `data-k="cymbal" data-v="${c[0]}"`, CYM_ICON[c[0]], c[1], o.cymbal === c[0])).join('')}</div>`;
@@ -17189,8 +17503,10 @@ CT.util = {
     } else if (act === 'so-set') {
       CT.setStyleOpt(id, d.k, d.v);
       if (d.k === 'comp' && api.warmBand) api.warmBand();
-    } else if (act === 'so-tog') CT.setStyleOpt(id, d.k, !CT.styleOpts(id)[d.k]);
-    else if (act === 'so-restore') CT.resetStyleOpts(id);
+    } else if (act === 'so-tog') {
+      CT.setStyleOpt(id, d.k, !CT.styleOpts(id)[d.k]);
+      if (/^midi/.test(d.k) && api.warmBand) api.warmBand();
+    } else if (act === 'so-restore') CT.resetStyleOpts(id);
     else if (act === 'so-bpm-reset') {
       CT.resetStyleTempo(id);
       api.tempoChanged();
@@ -19900,8 +20216,9 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
     // download what the style needs now, so it is there when the band starts
     warmBand: () => {
       const id = A.sheet.style;
-      ensureAudio();
+      const ctx = ensureAudio();
       CT.loadRecorded(CT.recordedFor(id)).catch(() => {});
+      if (ctx) CT.warmMidi(ctx, id);
     }
   };
 

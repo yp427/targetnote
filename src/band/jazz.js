@@ -186,6 +186,7 @@
       }
     }
     if (!o.drums) return;
+    if (this.midi('Drums') && this.style.midiGroove) return this.inFeel(X.info, o.feel, d => this.midiSwing(d, o.cymbal, hits));
     this.inFeel(X.info, o.feel, d => this.swingRide(d, X, o.cymbal));
     if (X.pos === 0) this.jazzKick(at(0), 0.13);
     const big = hits.filter(h => h.b % 1 > 0.4 && h.v > 0.7);

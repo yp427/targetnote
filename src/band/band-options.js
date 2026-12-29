@@ -58,7 +58,12 @@
     vBass: 1,
     vComp: 1,
     shuffle: false,
-    shufAmt: 0.7
+    shufAmt: 0.7,
+    // MIDI sounds in place of the recorded ones (midi.js)
+    midiDrums: false,
+    midiBass: false,
+    midiKeys: false,
+    midiGuitar: false
   };
   const STYLE_DEFAULTS = {
     jazz: Object.assign({}, BASE, { cymbal: 'ride', shuffle: true, shufAmt: 1 }),
@@ -81,7 +86,25 @@
     d.arp = d.arp ? 'on' : 'off';
     d.arpAmt = id === 'bossa' ? 0.4 : 0.35;
   });
-  const KEYS = ['arp', 'arpAmt', 'feel', 'drums', 'bass', 'comp', 'compAmt', 'cymbal', 'vDrums', 'vBass', 'vComp', 'shuffle', 'shufAmt'];
+  const KEYS = [
+    'arp',
+    'arpAmt',
+    'feel',
+    'drums',
+    'bass',
+    'comp',
+    'compAmt',
+    'cymbal',
+    'vDrums',
+    'vBass',
+    'vComp',
+    'shuffle',
+    'shufAmt',
+    'midiDrums',
+    'midiBass',
+    'midiKeys',
+    'midiGuitar'
+  ];
   let cache = null;
   function all() {
     if (!cache) {

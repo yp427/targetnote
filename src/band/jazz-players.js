@@ -18,7 +18,7 @@
     // One key: harder means a different recording (brighter), not just louder. The damper falls slowly, with the
     // small thud the key makes on the way up.
     pianoKey(t, m, dur, v, rel) {
-      if (!CT.hasRecorded('piano')) return this.rhodes(t, m, dur, v * 0.45);
+      if (!this.recorded('piano', 'Keys')) return this.rhodes(t, m, dur, v * 0.45);
       const dest = this.rb.piano.inp;
       CT.playRecorded(this.ctx, 'piano', m, clamp(Math.round((v - 0.2) / 0.13 + gs() * 0.3), 0, 4), t, dur, 0.55 + 0.75 * v, dest, {
         rel: rel || 0.1,
@@ -117,6 +117,10 @@
     // o: { up, sp (s between strings), near }
     strumSteel(t, grip, ring, v, bus, o) {
       const l = o.up ? grip.slice().reverse() : grip;
+      if (this.midi('Guitar')) {
+        this.midiScrape(t - 0.01, v);
+        return l.forEach(([, m], i) => this.midiString(m, t + i * o.sp, ring, (0.2 + 0.45 * v) * (0.9 + Math.random() * 0.2), 0.03));
+      }
       if (!CT.hasRecorded('steel')) return l.forEach(([, m]) => this.rhodes(t, m, ring, v * 0.3));
       let x = t - (o.up ? 0 : o.sp * 1.2);
       l.forEach(([st, m], i) => {

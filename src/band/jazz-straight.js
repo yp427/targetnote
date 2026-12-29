@@ -148,7 +148,8 @@
           this.strumSteel(t, v, 0.07 + Math.random() * 0.015, (i === n - 1 ? 0.9 : 0.84) * a, this.rb.g1, { sp: 0.0045, near: 1 });
           if (two)
             this.strumSteel(T(i) + this.lean('g2', 4, 1.6), w, 0.06 + Math.random() * 0.015, 0.7 * a, this.rb.g2, { sp: 0.005, near: 1 });
-          CT.playRecorded(this.ctx, 'gmute', pick([2, 3, 4]), 0, t + 0.004, 0.05, 0.1 * a, this.rb.g1.inp, { rel: 0.02 });
+          if (!this.midi('Guitar'))
+            CT.playRecorded(this.ctx, 'gmute', pick([2, 3, 4]), 0, t + 0.004, 0.05, 0.1 * a, this.rb.g1.inp, { rel: 0.02 });
           // the up stroke that lifts into the next low one
           if (M.unit === 4 && X.chordAt((i + 0.6) * q) && chance(Math.min(1, 1.7 * amt)))
             this.strumSteel(
@@ -207,9 +208,13 @@
       chord = x => X.chordAt((x * X.M.beats) / 12),
       a = b < 2 ? 0.88 : CT.jazzArc((b % 8) * 2);
     if (o.drums) {
-      const perc = CT.hasRecorded('bell') ? this.rb.perc.inp : null,
-        hit = (inst, l, x, dur, v, lean, sd, opt) =>
-          perc && x < stop && CT.playRecorded(this.ctx, inst, 60, l, at(x) + this.lean(lean, 2, sd), dur, v, perc, opt);
+      const perc = this.recorded('bell', 'Drums') ? this.rb.perc.inp : null,
+        hit = (inst, l, x, dur, v, lean, sd, opt) => {
+          if (x >= stop) return;
+          const t = at(x) + this.lean(lean, 2, sd);
+          if (perc) CT.playRecorded(this.ctx, inst, 60, l, t, dur, v, perc, opt);
+          else this.midiPerc(inst, t, v);
+        };
       BELL.forEach((x, i) => {
         if (o.cymbal !== 'none')
           this.ride(at(x) + this.lean('dr', 0), ([0.72, 0.46, 0.58, 0.4, 0.56, 0.5, 0.42][i] + gs() * 0.04) * a, this.br);

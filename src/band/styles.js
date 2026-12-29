@@ -27,6 +27,7 @@
       id: 'jazz',
       name: 'Down the Middle',
       jazz: true,
+      midiGroove: true, // the old Jazz drum part (midi-grooves.js)
       recorded: ['bass', 'piano'],
       base: 62,
       step: 7,
@@ -231,10 +232,12 @@
 
   // the recordings a style needs with its current options (names in audio/recorded-notes.js)
   function recordedFor(id) {
-    const need = (STYLES[id] || {}).recorded;
-    const gtr = CT.styleOpts(id).comp === 'guitar';
-    if (!need) return gtr && STYLES[id] ? [CT.guitarOf(id).sprite] : [];
-    return gtr ? need.map(x => (x === 'piano' ? 'archtop' : x)) : need;
+    if (!STYLES[id]) return [];
+    const o = CT.styleOpts(id),
+      gtr = o.comp === 'guitar',
+      need = STYLES[id].recorded || (gtr ? [CT.guitarOf(id).sprite] : []);
+    const midi = { perc: o.midiDrums, bass: o.midiBass, piano: o.midiKeys };
+    return need.map(x => (gtr && x === 'piano' ? 'archtop' : x)).filter(x => !(x in midi ? midi[x] : o.midiGuitar));
   }
   const RUNG_TEMPO_OFFSET = { 1: 0, 2: -4, 3: -4, 4: -6 };
 

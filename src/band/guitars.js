@@ -12,7 +12,7 @@
 
   Object.assign(CT.Band.prototype, {
     hasGuitar() {
-      return !!this.opts && this.opts.comp === 'guitar' && CT.hasRecorded(guitarOf(this.style.id).notes);
+      return !!this.opts && this.opts.comp === 'guitar' && (this.midi('Guitar') || CT.hasRecorded(guitarOf(this.style.id).notes));
     },
 
     // tone and level, from the strings to the desk. All strings share one soft amp stage, except the nylon guitar.
@@ -74,6 +74,7 @@
     guitarNote(t, midi, dur, vel, dest) {
       const kit = guitarOf(this.style.id),
         e = Math.min(1, vel * 1.7);
+      if (this.midi('Guitar')) return this.midiString(midi, t, dur, 0.12 + 0.3 * e, 0.08);
       CT.playRecorded(this.ctx, kit.notes, midi, e < 0.55 ? 0 : 1, t, Math.max(0.1, dur), 0.2 + 0.45 * e, dest, {
         soft: kit.soft,
         rel: 0.08,
@@ -86,6 +87,7 @@
       const kit = guitarOf(this.style.id);
       if (!kit.mute || !this.hasGuitar()) return;
       this.liftGrip(t);
+      if (this.midi('Guitar')) return this.midiScrape(t, vel * 2);
       CT.playRecorded(this.ctx, kit.mute, 60, 0, t, 0.12, vel * 1.4, this.gtrIn, { rel: 0.03 });
     }
   });

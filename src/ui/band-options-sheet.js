@@ -116,6 +116,10 @@
       .join('')}</div>`;
     if (o.comp !== 'none')
       h += `<label class="so-vol so-shufamt so-compamt"><span>Sparse</span><input type="range" data-act="so-comp-amt" min="0" max="1" step="0.05" value="${o.compAmt}" aria-label="How busy the comping is"><b>Busy</b></label>`;
+    // the synthesized instruments, for the parts that play recordings in this style
+    const midi = CT.midiParts(id);
+    if (midi.length)
+      h += `<div class="so-lab">MIDI sounds</div><div class="so-tiles c3">${midi.map(([k, icon, lab]) => tile('so-tog', `data-k="${k}"`, icon, lab, o[k])).join('')}</div>`;
     const cy = CT.CYMBALS[id];
     if (cy.length)
       h += `<div class="so-lab">${S.jazz ? 'Cymbals' : 'Timekeeping'}</div><div class="so-tiles c${Math.max(3, cy.length)}${o.drums ? '' : ' dim'}">${cy.map(c => tile('so-set', `data-k="cymbal" data-v="${c[0]}"`, CYM_ICON[c[0]], c[1], o.cymbal === c[0])).join('')}</div>`;
@@ -153,8 +157,10 @@
     } else if (act === 'so-set') {
       CT.setStyleOpt(id, d.k, d.v);
       if (d.k === 'comp' && api.warmBand) api.warmBand();
-    } else if (act === 'so-tog') CT.setStyleOpt(id, d.k, !CT.styleOpts(id)[d.k]);
-    else if (act === 'so-restore') CT.resetStyleOpts(id);
+    } else if (act === 'so-tog') {
+      CT.setStyleOpt(id, d.k, !CT.styleOpts(id)[d.k]);
+      if (/^midi/.test(d.k) && api.warmBand) api.warmBand();
+    } else if (act === 'so-restore') CT.resetStyleOpts(id);
     else if (act === 'so-bpm-reset') {
       CT.resetStyleTempo(id);
       api.tempoChanged();

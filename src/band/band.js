@@ -111,6 +111,8 @@
       trem.connect(keysLevel);
       const conv = c.createConvolver();
       conv.buffer = this.ir;
+      this.hall = conv;
+      this.midiGtr = null;
       const wet = c.createGain();
       wet.gain.value = st.wet * (cfg.reverb / 0.35);
       trem.connect(conv);
@@ -202,6 +204,7 @@
       this.keysGain = cfg.keysGain == null ? 1 : cfg.keysGain;
       // until the recordings have arrived the synthesized bass and keys cover
       CT.loadRecorded(CT.recordedFor(st.id)).catch(() => {});
+      CT.warmMidi(c, st.id);
       this.master = master;
       this.applyMix(true);
       if (st.vinyl && cfg.vinyl) {

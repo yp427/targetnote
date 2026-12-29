@@ -80,7 +80,7 @@
 
   Object.assign(CT.Band.prototype, {
     onArchtop() {
-      return this.opts.comp === 'guitar' && !!this.rb.g1 && CT.hasRecorded('sge');
+      return this.opts.comp === 'guitar' && !!this.rb.g1 && (this.midi('Guitar') || CT.hasRecorded('sge'));
     },
 
     // The fingers come up: each string dies over a few hundredths of a second, not all at once, with the soft
@@ -98,7 +98,7 @@
       this.grip = [];
     },
     fingersOff(kit, m, t, e, dest) {
-      if (!kit.release) return null;
+      if (!kit.release || this.midi('Guitar')) return null;
       return CT.playRecorded(this.ctx, kit.release, m, 0, t, null, (0.5 + 0.5 * e) * (0.8 + Math.random() * 0.4), dest);
     },
 
@@ -108,19 +108,23 @@
       this.liftGrip(t - 0.035 - Math.random() * 0.025);
       const notes = shape.notes,
         n = notes.length,
+        midi = this.midi('Guitar'),
         order = notes.map((m, i) => i);
+      if (midi) this.midiScrape(t - 0.01, v);
       if (o.up) order.reverse();
       let x = t - 0.008;
       order.forEach(i => {
         const e = clamp(v * (i === n - 1 ? 1.12 : 0.8 + 0.06 * i) * (o.up && i === 0 ? 0.75 : 1) * (1 + gs() * 0.09), 0.1, 1),
           end = t + dur + Math.random() * 0.02;
-        const note = CT.playRecorded(this.ctx, kit.notes, notes[i], e < 0.55 ? 0 : 1, x, end - x, 0.2 + 0.45 * e, o.dest, {
-          soft: kit.soft,
-          rel: o.rel || kit.rel,
-          str: kit.perString && shape.strings ? shape.strings[i] : null,
-          near: kit.near,
-          cents: gs() * 3
-        });
+        const note = midi
+          ? this.midiString(notes[i], x, end - x, 0.2 + 0.45 * e, o.rel || kit.rel)
+          : CT.playRecorded(this.ctx, kit.notes, notes[i], e < 0.55 ? 0 : 1, x, end - x, 0.2 + 0.45 * e, o.dest, {
+              soft: kit.soft,
+              rel: o.rel || kit.rel,
+              str: kit.perString && shape.strings ? shape.strings[i] : null,
+              near: kit.near,
+              cents: gs() * 3
+            });
         if (note)
           this.grip.push(
             Object.assign(note, {
