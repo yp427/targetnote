@@ -52,6 +52,8 @@
   // One note: the nearest recorded pitch in the asked loudness set, never the take that just played.
   // t is when the note itself sounds; the hammer or pick noise recorded before it starts earlier.
   // o: { str, near (semitones a take may be away for variety), cents, soft (s), lp, dull, rel }. dur null rings out.
+  // Also in seconds: fade (a palm resting by the bridge takes the note down to a third), dec (a damped string dies by
+  // itself), open (the string's top comes in after the fingertip leaves).
   const last = {};
   function playRecorded(ctx, inst, midi, layer, t, dur, vel, dest, o) {
     const sp = sprites[homeOf[inst]];
@@ -78,14 +80,17 @@
     s.playbackRate.value = rate;
     g.gain.setValueAtTime(o.soft ? a * 0.25 : a, t0);
     if (o.soft) g.gain.setTargetAtTime(a, t0 + 0.001, o.soft); // flesh of the finger: the first moments ease in
-    if (end != null) g.gain.setTargetAtTime(0, end, rel);
+    if (o.fade) g.gain.setTargetAtTime(a * 0.35, t + 0.03, o.fade);
+    if (o.dec) g.gain.setTargetAtTime(0, t + 0.004, o.dec);
+    if (end != null) g.gain.setTargetAtTime(0, end, o.dec ? Math.min(rel, o.dec) : rel);
     s.connect(g);
     let out = g;
     if (o.lp) {
       const f = ctx.createBiquadFilter();
       f.type = 'lowpass';
       f.Q.value = 0.4;
-      f.frequency.setValueAtTime(o.lp, t0);
+      f.frequency.setValueAtTime(o.open ? o.lp * 0.3 : o.lp, t0);
+      if (o.open) f.frequency.setTargetAtTime(o.lp, t, o.open);
       if (o.dull && end != null) f.frequency.setTargetAtTime(o.dull, end, rel * 0.5); // a damper takes the highs first
       g.connect(f);
       out = f;

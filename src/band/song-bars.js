@@ -146,6 +146,7 @@
       return;
     }
     if (this.style.jazz) return this.jazzBar(info);
+    if (this.style.stage) return this.stageBar(info);
     const segs = info.segs,
       whole = beats === 4 && segs.length === 1;
     const first = segs.find(s => s.chord) || null;
@@ -220,6 +221,7 @@
   // downbeat and then washes out over `ring` seconds. Every sound decays on its own (no looped samples).
   // info: { t0, spb, chord (band chord), ring }
   P.songEnd = function (info) {
+    if (this.style.stage) return this.stageEnd(info);
     const c = this.ctx,
       t = info.t0,
       spb = info.spb,

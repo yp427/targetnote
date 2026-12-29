@@ -180,11 +180,10 @@
         ],
         st.barsEach
       )}</div></div>`;
-    h += `${groupHead('Backing track', 'backing')}<div class="card"><div class="field" style="margin-top:0"><label>Style</label><div class="chips">${Object.values(
-      CT.STYLES
-    )
-      .map(s => chip('set', `data-k="style" data-v="${s.id}"`, s.name, st.style === s.id))
-      .join('')}</div><div class="small" style="margin-top:6px">${CT.STYLES[st.style].desc}</div></div>
+    h += `${groupHead('Backing track', 'backing')}<div class="card"><div class="field" style="margin-top:0"><label>Style</label>${CT.styleUI.styleMenu(
+      s => chip('set', `data-k="style" data-v="${s.id}"`, s.name, st.style === s.id),
+      'chips'
+    )}<div class="small" style="margin-top:6px">${CT.STYLES[st.style].desc}</div></div>
       <div class="field"><label>Feel and instruments</label>${CT.styleUI.summary(st.style)}</div>
       ${range('tempoAdj', 'Guided steps: tempo offset from each level', -40, 40, 1, RANGEFMT.tempoAdj)}
       ${['drums', 'bass', 'keys'].map(k => `<div class="field"><label>${k === 'keys' ? 'Comping' : k[0].toUpperCase() + k.slice(1)} level</label><input type="range" data-act="range" data-k="levels.${k}" min="0" max="1" step="0.05" value="${st.levels[k]}"></div>`).join('')}

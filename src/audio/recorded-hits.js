@@ -9,22 +9,22 @@
   const amp = db => Math.pow(10, db / 20);
 
   // One hit at `db` on the scale the kit was recorded at, times `level`: one of the four closest recordings, never
-  // the one that just played. o: { rate (playback speed), pan (-1 left to 1 right) }
+  // the one that just played. o: { rate (playback speed), pan (-1 left to 1 right), gain (louder or
+  // softer without changing which recording plays), fixed (the same recording every time) }
   function playHit(ctx, inst, t, db, level, dest, lastRow, o) {
     const sp = CT.recordedSprite(inst);
     if (!sp.buf) return null;
-    const row = pick(
-      rowsOf(inst)
+    const fixed = !!o && o.fixed,
+      near = rowsOf(inst)
         .slice()
         .sort((a, b) => Math.abs(a[0] - db) - Math.abs(b[0] - db))
-        .slice(0, 4)
-        .filter(r => r !== lastRow)
-    );
+        .slice(0, 4),
+      row = fixed ? near[0] : pick(near.filter(r => r !== lastRow));
     const s = ctx.createBufferSource(),
       g = ctx.createGain(),
-      a = row[3] * amp(db - row[0]) * level;
+      a = row[3] * amp(db - row[0]) * level * ((o && o.gain) || 1);
     s.buffer = sp.buf;
-    s.playbackRate.value = ((o && o.rate) || 1) * (1 + (Math.random() - 0.5) * 0.006);
+    s.playbackRate.value = ((o && o.rate) || 1) * (fixed ? 1 : 1 + (Math.random() - 0.5) * 0.006);
     g.gain.value = a;
     s.connect(g);
     if (o && o.pan && ctx.createStereoPanner) {

@@ -119,7 +119,8 @@
       conv.connect(wet);
       wet.connect(master);
       // comping guitar: same level control (and mic ducking) as the keys, no tremolo
-      if (!st.jazz) this.openGuitar(st, cfg, keysLevel, conv);
+      this.gtrIn = null;
+      if (!st.jazz && !st.stage) this.openGuitar(st, cfg, keysLevel, conv);
       const dr = c.createGain();
       dr.gain.value = 0.12;
       this.drums.connect(dr);
@@ -184,7 +185,8 @@
       this.prevVoicing = null;
       this.style = st;
       this.rb = null;
-      if (st.recorded) this.openRecorded(cfg);
+      this.kitOut = null; // where a recorded kit goes when it has its own bus (stage-mix.js)
+      if (st.recorded || st.stage) this.openRecorded(cfg);
       this.jz = null;
       this.barNo = 0;
       this.brushes = null; // sticks or brushes, held for the whole tune
@@ -205,6 +207,7 @@
       // until the recordings have arrived the synthesized bass and keys cover
       CT.loadRecorded(CT.recordedFor(st.id)).catch(() => {});
       CT.warmMidi(c, st.id);
+      if ((st.players || []).some(p => p.kind === 'clav')) CT.warmClav(c);
       this.master = master;
       this.applyMix(true);
       if (st.vinyl && cfg.vinyl) {
@@ -296,6 +299,7 @@
         return;
       }
       if (st.jazz) return this.jazzBar(Object.assign({}, info, { beats: 4, segs: [{ b: 0, d: 4, chord: info.chord }] }));
+      if (st.stage) return this.stageBar(Object.assign({}, info, { beats: 4, segs: [{ b: 0, d: 4, chord: info.chord }] }));
       const o = (this.opts = this.readOpts());
       this.applyMix();
       this.markPhrase(info.t0, 4 * info.spb);

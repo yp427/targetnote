@@ -9,7 +9,18 @@
   function midiParts(id) {
     const S = CT.STYLES[id] || {},
       rec = S.recorded || [],
-      comp = CT.styleOpts(id).comp;
+      o = CT.styleOpts(id),
+      comp = o.comp;
+    if (S.stage) {
+      const on = S.players.filter((p, i) => o[i ? 'second' : 'first'] && p.midi),
+        has = k => on.find(p => p.midi === k);
+      return [
+        S.kit && ['midiDrums', 'drums', 'Drums'],
+        S.bass && S.bass !== 'synth' && ['midiBass', 'bass', 'Bass'],
+        has('midiKeys') && ['midiKeys', 'keys', has('midiKeys').name],
+        has('midiGuitar') && ['midiGuitar', 'guitar', 'Guitar']
+      ].filter(Boolean);
+    }
     return [
       S.kit && ['midiDrums', 'drums', 'Drums'],
       rec.includes('bass') && ['midiBass', 'bass', 'Bass'],

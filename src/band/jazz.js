@@ -16,6 +16,47 @@
     return this.jz || (this.jz = { top: 66, lineAt: 74, bp: 40, from: null, pv: null, early: false, round: -1, name: null });
   };
 
+  // What a player needs to know about a bar: its chords and what follows, where a beat falls, and how busy to be.
+  P.barContext = function (info, M, beats) {
+    const spb = info.spb;
+    const segs = info.segs.map(s => ({ b: s.b, d: s.d, c: s.chord })),
+      off = CT.swingFrac(info.swing || 0, spb),
+      next =
+        info.next ||
+        segs
+          .map(s => s.c)
+          .filter(Boolean)
+          .pop() ||
+        null;
+    return {
+      info,
+      M,
+      spb,
+      beats,
+      off,
+      segs,
+      next,
+      o: this.opts,
+      n: this.barNo,
+      pos: this.barNo % 4,
+      a: arc(this.barNo),
+      amt: this.opts.compAmt == null ? 0.5 : +this.opts.compAmt,
+      at: b => info.t0 + CT.sw8(b, off) * spb,
+      chordAt(b) {
+        if (b >= beats - 1e-6) return next;
+        const s = segs.filter(x => x.b <= b + 1e-6).pop();
+        return s ? s.c : null;
+      },
+      // the beat where a chord struck at b has to let go: where the harmony moves on. What follows the next
+      // bar's first chord is unknown here, so a chord held over the barline lasts two beats into it at most.
+      lasts(b, c) {
+        const later = segs.filter(s => s.b > b + 0.56);
+        for (const s of later) if (!sameChord(s.c, c)) return s.b;
+        return sameChord(next, c) ? beats + 2 : beats;
+      }
+    };
+  };
+
   // info: a lead sheet bar (song-bars.js)
   P.jazzBar = function (info) {
     const id = this.style.id,
@@ -39,42 +80,7 @@
     if (!groove) return this.meterBar(info);
     this.applyMix();
     this.markPhrase(info.t0, beats * spb);
-    const segs = info.segs.map(s => ({ b: s.b, d: s.d, c: s.chord })),
-      off = CT.swingFrac(info.swing, spb),
-      next =
-        info.next ||
-        segs
-          .map(s => s.c)
-          .filter(Boolean)
-          .pop() ||
-        null;
-    const X = {
-      info,
-      M,
-      spb,
-      beats,
-      off,
-      segs,
-      next,
-      o,
-      n: this.barNo,
-      pos: this.barNo % 4,
-      a: arc(this.barNo),
-      amt: o.compAmt == null ? 0.5 : +o.compAmt,
-      at: b => info.t0 + CT.sw8(b, off) * spb,
-      chordAt(b) {
-        if (b >= beats - 1e-6) return next;
-        const s = segs.filter(x => x.b <= b + 1e-6).pop();
-        return s ? s.c : null;
-      },
-      // the beat where a chord struck at b has to let go: where the harmony moves on. What follows the next
-      // bar's first chord is unknown here, so a chord held over the barline lasts two beats into it at most.
-      lasts(b, c) {
-        const later = segs.filter(s => s.b > b + 0.56);
-        for (const s of later) if (!sameChord(s.c, c)) return s.b;
-        return sameChord(next, c) ? beats + 2 : beats;
-      }
-    };
+    const X = this.barContext(info, M, beats);
     // a bar cut short (the last bar of a song) silences the drums where it stops
     this.gateWin = beats < M.beats ? [info.t0 - 0.3 * spb, info.t0 + beats * spb - 0.01, 0] : null;
     try {

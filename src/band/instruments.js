@@ -6,6 +6,7 @@
   Object.assign(CT.Band.prototype, {
     bassNote(t, midi, dur, v, style) {
       if (this.style.jazz) return this.upright(t, midi, dur, v);
+      if (this.style.stage) return this.style.bass ? this.stageBass(t, midi, dur, v) : null;
       // round bass for every other style; ring = how long the note takes to fade, bright = pluck amount
       if (this.isPhraseTop(t, 0.03)) v = Math.min(1, v * 1.12); // the 1 of each 4-bar phrase is firm
       const P = {
@@ -113,6 +114,7 @@
 
     chordHit(t, chord, dur, vel, o) {
       if (this.style.jazz) return this.jazzChord(t, chord, dur, vel, o);
+      if (this.style.stage) return this.stageChord(t, chord, dur, vel, o);
       o = o || {};
       if (this.hasGuitar()) return this.strum(t, chord, dur, vel, o);
       const notes = voicing(chord, this.prevVoicing, this.cfg.variety === 0 ? this.form : null);
