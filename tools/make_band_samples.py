@@ -2,7 +2,8 @@
 
   python3 tools/make_band_samples.py <samples folder>
 
-The folder holds single notes with man.json (style-library/handover/samples.tar in the project files). Sources and licenses:
+The folder holds single notes with man.json: style-library/handover/samples.tar in the project files, with
+samples-archtop.tar unpacked over it. Sources and licenses:
   piano   Salamander Grand Piano (Yamaha C5) by Alexander Holm, CC BY 3.0, edited
   bass    karoryfer.meatbass, CC0          archtop  karoryfer.emilyguitar (flatwound strings), CC0
   steel   Meta-open-sound, CC0             perc     virtuosity_drums, CC0
