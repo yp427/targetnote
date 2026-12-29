@@ -71,6 +71,7 @@
       step: 12,
       swing: 1.0,
       meter: '3/4',
+      oddMeters: true,
       drumGain: 1.35,
       lp: 2500,
       trem: 0.18,

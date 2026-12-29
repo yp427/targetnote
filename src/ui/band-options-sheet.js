@@ -61,9 +61,9 @@
   function meterOf(sh) {
     const song = songOf(sh);
     const style = sh && sh.style;
-    if (!song) return { choice: CT.meterSetting(), M: CT.meterFor(null, null, style) };
+    if (!song) return { choice: CT.meterChosen(CT.meterSetting(), style), M: CT.meterFor(null, null, style) };
     const r = CT.songs.resolveBars(CT.songs.parseChart(song.music))[0];
-    return { choice: song.meter || 'auto', M: CT.meterFor(r ? r.ts : '44', song.meter, style) };
+    return { choice: CT.meterChosen(song.meter, style), M: CT.meterFor(r ? r.ts : '44', song.meter, style) };
   }
 
   function html(sh, api) {
@@ -128,7 +128,7 @@
     // time signature for playback: Auto plays a song as written and drills in 4/4
     h += `<div class="so-lab so-labrow"><span>Time signature</span><button class="so-reset${ms === 'auto' ? ' hide' : ''}" data-act="so-meter" data-v="auto" aria-label="Back to Auto">${IC.reset}<span>Auto</span></button></div>
       <div class="so-meters">${['auto']
-        .concat(CT.METER_IDS)
+        .concat(CT.metersOf(id))
         .map(m => `<button class="so-st${ms === m ? ' on' : ''}" data-act="so-meter" data-v="${m}">${m === 'auto' ? 'Auto' : m}</button>`)
         .join('')}</div>`;
     const ci = !window.A || !A.settings || A.settings.countIn !== false;

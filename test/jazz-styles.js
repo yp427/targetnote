@@ -118,6 +118,22 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     if (n.jazz[2] < 1 || n.jazz[2] > 1.5) out.add('Down the Middle default is ' + n.jazz[2].toFixed(2) + ' chords a bar');
     const W = CT.meterFor(null, null, 'waltz');
     if (W.id !== '3/4') out.add('waltz meter ' + W.id);
+    // Jazz Waltz offers odd meters only, and a 4/4 saved for the other styles or on a song doesn't reach it
+    if (CT.metersOf('waltz').join() !== '3/4,5/4,5/8,7/8') out.add('waltz offers ' + CT.metersOf('waltz'));
+    if (CT.metersOf('jazz').length !== 8) out.add('jazz offers ' + CT.metersOf('jazz'));
+    [
+      ['44', '4/4', 'waltz', '3/4'],
+      ['44', '6/8', 'waltz', '3/4'],
+      ['44', '5/4', 'waltz', '5/4'],
+      ['34', '4/4', 'jazz', '4/4']
+    ].forEach(([ts, choice, style, want]) => {
+      const got = CT.meterFor(ts, choice, style).id;
+      if (got !== want) out.add(style + ' with ' + choice + ' plays ' + got);
+    });
+    const before = CT.settings();
+    CT.saveSettings(Object.assign({}, before, { meter: '4/4' }));
+    if (CT.meterSetting() !== '4/4' || CT.meterFor(null, null, 'waltz').id !== '3/4') out.add('waltz drill in 4/4');
+    CT.saveSettings(before);
     const ones =
       new Set(
         run('waltz', {}, W, loop(W), 0.6)

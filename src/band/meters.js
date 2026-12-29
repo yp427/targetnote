@@ -18,7 +18,7 @@
     '7/8': { n: 7, unit: 8, groups: [2, 2, 3], K: [0, 4], S: [2] },
     '12/8': { n: 12, unit: 8, groups: [3, 3, 3, 3], K: [0, 6], S: [3, 9] }
   };
-  const IDS = Object.keys(METERS); // the ones offered in the pop-up
+  const IDS = Object.keys(METERS); // offered in the pop-up
   // written on some charts, played when a song asks for them
   Object.assign(METERS, {
     '6/4': { n: 6, unit: 4, groups: [3, 3], K: [0, 3], S: [2, 5] },
@@ -60,16 +60,21 @@
     const s = CT.settings ? CT.settings() : {};
     return METERS[s.meter] ? s.meter : 'auto';
   };
+  // Jazz Waltz (oddMeters) plays odd meters only. Any other saved choice counts as 'auto' there and stays saved for
+  // the other styles.
+  const fits = (id, style) => !(CT.STYLES[style] || {}).oddMeters || METERS[id].n % 2 === 1;
+  const metersOf = style => IDS.filter(id => fits(id, style)); // the ones the pop-up offers
+  const chosen = (choice, style) => (METERS[choice] && fits(choice, style) ? choice : 'auto');
   // the meter to play. Drills (no ts): the playback setting, 4/4 on 'auto'. Songs: the time signature on the
   // chart (ts), unless this song has its own playback choice.
   // A style with a meter of its own (Jazz Waltz) plays in it unless one was chosen.
   function meterFor(ts, choice, style) {
     const own = (CT.STYLES[style] || {}).meter;
     if (ts == null) {
-      const m = setting();
+      const m = chosen(setting(), style);
       return METERS[m === 'auto' ? own || '4/4' : m];
     }
-    return METERS[choice] || METERS[own || NATIVE[ts] || '4/4'];
+    return METERS[chosen(choice, style)] || METERS[own || NATIVE[ts] || '4/4'];
   }
   // a lead sheet bar of `beats` quarter beats played as one bar of meter M: chord changes keep their place
   // in the bar, moved to the nearest beat (or group start in eighth meters)
@@ -304,5 +309,5 @@
     return this.comp(base, [], lag, 0.35, { roll: kind === 'hold' ? 0.02 : 0.006, jit: 0.006, cell });
   };
 
-  Object.assign(CT, { METERS, METER_IDS: IDS, meterFor, meterSetting: setting, remapSegs });
+  Object.assign(CT, { METERS, metersOf, meterChosen: chosen, meterFor, meterSetting: setting, remapSegs });
 })();
