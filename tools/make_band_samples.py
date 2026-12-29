@@ -7,6 +7,7 @@ samples-archtop.tar unpacked over it. Sources and licenses:
   piano   Salamander Grand Piano (Yamaha C5) by Alexander Holm, CC BY 3.0, edited
   bass    karoryfer.meatbass, CC0          archtop  karoryfer.emilyguitar (flatwound strings), CC0
   steel   Meta-open-sound, CC0             perc     virtuosity_drums, CC0
+  strat    nyanshell.strat, MIT             nylon    freepats/spanish-classical-guitar, CC0
 
 Each MP3 starts with a click at 0.25 s that marks time zero, because decoders pad the start by different amounts.
 A layout row is [key, loudness set, string or take, start, seconds, gain, seconds of hammer or pick noise before the note].
@@ -37,6 +38,9 @@ SPRITES = {
         'steel': {0: (0.7, 1, frets), 1: (2.3, 1, frets), 2: (1.2, 1, frets)},
         'gmute': {0: (0.3, 2, ANY)}}),
     'archtop': (32000, 1, 64, {'sge': {0: (3.2, 3, near(45, 75)), 1: (3.2, 3, near(45, 75))}, 'srel': {0: (0.24, 4, near(45, 75))}}),
+    'strat': (32000, 1, 64, {
+        'strat': {0: (2.4, 2, frets)}, 'smute': {0: (0.3, 9, ANY)}}),
+    'nylon': (32000, 1, 64, {'nylon': {0: (2.5, 1, near(47, 79))}}),
     'perc': (32000, 2, 80, {'cmute': {0: (0.8, 6, ANY)}, 'copen': {0: (1.0, 4, ANY), 1: (1.2, 5, ANY)}, 'tumba': {1: (1.0, 5, ANY)}, 'bell': {0: (0.6, 5, ANY)}}),
 }
 
@@ -68,7 +72,7 @@ def main(src):
             for l, (secs, takes, keep) in sets.items():
                 used = {}
                 for m in notes:
-                    slot = (m['k'], m['s'] if inst == 'steel' else 0)
+                    slot = (m['k'], m['s'] if inst in ('steel', 'strat') else 0)
                     if m['i'] != inst or m['l'] != l or not keep(m) or used.get(slot, 0) >= takes:
                         continue
                     used[slot] = used.get(slot, 0) + 1

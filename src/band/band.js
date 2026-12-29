@@ -116,36 +116,8 @@
       trem.connect(conv);
       conv.connect(wet);
       wet.connect(master);
-      // comping guitar: recorded archtop pickup samples (Shinyguitar), darkened toward Yash's reference
-      // (energy at 80 to 320 Hz, about -27 dB by 1 kHz with a small lift near 1.7 kHz). Funk stays brighter.
-      // Same level control (and mic ducking) as the keys, no tremolo, generous reverb to sit back in the mix.
-      const funkG = cfg.style === 'funk',
-        GT = { lofi: 900, rnb: 1150, funk: 3200, bossa: 950, rock: 1400 }[cfg.style] || 1100;
-      const gf = (type, f, q, gain) => {
-        const n = c.createBiquadFilter();
-        n.type = type;
-        n.frequency.value = f;
-        n.Q.value = q;
-        if (gain != null) n.gain.value = gain;
-        return n;
-      };
-      const gchain = [
-        gf('highpass', 60, 0.5),
-        gf('lowshelf', 180, 0.7, funkG ? 0 : 5),
-        gf('peaking', 550, 0.8, funkG ? 0 : -7),
-        gf('lowpass', GT * (0.75 + 0.4 * cfg.brightness), 0.5),
-        gf('peaking', 1700, 1.2, funkG ? 0 : 6)
-      ];
-      this.gtrIn = c.createGain();
-      this.gtrIn.gain.value = funkG ? 0.8 : 1;
-      let gn = this.gtrIn;
-      gchain.forEach(n => {
-        gn.connect(n);
-        gn = n;
-      });
-      gn.connect(keysLevel); // funk guitar 2 dB down
-      const gs = c.createGain();
-      gs.gain.value = funkG ? 0.04 : 0.55; // funk guitar nearly dry so the rhythm stays tight gn.connect(gs); gs.connect(conv);
+      // comping guitar: same level control (and mic ducking) as the keys, no tremolo
+      if (!st.jazz) this.openGuitar(st, cfg, keysLevel, conv);
       const dr = c.createGain();
       dr.gain.value = 0.12;
       this.drums.connect(dr);
@@ -160,7 +132,7 @@
       this.arpKeys.connect(this.keysIn);
       this.arpGtr = c.createGain();
       this.arpGtr.gain.value = 0.8;
-      this.arpGtr.connect(this.gtrIn);
+      if (this.gtrIn) this.arpGtr.connect(this.gtrIn);
       const as = c.createGain();
       as.gain.value = 0.9;
       this.arpKeys.connect(as);
@@ -221,9 +193,6 @@
       this.drumBar = 0;
       this.fk = null;
       this.motif = null;
-      this.motifLeft = 0;
-      this.prevShell = null;
-      this.gVoices = [];
       this.gPlay = 0;
       this.gRest = 0;
       this.compCell = null;
@@ -231,9 +200,8 @@
       this.bBassAlt = false;
       this.opts = this.readOpts();
       this.keysGain = cfg.keysGain == null ? 1 : cfg.keysGain;
-      // the guitar samples download when the app starts; if they have not arrived yet the keys cover
-      if (st.recorded) CT.loadRecorded(CT.recordedFor(st.id)).catch(() => {});
-      else if (this.opts.comp === 'guitar' && CT.loadGuitar) CT.loadGuitar(c).catch(() => {});
+      // until the recordings have arrived the synthesized bass and keys cover
+      CT.loadRecorded(CT.recordedFor(st.id)).catch(() => {});
       this.master = master;
       this.applyMix(true);
       if (st.vinyl && cfg.vinyl) {

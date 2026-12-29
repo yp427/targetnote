@@ -25,8 +25,8 @@
   };
   // chord tones from the voicing up, with the ninth on top when the chord has one (else the octave; always for rock)
   P.arpNotes = function (ch, spb) {
-    const gtr = this.opts.comp === 'guitar' && CT.gtrSamples && CT.gtrSamples();
-    let notes = gtr ? this.shellVoicing(ch, 4 * spb).slice(0, 3) : CT.voicing(ch, this.prevVoicing, null).slice();
+    const gtr = this.hasGuitar();
+    let notes = gtr ? CT.nextShape(this.hand, ch, false, 0).notes.slice() : CT.voicing(ch, this.prevVoicing, null).slice();
     if (!gtr) this.prevVoicing = notes;
     notes = Array.from(new Set(notes)).sort((a, b) => a - b);
     const hi = notes[notes.length - 1];
@@ -49,7 +49,7 @@
         t = info.t0 + b * spb + 0.008 + (Math.random() - 0.5) * 0.006;
       const v = (i === 0 ? 0.34 : 0.28) * (0.88 + Math.random() * 0.2);
       const dur = (i + 1 < hits.length ? Math.min(nb - b + 0.35, 1.6) : Math.max(0.6, len - b + 0.15)) * spb;
-      if (A.gtr) this.guitarNote(t, m, dur, v, null, dest);
+      if (A.gtr) this.guitarNote(t, m, dur, v, dest);
       else this.rhodes(t, m, dur, v * 0.9, 0.012, dest);
     });
   };

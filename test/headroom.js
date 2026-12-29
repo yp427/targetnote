@@ -35,7 +35,7 @@ async function measure(STY) {
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.goto('http://localhost:8765/index.html');
-  await page.evaluate(() => CT.loadGuitar(new OfflineAudioContext(1, 1, 44100)));
+  await page.evaluate(() => CT.loadRecorded(['archtop', 'strat', 'nylon']));
   await page.evaluate(() => CT.loadRecorded(Object.keys(CT.RECORDED)));
   await page.evaluate(() => {
     // 4x oversampled peak with a 48-tap windowed sinc per phase (close to ITU-R BS.1770 true peak)

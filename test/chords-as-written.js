@@ -37,20 +37,19 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       const b = new CT.Band(ctx);
       b.style = { id: st };
       b.opts = { comp: 'guitar' };
-      const gs = CT.gtrSamples;
+      b.hand = { top: 67 };
       for (const q in OK)
         for (let root = 0; root < 12; root++)
           for (let k = 0; k < 6; k++) {
             const ch = { root, q, third: CT.QUAL[q].third, fifth: CT.QUAL[q].fifth };
             const sets = [
               ['keys', CT.voicing(ch, null, k % 3)],
-              ['shell', b.shellVoicing(ch, 4)]
+              ['shape', CT.nextShape(b.hand, ch, k % 2 === 1, 0).notes]
             ];
-            CT.gtrSamples = () => true;
+            b.hasGuitar = () => true;
             sets.push(['arp-gtr', b.arpNotes(ch, 0.6).notes]);
-            CT.gtrSamples = () => false;
+            b.hasGuitar = () => false;
             sets.push(['arp-keys', b.arpNotes(ch, 0.6).notes]);
-            CT.gtrSamples = gs;
             sets.forEach(([w, ns]) =>
               ns.forEach(n => {
                 if (OK[q].indexOf(mod(n - root, 12)) < 0) out.push(st + ' ' + w + ' ' + q + ' pc ' + mod(n - root, 12));

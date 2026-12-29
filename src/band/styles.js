@@ -51,7 +51,7 @@
       step: 4,
       swing: 0.76,
       drumGain: 1.75,
-      mix: { gtr: 0.3 }, // the ballad's bass and drums are quiet, so the guitar sits lower too
+      mix: { gtr: 0.39 }, // the ballad's bass and drums are quiet, so the guitar sits lower too
       lp: 2500,
       trem: 0.18,
       tremRate: 4.2,
@@ -144,6 +144,7 @@
     },
     lofi: {
       id: 'lofi',
+      gtrLevel: 0.46,
       name: 'Lo-fi',
       base: 62,
       step: 5,
@@ -159,6 +160,8 @@
     },
     rnb: {
       id: 'rnb',
+      guitar: 'strat',
+      gtrLevel: 0.52,
       name: 'Dreamy R&B',
       base: 56,
       step: 4,
@@ -174,6 +177,8 @@
     },
     funk: {
       id: 'funk',
+      guitar: 'strat',
+      gtrLevel: 0.61,
       name: 'Funk',
       base: 84,
       step: 5,
@@ -189,6 +194,8 @@
     },
     bossa: {
       id: 'bossa',
+      guitar: 'nylon',
+      gtrLevel: 0.47,
       name: 'Midnight Bossa',
       base: 88,
       step: 6,
@@ -204,6 +211,8 @@
     },
     rock: {
       id: 'rock',
+      guitar: 'strat',
+      gtrLevel: 0.5,
       name: 'Rock Dreams',
       base: 92,
       step: 6,
@@ -222,8 +231,9 @@
   // the recordings a style needs with its current options (names in audio/recorded-notes.js)
   function recordedFor(id) {
     const need = (STYLES[id] || {}).recorded;
-    if (!need) return [];
-    return CT.styleOpts(id).comp === 'guitar' ? need.map(x => (x === 'piano' ? 'archtop' : x)) : need;
+    const gtr = CT.styleOpts(id).comp === 'guitar';
+    if (!need) return gtr && STYLES[id] ? [CT.guitarOf(id).sprite] : [];
+    return gtr ? need.map(x => (x === 'piano' ? 'archtop' : x)) : need;
   }
   const RUNG_TEMPO_OFFSET = { 1: 0, 2: -4, 3: -4, 4: -6 };
 

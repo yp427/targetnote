@@ -67,7 +67,7 @@ function wav(path, L, R, sr) {
     if (!last || name.replace(/\s/g, '') !== w[0] || inPlace !== w[1]) errs.push('plan ' + t + ' ' + tr + ': ' + name + ' ' + inPlace);
   });
   // render the last 4 bars and the ending through the run's own scheduling
-  await page.evaluate(() => CT.loadGuitar(new OfflineAudioContext(1, 1, 44100)));
+  await page.evaluate(() => CT.loadRecorded(['archtop', 'strat', 'nylon']));
   const jobs = [
     { name: 'satin-doll-jazz-keys', song: 'Satin Doll', style: 'jazz', bpm: 130, opts: { comp: 'keys' } },
     { name: 'satin-doll-jazz-guitar', song: 'Satin Doll', style: 'jazz', bpm: 130, opts: { comp: 'guitar' } },

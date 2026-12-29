@@ -1,8 +1,9 @@
-// Comping guitar samples: a small subset of Karoryfer Shinyguitar (CC0), an archtop recorded from its
+// Guitar notes for taps on the fretboard and the splash: a small subset of Karoryfer Shinyguitar (CC0), an archtop recorded from its
 // magnetic pickup. Built by tools/make_guitar_sprite.py into one MP3 (guitar.mp3, about 1.8 MB), fetched
 // in the background when the app starts. Layout: a click at 0.25 s marks time zero (decoders pad the
 // start by different amounts), then 2.2 s slots: for each pitch, the two softest velocity layers, two
-// round robins each; then eight release noises; then four muted strums.
+// round robins each; then release noises and muted strums,
+// which nothing plays now.
 (function () {
   const SPRITE = {
     url: 'guitar.mp3',
@@ -10,9 +11,7 @@
     marker: 0.25,
     pitches: [40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78],
     vels: 2,
-    rrs: 2,
-    releases: [45, 45, 54, 54, 63, 63, 72, 72],
-    mutes: 4
+    rrs: 2
   };
   let loading = null;
   const state = { buf: null, off: 0 };
@@ -74,24 +73,10 @@
     const idx = 1 + (pi * SPRITE.vels + v) * SPRITE.rrs + rr;
     return { start: state.off + idx * SPRITE.slot, rate: Math.pow(2, (midi - P[pi]) / 12) };
   }
-  function relSlot(midi) {
-    const R = SPRITE.releases,
-      base = 1 + SPRITE.pitches.length * SPRITE.vels * SPRITE.rrs;
-    let best = 0;
-    for (let i = 0; i < R.length; i += 2) if (Math.abs(R[i] - midi) < Math.abs(R[best] - midi)) best = i;
-    const idx = base + best + (Math.random() < 0.5 ? 0 : 1);
-    return { start: state.off + idx * SPRITE.slot, rate: 1 };
-  }
-  function muteSlot() {
-    const base = 1 + SPRITE.pitches.length * SPRITE.vels * SPRITE.rrs + SPRITE.releases.length;
-    return { start: state.off + (base + Math.floor(Math.random() * SPRITE.mutes)) * SPRITE.slot, rate: 1 };
-  }
   Object.assign(CT, {
     GTR_SPRITE: SPRITE,
     loadGuitar,
     gtrSamples: () => (state.buf ? state : null),
-    gtrSlot,
-    gtrRelSlot: relSlot,
-    gtrMuteSlot: muteSlot
+    gtrSlot
   });
 })();

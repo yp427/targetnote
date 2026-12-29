@@ -1,5 +1,5 @@
 // Fret taps on the Screen diagram sound the pitch under the finger (standard tuning, string s, fret f).
-// Uses the archtop samples the band already loads (guitar-samples.js); a short synth pluck covers until they
+// Uses the archtop samples in guitar-samples.js; a short synth pluck covers until they
 // arrive. Its own output goes straight to the speakers, so a backing track running at the same time is
 // untouched. One voice per string: a new tap on a string chokes that string over a few ms (no click), taps on
 // other strings ring together like a real chord.

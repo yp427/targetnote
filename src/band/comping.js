@@ -98,10 +98,10 @@
         }
       }
       if (gtr && !info.sustain && !o.cell) {
-        // guitar: most chords ring into the next one (legato), a few are cut short
+        // guitar: most chords ring until the next one, a few are cut short
         hits.forEach((h, k) => {
           const gap = (k + 1 < hits.length ? hits[k + 1].b : 4.3) - h.b;
-          if (chance(0.65)) h.d = Math.max(h.d, Math.min(1.9, gap * 0.9));
+          if (chance(0.85)) h.d = Math.max(h.d, Math.min(1.9, gap * 0.9));
         });
       }
       if (!info.sustain) hits = this.compDensity(hits, info);
@@ -109,12 +109,21 @@
         const ch = h.next ? info.next || info.chord : info.chord;
         const t = info.t0 + h.b * spb + lag + (Math.random() - 0.5) * jit;
         const tt = Math.max(info.t0 - 0.2 * spb, t);
-        // guitar: now and then a muted scratch on the swung upbeat just before the chord
-        if (gtr && !info.sustain && !o.cell && h.b >= 1 && chance(0.16) && !hits.some(x => x !== h && x.b < h.b && x.b > h.b - 0.8))
-          this.muteStrum(tt - spb * (this.style.id === 'funk' ? 0.25 : 0.34), vel * 0.6);
+        // funk guitar: now and then a muted scratch just before the chord
+        if (
+          gtr &&
+          !info.sustain &&
+          !o.cell &&
+          this.style.id === 'funk' &&
+          h.b >= 1 &&
+          chance(0.16) &&
+          !hits.some(x => x !== h && x.b < h.b && x.b > h.b - 0.8)
+        )
+          this.muteStrum(tt - spb * 0.25, vel * 0.6);
         this.chordHit(tt, ch, h.d * spb, vel * (h.v || 1) * (0.88 + Math.random() * 0.24), {
           roll: h.roll != null ? h.roll : o.roll,
-          att: h.att
+          att: h.att,
+          up: this.style.id === 'funk' ? (h.b * 4) % 2 > 0.5 : h.b % 1 > 0.3 // a strumming hand goes up between the beats
         });
       });
       return cell;
@@ -146,41 +155,25 @@
       return out.sort((a, b) => a.b - b.b);
     },
 
-    // guitar comping states a rhythm and comes back to it: a motif holds for a 2 or 4 bar phrase,
-    // with an occasional one-bar answer (another cell) before it returns, then a new motif
-    // guitar phrasing: play a short phrase (1 to 3 bars), then lay out for a bar or two with at most a
-    // single chord, so there is air between ideas. Busy cells are thinned to two or three hits.
+    // Guitar phrasing: one rhythm for 1 to 3 bars, then a bar or two with at most a single chord, so there is air
+    // between ideas. Busy patterns are thinned to two or three hits when the phrase starts, and stay that way.
     guitarCell(cells) {
       if (this.gRest > 0) {
         this.gRest--;
-        if (!chance(0.3)) return [];
-        const h = cells[this.motif || 0][0];
-        return [Object.assign({}, h, { v: (h.v || 1) * 0.85, next: false })];
+        return chance(0.3) ? [Object.assign({}, this.motif[0], { v: (this.motif[0].v || 1) * 0.85, next: false })] : [];
       }
       if (!(this.gPlay > 0)) {
-        this.gPlay = pick([1, 1, 2, 2, 3]);
-        this.motifLeft = 0;
+        this.gPlay = pick([2, 2, 3]);
+        let i = Math.floor(Math.random() * cells.length);
+        if (i === this.motifAt && cells.length > 1) i = (i + 1) % cells.length;
+        this.motifAt = i;
+        const cell = cells[i],
+          rest = cell.slice(1);
+        while (rest.length > 1 && (rest.length > 2 || chance(0.6))) rest.splice(Math.floor(Math.random() * rest.length), 1);
+        this.motif = [cell[0]].concat(rest);
       }
-      const cell = this.motifCell(cells);
       if (--this.gPlay <= 0) this.gRest = pick([1, 1, 1, 2]);
-      if (cell.length <= 1) return cell;
-      if (cell.length === 2) return chance(0.3) ? [cell[0]] : cell;
-      const keep = [cell[0]].concat(cell.slice(1).filter(() => chance(0.5)));
-      if (keep.length < 2) keep.push(cell[1 + Math.floor(Math.random() * (cell.length - 1))]);
-      return keep.sort((a, b) => a.b - b.b).slice(0, chance(0.7) ? 2 : 3);
-    },
-
-    motifCell(cells) {
-      const n = cells.length;
-      if (this.motif == null || this.motif >= n || this.motifLeft <= 0) {
-        let i = Math.floor(Math.random() * n);
-        if (i === this.motif && n > 1) i = (i + 1) % n;
-        this.motif = i;
-        this.motifLeft = chance(0.6) ? 4 : 2;
-      }
-      this.motifLeft--;
-      if (this.motifLeft < 3 && n > 1 && chance(0.22)) return cells[(this.motif + 1 + Math.floor(Math.random() * (n - 1))) % n];
-      return cells[this.motif];
+      return this.motif;
     }
   });
 })();

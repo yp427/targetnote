@@ -53,7 +53,7 @@ const JOBS = [
     fails = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.goto('http://localhost:8765/index.html');
-  await page.evaluate(() => CT.loadGuitar(new OfflineAudioContext(1, 1, 44100)));
+  await page.evaluate(() => CT.loadRecorded(['archtop', 'strat', 'nylon']));
 
   // option defaults: shuffle on for jazz only, restore brings it back
   const def = await page.evaluate(() => {

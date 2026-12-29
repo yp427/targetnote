@@ -29,8 +29,7 @@
     warmBand: () => {
       const id = A.sheet.style;
       ensureAudio();
-      if (CT.STYLES[id].recorded) CT.loadRecorded(CT.recordedFor(id)).catch(() => {});
-      else if (CT.styleOpts(id).comp === 'guitar') CT.loadGuitar(A.ctx).catch(() => {});
+      CT.loadRecorded(CT.recordedFor(id)).catch(() => {});
     }
   };
 
