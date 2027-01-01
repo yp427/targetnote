@@ -43,7 +43,7 @@ html[data-look='bold'] #tabs { padding-top: 8px }
 html[data-look='bold'] #tabs button { gap: 14px; padding: 9px 0 12px }
 
 /* pop-up sheets */
-html[data-look='bold'] .sheet { padding: 52px 20px calc(24px + var(--safe-b)) }
+html[data-look='bold'] .sheet { padding: 0 20px calc(24px + var(--safe-b)) }
 html[data-look='bold'] .so-lab { margin: 28px 0 12px }
 html[data-look='bold'] .so-tile { padding: 13px 4px 11px; gap: 7px }
 

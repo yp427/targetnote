@@ -65,8 +65,15 @@ html[data-look='bold'] .btn.primary.primary.sm { font-size: 15px }
 /* torn edges, kept for the big sheets */
 html[data-look='bold'] .card.hero { background: var(--rip-card) 0 100%/100% 26px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 0/100% calc(100% - 25.5px) no-repeat; box-shadow: none; border-radius: 3px 2px 0 0; padding-bottom: 38px; margin-bottom: 0 }
 html[data-look='bold'] .lsheet { background: var(--rip-card) 0 100%/100% 26px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 0/100% calc(100% - 25.5px) no-repeat; box-shadow: none; --bg: var(--pap); --text2: #17120f; padding: 16px 8px 30px; margin: 4px 0 }
-html[data-look='bold'] .sheet { background: var(--rip-sheet) 0 0/100% 32px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 31.5px/100% calc(100% - 31.5px) no-repeat; border: 0; border-radius: 0; padding-top: 44px }
+html[data-look='bold'] .sheet { --rip-paper: var(--rip-sheet) 0 0/100% 32px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 31.5px/100% calc(100% - 31.5px) no-repeat; background: var(--rip-paper); border: 0; border-radius: 0 }
+/* a sheet's contents scroll away under a strip of paper below its tear: the mask hides them past the torn edge, the strip covers the torn edge itself and stands in for the sheet's top padding */
+html[data-look='bold'] .sheet { -webkit-mask: var(--rip-sheet) 0 0/100% 32px no-repeat, linear-gradient(#000, #000) 0 31.5px/100% calc(100% - 31.5px) no-repeat; mask: var(--rip-sheet) 0 0/100% 32px no-repeat, linear-gradient(#000, #000) 0 31.5px/100% calc(100% - 31.5px) no-repeat }
+html[data-look='bold'] .sheet::before { content: ''; display: block; position: sticky; top: 0; z-index: 3; height: 52px; margin: 0 -20px; background: var(--rip-paper) }
 html[data-look='bold'] .sgbar { background: var(--rip-bar) 0 0/100% 28px no-repeat, linear-gradient(var(--pap), var(--pap)) 0 27.5px/100% calc(100% - 27.5px) no-repeat; border: 0; border-radius: 0; padding-top: 24px }
+/* the chart sheet spans the screen like the play bar; the play bar's tear lies over the end of the scrolling chart, so the chart scrolls away at the torn edge */
+html[data-look='bold'] .sgscroll .lsheet { margin: 4px -8px; border-radius: 0 }
+html[data-look='bold'] .sgscroll:has(+ .sgbar) { padding-bottom: 46px }
+html[data-look='bold'] .sgscroll + .sgbar { position: relative; z-index: 1; margin-top: -28px }
 
 /* chosen */
 html[data-look='bold'] :is(.seg button.on, .ptoggle button.on, .so-tile.on, .so-st.on, .so .iconbtn.on) { background: var(--sec); color: #fff6e0 }
