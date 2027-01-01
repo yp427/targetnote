@@ -32,26 +32,16 @@
       if (this.running) return true;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Microphone is not available in this browser');
       if (CT.audioSession) CT.audioSession('play-and-record');
-      // iOS picks the output from how the mic is opened. raw: echo cancellation off, cleanest guitar. nudge: raw,
-      // with the output switched to the earpiece and back. pair: raw, with a second echo-cancelled stream held
-      // open for its loudspeaker route. voice: echo cancellation on, so iOS filters the guitar too.
-      const route = this.getSettings().micRoute || 'raw';
-      const open = ec =>
-        navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: ec, noiseSuppression: false, autoGainControl: false, channelCount: 1 }
-        });
-      try {
-        if (route === 'pair') this.helper = await open(true);
-        this.stream = await open(route === 'voice');
-      } catch (e) {
-        this.dropHelper();
-        throw e;
-      }
-      if (CT.speaker && (route === 'raw' || route === 'nudge')) CT.speaker.micOn(route === 'nudge');
-      this.src = this.ctx.createMediaStreamSource(this.stream);
       this.an = this.ctx.createAnalyser();
       this.an.fftSize = 8192;
-      this.src.connect(this.an);
+      const where = await CT.micRoute.look();
+      await this.openStream(where);
+      // the first time in a page the devices have no names until the mic is open, so look again
+      if (!where.known) {
+        const now = await CT.micRoute.look();
+        if (now.outside) await this.openStream(now);
+      }
+      this.watchRoute();
       // what the app itself plays, so the note finder can tell it from the guitar
       this.out = this.ctx.createAnalyser();
       this.out.fftSize = 8192;
@@ -70,13 +60,67 @@
       this.running = true;
       this.heardTo = this.ctx.currentTime;
       this.timer = setInterval(() => this.listen(), 16);
+      return true;
+    }
+    // iOS picks the output from how the mic is opened. raw: echo cancellation off, cleanest guitar. nudge: raw,
+    // with the output switched to the earpiece and back. pair: raw, with a second echo-cancelled stream held
+    // open for its loudspeaker route. voice: echo cancellation on, so iOS filters the guitar too.
+    // Away from the phone's own speaker (mic-route.js) it is always raw.
+    async openStream(where) {
+      const route = where.outside ? 'raw' : this.getSettings().micRoute || 'raw';
+      const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
+      if (where.outside && where.mic) audio.deviceId = where.mic;
+      const open = ec => navigator.mediaDevices.getUserMedia({ audio: Object.assign({}, audio, { echoCancellation: ec }) });
+      // iOS keeps one way of listening at a time, so the old stream goes first
+      this.dropStream();
+      try {
+        if (route === 'pair') this.helper = await open(true);
+        this.stream = await open(route === 'voice');
+      } catch (e) {
+        this.dropHelper();
+        throw e;
+      }
+      this.route = route;
+      this.outside = !!where.outside;
+      if (CT.speaker && !where.outside && (route === 'raw' || route === 'nudge')) CT.speaker.micOn(route === 'nudge');
+      this.src = this.ctx.createMediaStreamSource(this.stream);
+      this.src.connect(this.an);
       // watch for a dead stream (permission revoked, tab audio focus lost)
       const tr = this.stream.getAudioTracks()[0];
       if (tr) {
         tr.onended = () => this.fail('Microphone stopped');
         tr.onmute = () => this.fail('Microphone muted');
       }
-      return true;
+    }
+    dropStream() {
+      this.dropHelper();
+      if (this.stream)
+        this.stream.getTracks().forEach(t => {
+          t.onended = t.onmute = null;
+          t.stop();
+        });
+      try {
+        this.src && this.src.disconnect();
+      } catch (e) {}
+      this.stream = null;
+      this.src = null;
+    }
+    // Speakers or headphones connected or removed while listening: open the mic again the way that fits
+    watchRoute() {
+      if (!navigator.mediaDevices.addEventListener) return;
+      this.onRoute = async () => {
+        if (!this.running || this.rerouting) return;
+        const where = await CT.micRoute.look();
+        if (!where.known || where.outside === this.outside || !this.running) return;
+        this.rerouting = true;
+        try {
+          await this.openStream(where);
+        } catch (e) {
+          this.fail('Microphone stopped');
+        }
+        this.rerouting = false;
+      };
+      navigator.mediaDevices.addEventListener('devicechange', this.onRoute);
     }
     // Looks at the sound in even steps, however unevenly the timer fires, by reading further back when it is late
     listen() {
@@ -132,19 +176,15 @@
       this.helper = null;
     }
     stop() {
-      this.dropHelper();
       this.running = false;
+      if (this.onRoute) navigator.mediaDevices.removeEventListener('devicechange', this.onRoute);
+      this.onRoute = null;
       if (this.timer) clearInterval(this.timer);
       this.timer = null;
-      try {
-        this.src && this.src.disconnect();
-      } catch (e) {}
+      this.dropStream();
       try {
         this.out && CT.safeOut(this.ctx).last.disconnect(this.out);
       } catch (e) {}
-      if (this.stream) this.stream.getTracks().forEach(t => t.stop());
-      this.stream = null;
-      this.src = null;
       this.an = null;
       this.out = null;
       this.listeners = [];
