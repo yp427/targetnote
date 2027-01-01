@@ -28,7 +28,7 @@ Design rules: DESIGN.md (read when the task touches the pathway, scoring or dril
 |---|---|---|
 | core | helpers, music theory, saved data | theory, saved-data-upgrade, settings-undo |
 | songs | chart text, play order, sharing, library, song playback, PDF | songs, song-ending, song-meter, stock-songs, playlists, forum-browser, live |
-| audio | mic, finding the notes in it (`note-finder`), loudspeaker fix, delay, limiter, samples | pitch, mic, mic-backing, mic-off, calibration, speaker, latency, audio-session, audio-reroute, fret-sound, headroom-fret |
+| audio | mic, how it opens for the output in use (`mic-route`), finding the notes in it (`note-finder`), loudspeaker fix, delay, limiter, samples | pitch, mic, mic-backing, mic-route, mic-off, calibration, speaker, latency, audio-session, audio-reroute, fret-sound, headroom-fret |
 | band | the backing band, its styles and options. Who plays in each style and on what: `lineup`, `sounds`, `guests`. Jazz styles: `jazz*.js`, `voicings`, `archtop`, `upright`, `recorded-mix`. Contemporary, Latin and Practice styles: `stage*.js`, `latin-*.js`. Lo-fi: `comping`, `keys-phrasing`, `bass-lines`, `drum-patterns`, `guitars`. Recorded drums: `drum-kit` (any kit), `jazz-kit`, `stage-kits`, `latin-kit`. Synthesized choices: `midi`, `midi-grooves` | band, jazz-styles, stage-styles, drum-kit, midi-sounds, swing-feel, headroom, meters, band-options-audio, chords-as-written, lineup |
 | pathway | steps, scoring, mastery, log summaries | guided-guitar, guided-landings, screen, screen-order |
 | practice | a session: prompts, judging answers, landings | play-drills, landings, landings-landscape, screen-timing, screen-variety, lifecycle |
