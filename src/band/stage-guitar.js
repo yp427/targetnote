@@ -12,18 +12,40 @@
     crunch: { inst: 'sge', sets: v => (v > 0.45 ? 1 : 0), scale: [0.652, 0.321], lift: 0.04, lp: 2000, lpv: 3000 },
     strat: { inst: 'strat', scale: [0.466], strings: true, near: 1, lp: 2800, lpv: 3800 },
     heavy: { inst: 'dg', sets: v => (v > 0.45 ? 1 : 0), scale: [1, 1], near: 1, lp: 3200, lpv: 3800 },
+    archtop: { inst: 'sge', sets: v => (v > 0.6 ? 1 : 0), scale: [0.652, 0.321], lift: 0.03, lp: 3000, lpv: 2000 },
+    steel: { inst: 'steel', sets: v => (v < 0.45 ? 0 : v < 0.78 ? 1 : 2), scale: [1, 1, 1], strings: true, near: 1, lp: 3500, lpv: 6500 },
     nylon: { inst: 'nylon', near: 1 }
   };
 
   // grip: [string, note] pairs. how: 'd' down, 'u' up, 'm' palm muted, 'c' dead strings, 'p' picked one at a time.
-  // x: { sp (s a string), rel, ring (how long a muted string sounds) }. who: the bus; kind: one of KINDS.
+  // x: { sp (s a string), rel, ring (how long a muted string sounds) }. who: the style's own bus, played as kind (one of KINDS)
+  // unless another sound is chosen for its row; or a row, which plays as its sound.
   P.hit = function (who, kind, t, grip, dur, v, how, x) {
-    const G = this.gtrs || (this.gtrs = {}),
-      g = G[who] || (G[who] = { L: [], held: [] });
-    g.kind = kind;
+    const row = who === 'two' || who === 'guitar' ? who : this.rowOfBus(who),
+      sound = this.soundOf(row);
+    if (who === row || !this.ownSound(row)) {
+      who = row;
+      kind = CT.guitarKinds[sound];
+      if (kind === 'heavy' && how !== 'p') grip = fifths(grip);
+    }
+    const g = this.gtrs[who] || (this.gtrs[who] = { L: [], held: [] });
+    Object.assign(g, { kind, row, bus: () => (who === row ? this.soundBus(row, sound) : this.rb[who]) });
     g.L.push(Object.assign({ t, grip, dur, v, how: how || 'd' }, x));
   };
 
+  // a full chord turns to mud in a driven amp: keep its lowest note with the fifth and octave over it
+  function fifths(grip) {
+    const low = Math.min(...grip.map(g => g[1])),
+      keep = grip.filter(([, m]) => [0, 7].includes(mod(m - low, 12)));
+    return grip.length < 3
+      ? grip
+      : keep.length > 1
+        ? keep
+        : grip
+            .slice()
+            .sort((a, b) => a[1] - b[1])
+            .slice(0, 2);
+  }
   // does stroke z stop stroke s? A picked note only stops an earlier note on the same string.
   const stops = (z, s) => s.how !== 'p' || z.how !== 'p' || z.grip.some(g => s.grip.some(h => h[0] === g[0]));
 
@@ -48,15 +70,15 @@
       L.forEach((s, i) => {
         const nx = L.slice(i + 1).find(z => z.t > s.t + 0.012 && stops(z, s)),
           end = nx ? Math.min(s.t + s.dur, nx.t - (nx.how === 'p' ? 0 : 0.012)) : s.t + s.dur,
-          notes = this.stroke(g.kind, K, this.rb[who].inp, s, end, nx);
+          notes = this.stroke(g.kind, K, g.bus().inp, s, end, nx, g.row);
         if (!nx) g.held.push({ t: s.t, end, how: s.how, grip: s.grip, notes });
       });
     }
   };
 
-  P.stroke = function (kind, K, dest, s, end, nx) {
+  P.stroke = function (kind, K, dest, s, end, nx, row) {
     const g = s.grip.slice().sort((a, b) => b[0] - a[0]),
-      midi = this.midi('Guitar'),
+      midi = this.midi('Guitar', row),
       out = [];
     if (!midi && !CT.hasRecorded(K.inst)) {
       if (s.how !== 'c') g.forEach(([, m]) => this.rhodes(s.t, m, s.how === 'm' ? 0.1 : end - s.t, s.v * 0.35));
@@ -70,13 +92,13 @@
       step = wide / Math.max(1, g.length - 1),
       full = Math.pow(3 / Math.max(3, g.length), 0.4);
     let x = s.t - (nylon ? 0 : wide * 0.35);
-    if (midi && g.length > 1) this.midiScrape(s.t - 0.01, s.v);
+    if (midi && g.length > 1) this.midiScrape(s.t - 0.01, s.v, row);
     g.forEach(([string, m], j) => {
       // each string stops on its own as the finger lifts
       const off = end + (nx && end > nx.t - 0.03 ? 0 : Math.random() * 0.02);
       if (midi) {
         const dur = s.how === 'c' ? 0.02 : s.how === 'm' ? 0.09 : off - x;
-        out.push(this.midiString(m, x, dur, (0.2 + 0.45 * s.v) * (s.how === 'c' ? 0.3 : 0.9), s.rel || 0.03));
+        out.push(this.midiString(m, x, dur, (0.2 + 0.45 * s.v) * (s.how === 'c' ? 0.3 : 0.9), s.rel || 0.03, row));
       } else if (nylon) {
         // fingers pluck the strings nearly together, the top one a little stronger
         const e = s.v * (j === g.length - 1 ? 1.08 : 0.86) * (1 + gs() * 0.06);

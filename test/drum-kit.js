@@ -43,7 +43,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     }
     function play(id, opts, mid, bars) {
       CT.setAllStyleOpts({});
-      Object.entries(Object.assign({ bass: false, comp: 'none' }, opts)).forEach(([k, v]) => CT.setStyleOpt(id, k, v));
+      Object.entries(Object.assign({ bass: false, keys: false }, opts)).forEach(([k, v]) => CT.setStyleOpt(id, k, v));
       hits = [];
       synth = 0;
       const M = mid ? CT.METERS[mid] : CT.meterFor(null, null, id),
@@ -76,7 +76,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
         CT.setAllStyleOpts({});
         CT.setStyleOpt(id, 'cymbal', cy);
         if (!same(CT.kitFiles(id), need[cy])) out.add(id + ' ' + cy + ' downloads ' + CT.kitFiles(id));
-        if (!CT.CYMBALS[id].some(c => c[0] === cy)) out.add(id + ' has no ' + cy);
+        if (!CT.CYMBALS[id].includes(cy)) out.add(id + ' has no ' + cy);
       }
     CT.setAllStyleOpts({});
     ids.forEach(id => {
@@ -91,7 +91,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       BRUSH = ['btap', 'bfoot', 'stir', 'bride'];
     for (const id of ids)
       for (const mid of CT.metersOf(id))
-        for (const [cymbal] of CT.CYMBALS[id])
+        for (const cymbal of CT.CYMBALS[id])
           for (const feel of CT.STYLES[id].feels && !CT.STYLES[id].feels.length ? ['four'] : ['four', 'half', 'double']) {
             const name = [id, mid, cymbal, feel].join(' '),
               r = play(id, { cymbal, feel }, mid, 8),
@@ -108,7 +108,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       last[h.inst] = h.row;
     });
     if (play('jazz', { drums: false }, null, 4).hits.length) out.add('drums off still plays');
-    const midi = play('jazz', { midiDrums: true }, null, 4);
+    const midi = play('jazz', { sDrums: 'midi' }, null, 4);
     if (midi.hits.length || !midi.synth) out.add('MIDI drums play recordings');
     CT.setAllStyleOpts({});
     return [...out].slice(0, 25);

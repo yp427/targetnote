@@ -21,7 +21,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       if (withBand) {
         localStorage.clear();
         CT.setAllStyleOpts({});
-        ['vDrums', 'vBass', 'vComp'].forEach(k => CT.setStyleOpt('funk', k, 1.5));
+        ['vDrums', 'vBass', 'vKeys', 'vGuitar'].forEach(k => CT.setStyleOpt('funk', k, 1.5));
         const band = new CT.Band(ctx),
           st = CT.settings();
         band.open({

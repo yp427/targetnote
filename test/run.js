@@ -38,7 +38,7 @@ const runTest = name =>
 
 (async () => {
   fs.mkdirSync(LOGS, { recursive: true });
-  const all = fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !== 'run.js' && !f.startsWith('render-'));
+  const all = fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && !/^(run\.|render-|balance-)/.test(f));
   const names = process.argv.length > 2 ? process.argv.slice(2) : all.map(f => f.slice(0, -3));
   const server = (await serving())
     ? null

@@ -50,7 +50,12 @@
       o = o || {};
       const rel = full[1] * Math.log10(Math.max(v, 0.05) / 0.89),
         want = top + rel - (o.soft || 0);
-      return this.drumHit(t, inst, want, { rate: o.rate, pan: o.pan, gain: Math.pow(10, (full[0] + rel + (o.db || 0) - want) / 20) });
+      return this.drumHit(t, inst, want, {
+        rate: o.rate,
+        pan: o.pan,
+        extra: o.extra,
+        gain: Math.pow(10, (full[0] + rel + (o.db || 0) - want) / 20)
+      });
     },
     strike(t, inst, v, o) {
       return this.kitHit(t, inst, v, LEVEL[inst.split('_')[1]], TOP[inst], o);
@@ -67,16 +72,22 @@
     files(o, id) {
       const S = CT.STYLES[id].drumSet;
       return [FILES[S.base], FILES[S.hats]]
-        .concat(S.crack ? 'drum-crack' : [], S.tamb ? 'drum-tamb' : [], S.base === 'bk' && o.cymbal === 'ride' ? 'drum-studio' : [])
+        .concat(
+          S.crack ? 'drum-crack' : [],
+          S.base === 'bk' && /ride|auto/.test(o.cymbal) ? 'drum-studio' : [],
+          o.cymbal === 'brushes' ? 'drum-brushes' : []
+        )
         .filter(Boolean);
     },
     level: band => band.style.drumSet.out,
+    stirDb: () => -39,
     calls: {
       kick(t, v) {
         return this.strike(t, set(this).base + '_kick', v, { db: set(this).kickDb });
       },
       snare(t, v) {
         const S = set(this);
+        if (this.br) return this.drumHit(t, 'btap', CT.loudness(v, 0.7, -27, 17));
         return this.strike(t, S.crack && v > 0.6 ? 'bk_rim' : S.base + '_snare', v, Object.assign({ soft: 4, db: -2.5 }, S.snare));
       },
       hat(t, v, open, pedal) {
@@ -113,7 +124,7 @@
         );
       },
       tamb(t, v) {
-        return this.strike(t, 'px_tamb', v);
+        return this.strike(t, 'px_tamb', v, { extra: set(this).out });
       },
       tom(t, v) {
         const b = set(this).base;
@@ -124,7 +135,7 @@
       if (!this.hasDrum(set(this).base + '_kick')) return false;
       this.kick(t, 0.75);
       this.crash(t, 0.45);
-      if (set(this).tamb) this.tamb(t, 0.6);
+      if (set(this).tamb && CT.extraOn(this.opts, 'tamb')) this.tamb(t, 0.6);
     }
   });
 })();

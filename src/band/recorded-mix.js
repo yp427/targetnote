@@ -102,7 +102,7 @@
     room.buffer = cached('room' + sr, () => roomIR(ctx));
     chain(hall, filt('highpass', 200, 0.5), filt('lowpass', 6000, 0.4), G(3.2 * o.wet * wet), m);
     chain(room, filt('highpass', 130, 0.5), G(2.2 * Math.sqrt(wet)), m);
-    // an instrument: its tone, its level, a volume the band options move, then the desk and its two rooms
+    // an instrument: its tone, its level, a volume the band options move (balance in sounds.js), then the desk and its two rooms
     const bus = (nodes, level, toRoom, toHall, pan, otherHall) => {
       const inp = G(1),
         vol = G(1),
@@ -121,6 +121,23 @@
       return { inp, vol };
     };
     const shine = 5 * ((cfg.brightness - 0.6) / 0.4); // the Brightness setting, 0 dB at its default
+    // the strings of a steel string guitar, and the archtop: flatwound strings recorded straight from the pickups, which
+    // already sit close to two Wes Montgomery clips from Yash (2026-12-28), so the tone is shaped lightly: some body, fewer
+    // mids, the tone knob well down, then a gentle compressor
+    const steel = () => [
+        filt('highpass', 150, 0.6),
+        filt('peaking', 230, 0.8, -7),
+        filt('peaking', 1700, 0.6, 5.5),
+        filt('highshelf', 7000, 0.6, -3 + shine)
+      ],
+      archtop = () => [
+        CT.ampStage(ctx),
+        filt('lowshelf', 190, 0, 5),
+        filt('peaking', 780, 0.9, -5),
+        filt('lowpass', 900 * (0.4 + cfg.brightness), 0),
+        squeeze(-32, 18, 2.8, 0.003, 0.22),
+        filt('highpass', 75, 0.5)
+      ];
     const B = {
       bass: bus(
         [filt('highpass', 38, 0.6), filt('lowshelf', 90, 0.7, -2), filt('peaking', 750, 0.9, 1.5), filt('lowpass', 3200, 0.5)],
@@ -144,26 +161,26 @@
         0.31,
         -0.06
       ),
-      perc: bus([filt('highpass', 90, 0.5), filt('lowpass', 7500, 0.5)], 0.5, 0.35, 0.24, 0.22)
+      'extras/bell': bus([filt('highpass', 90, 0.5), filt('lowpass', 7500, 0.5)], 0.5, 0.35, 0.24, 0.22)
     };
-    this.desk = { bus, filt, squeeze, chain, G, wet, shine, hallIR: sec => cached('hall' + sec + '/' + sr, () => hallIR(ctx, sec)) };
-    if (this.style.stage) {
-      this.rb = B;
-      return this.openStage(cfg);
-    }
+    this.desk = {
+      archtop,
+      steel,
+      bus,
+      filt,
+      squeeze,
+      chain,
+      G,
+      wet,
+      shine,
+      hallIR: sec => cached('hall' + sec + '/' + sr, () => hallIR(ctx, sec))
+    };
+    this.rb = B;
+    if (this.style.stage) return this.openStage();
+    this.openMaker();
+    if (!this.style.jazz) return; // Lo-fi has its own mix, and opens channels here for borrowed sounds
     if (o.steel) {
-      B.g1 = bus(
-        [
-          filt('highpass', 150, 0.6),
-          filt('peaking', 230, 0.8, -7),
-          filt('peaking', 1700, 0.6, 5.5),
-          filt('highshelf', 7000, 0.6, -3 + shine)
-        ],
-        0.5 * o.gtr,
-        o.gtrRoom,
-        o.gtrHall,
-        -0.4
-      );
+      B.g1 = bus(steel(), 0.5 * o.gtr, o.gtrRoom, o.gtrHall, -0.4);
       B.g2 = bus(
         [filt('highpass', 160, 0.5), filt('peaking', 260, 0.8, -7), filt('peaking', 1300, 0.7, 5), filt('lowpass', 5600, 0.5)],
         0.42 * o.gtr,
@@ -172,34 +189,8 @@
         0.45
       );
     } else {
-      // archtop: flatwound strings recorded straight from the pickups, which already sit close to two Wes Montgomery
-      // clips from Yash (2026-12-28). So the tone is shaped lightly: some body, fewer mids, the tone knob well down,
-      // then a gentle compressor
-      B.g1 = bus(
-        [
-          CT.ampStage(ctx),
-          filt('lowshelf', 190, 0, 5),
-          filt('peaking', 780, 0.9, -5),
-          filt('lowpass', 900 * (0.4 + cfg.brightness), 0),
-          squeeze(-32, 18, 2.8, 0.003, 0.22),
-          filt('highpass', 75, 0.5)
-        ],
-        0.5 * o.gtr,
-        o.gtrRoom,
-        o.gtrHall,
-        o.gtrPan
-      );
+      B.g1 = bus(archtop(), 0.5 * o.gtr, o.gtrRoom, o.gtrHall, o.gtrPan);
     }
     chain(this.drums, G(0.1), hall);
-    this.rb = B;
-  };
-
-  // The Settings levels and the pop-up's mix sliders. The buses are balanced at the default levels.
-  P.mixRecorded = function (set, L, keys, m) {
-    const B = this.rb;
-    set(B.bass.vol, (L.bass / 0.75) * m('vBass'));
-    if (this.style.stage) return this.mixStage(set, L, keys, m);
-    set(B.perc.vol, (L.drums / 0.8) * m('vDrums'));
-    ['piano', 'g1', 'g2'].forEach(k => B[k] && set(B[k].vol, (keys / 0.7) * m('vComp')));
   };
 })();

@@ -134,6 +134,7 @@
     const o = (this.opts = this.readOpts());
     this.applyMix();
     this.markPhrase(info.t0, len);
+    this.guests(info);
     const segs = info.segs || [];
     const sw = M.unit === 4 ? info.swing || 0 : 0,
       off = CT.swingFrac(sw, spb);
@@ -164,8 +165,8 @@
       }
       this.drumBar++;
     }
-    if (this.style.id === 'lofi' && this.cfg.vinyl)
-      for (let i = 0; i < 4; i++) if (chance(0.5)) this.tick(info.t0 + Math.random() * len, 0.05 + Math.random() * 0.11);
+    if (this.vinylOn()) for (let i = 0; i < 4; i++) if (chance(0.5)) this.tick(info.t0 + Math.random() * len, 0.05 + Math.random() * 0.11);
+    if (!this.style.jazz && !this.style.stage) this.flushGuitars();
     this.feelBar++;
     this.barNo++;
   };
@@ -183,7 +184,7 @@
     const steps = M.unit === 4 ? M.n * 2 : M.n,
       at = i => (M.unit === 4 ? i / 2 : i * q);
     const groupStart = b => M.starts.some(s => Math.abs(s * q - b) < 1e-6);
-    const keep = jazz ? null : cy === 'auto' || (cy == null && this.style.stage) ? 'hat' : cy;
+    const keep = jazz ? null : cy === 'auto' || cy === 'brushes' || (cy == null && this.style.stage) ? 'hat' : cy;
     if (jazz && cy !== 'hat24') M.starts.forEach((s, k) => this.stir(T(s * q), ((M.starts[k + 1] || M.n) - s) * q * info.spb));
     for (let i = 0; i < steps; i++) {
       const b = at(i),
@@ -199,7 +200,7 @@
       } else if (keep === 'hat') this.hat(t, 0.4 * v, false, false);
       else if (keep === 'ride') {
         if (onBeat || M.unit === 8) this.ride(t, 0.46 * v);
-      } else if (keep === 'shaker') this.shaker(t, 0.42 * v);
+      }
     }
     const sn = (b, v) => {
       const t = T(b) + lag + human();
