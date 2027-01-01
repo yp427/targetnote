@@ -194,6 +194,19 @@
     draw();
   }
 
+  // A song made with + and closed from its first details sheet without Save: delete it and show the list again.
+  function dropFresh() {
+    if (!G.fresh || G.fresh !== G.id || !G.sheet || G.sheet.type !== 'meta') return false;
+    S.remove(G.fresh);
+    G.fresh = null;
+    G.sheet = null;
+    G.edit = false;
+    G.sel = null;
+    G.id = null;
+    open('lib');
+    return true;
+  }
+
   function close() {
     stopRun();
     G.view = null;
@@ -394,17 +407,20 @@
       G.edit = true;
       G.sel = 0;
       G.undo = [];
+      G.fresh = s.id; // Cancel on its details removes it and goes back to the list
       open('chart', s.id);
       G.sheet = { type: 'meta' };
       draw();
     },
     'sg-sheetx'() {
+      if (dropFresh()) return;
       G.sheet = null;
       draw();
     },
     'sg-sheetbg'(d, el, e) {
       if (e.target === el) {
         if (G.sheet && G.sheet.type === 'guess') return click('sg-guessno', el, e);
+        if (dropFresh()) return;
         G.sheet = null;
         draw();
       }
@@ -439,6 +455,7 @@
       S.save(s);
       CT.loadRecorded(CT.recordedFor(S.playStyle(s))).catch(() => {});
       UI.liveUpdate();
+      G.fresh = null;
       G.sheet = null;
       draw();
     },

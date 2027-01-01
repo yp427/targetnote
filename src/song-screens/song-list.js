@@ -107,7 +107,7 @@
           : '<span class="grow"></span>'
       }${selBtn}</div>`;
     if (list.length > 6)
-      h += `<label class="sgsearch">${songIcon('search', 18)}<input id="sgq" type="search" placeholder="Search" value="${esc(G.q)}" autocomplete="off"></label>`;
+      h += `<label class="sgsearch">${songIcon('search', 18)}<input id="sgq" type="search" placeholder="Search" value="${esc(G.q)}" autocomplete="off">${CT.ui.clearX()}</label>`;
     if (!all.length)
       h += `<div class="sgempty"><span class="pico big">${songIcon('sheet', 44)}</span><b>No songs yet</b><div class="small">Import a chart file or link, or write a new chart.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-import">${songIcon('import', 18)}Import</button><button class="btn" data-act="sg-new">${I('plus', 18)}New</button></div></div>`;
     else if (pl && !list.length)

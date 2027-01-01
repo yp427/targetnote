@@ -18,7 +18,7 @@ band/recorded-mix band/stage-mix band/voicings band/jazz-phrases band/jazz-playe
 band/stage-keys band/stage-guitar band/sounds band/guests band/stage band/stage-soul band/stage-funk band/stage-blues band/stage-rock band/stage-latin band/stage-practice
 pathway/steps pathway/scoring pathway/mastery pathway/stats
 practice/metronome practice/session practice/prompts practice/answers practice/landings
-ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit
+ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit ui/search-clear
 ui/band-icons ui/band-options-sheet ui/home-art ui/repeat-picker ui/count-in
 app/state app/theme app/look app/controls app/audio-recovery app/audio-engine app/fit-screen app/start-session
 app/home-screen app/open-screen app/log-screen app/settings-screen app/sheets
