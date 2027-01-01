@@ -9,6 +9,8 @@
 
   // ---- Rhodes: touch picks the recording, and more notes make each one softer. o: { spread (s a note), rel }
   P.epiano = function (t, notes, dur, v, o) {
+    const s = this.soundOf('keys');
+    if (s && s !== 'rhodes') return this.playKeys(s, t, notes, dur, v, o);
     o = o || {};
     notes = notes.slice().sort((a, b) => a - b);
     const n = notes.length,
@@ -26,7 +28,7 @@
         at,
         dur * (1 + gs() * 0.04),
         0.25 + 0.9 * nv,
-        this.rb.rhodes.inp,
+        this.soundBus('keys', 'rhodes').inp,
         { rel: o.rel || (dur < 0.3 ? 0.03 : 0.08), lp: 2600 + 5500 * nv, dull: 500, near: 0.2 }
       );
     });
@@ -59,7 +61,8 @@
   }
   // o: { swell (s for the foot on the pedal), roll (s a note), perc }
   P.organ = function (t, notes, dur, v, regs, o) {
-    const ctx = this.ctx;
+    const ctx = this.ctx,
+      out = this.soundBus('extras', 'organ').inp;
     o = o || {};
     t = Math.max(t, ctx.currentTime);
     const osc = (f, wave) => {
@@ -83,7 +86,7 @@
       g.gain.setValueAtTime(a, end);
       g.gain.linearRampToValueAtTime(0, end + 0.006);
       s.connect(g);
-      g.connect(this.rb.organ.inp);
+      g.connect(out);
       s.start(t0);
       s.stop(end + 0.02);
       if (!o.perc) return;
@@ -92,7 +95,7 @@
       pg.gain.setValueAtTime(a * 0.9, t0);
       pg.gain.setTargetAtTime(0, t0, 0.09);
       p.connect(pg);
-      pg.connect(this.rb.organ.inp);
+      pg.connect(out);
       p.start(t0);
       p.stop(t0 + 0.6);
     });
@@ -151,6 +154,9 @@
     return (clavs[id] = b);
   }
   P.clav = function (t, m, dur, v) {
+    const kb = this.soundOf('keys');
+    if (kb !== 'clav') return this.playKeys(kb, t, [m], dur, v);
+    if (this.midi('Keys')) return this.rhodes(t, m, dur, v * 0.4);
     const ctx = this.ctx,
       s = ctx.createBufferSource(),
       g = ctx.createGain(),
@@ -164,7 +170,7 @@
     g.gain.setValueAtTime(0.2 + 0.85 * v, t);
     g.gain.setTargetAtTime(0, end, 0.014);
     s.connect(g);
-    g.connect(this.rb.clav.inp);
+    g.connect(this.soundBus('keys', 'clav').inp);
     s.start(t);
     s.stop(end + 0.12);
   };
@@ -184,15 +190,15 @@
   // ---- Basses. One note on whatever bass the style has. o: { ms (against the beat), rel }
   P.stageBass = function (t, m, dur, v, o) {
     o = o || {};
-    const kind = this.style.bass;
+    const kind = this.soundOf('bass');
     if (kind === 'upright') return this.upright(t, m, dur, v, { lean: o.ms || 0, rel: o.rel });
     while (m < 28) m += 12;
     while (m > 55) m -= 12;
     if (kind === 'synth' && !this.midi('Bass')) return this.synthBass(t, m, dur, v);
     // the note swells in under the fingertip, so the finger moves 8 ms early
     t += this.lean('bass', (o.ms || 0) - 8, 1.2);
-    if (!this.recorded('fb', 'Bass')) return this.roundBass(t + 0.008, m, dur, v * 0.62 * (this.style.desk.bass || 1), 0.7, 0.6);
-    CT.playRecorded(this.ctx, 'fb', m, 0, t, dur, 0.35 + 0.65 * v, this.rb.ebass.inp, {
+    if (!this.recorded('fb', 'Bass')) return this.roundBass(t + 0.008, m, dur, v * 0.62 * ((this.style.desk || {}).bass || 1), 0.7, 0.6);
+    CT.playRecorded(this.ctx, 'fb', m, 0, t, dur, 0.35 + 0.65 * v, this.soundBus('bass', 'ebass').inp, {
       str: m < 33 ? 4 : m < 38 ? 3 : m < 43 ? 2 : 1,
       near: 1,
       soft: 0.012,
@@ -206,8 +212,8 @@
   };
   // a string touched without pressing it down
   P.deadNote = function (t, m, v) {
-    if (this.recorded('ebg', 'Bass'))
-      CT.playRecorded(this.ctx, 'ebg', m, 0, t, 0.08, 0.22 * v, this.rb.ebass.inp, { near: 2, soft: 0.006, lp: 700 });
+    if (this.soundOf('bass') === 'ebass' && this.recorded('ebg', 'Bass'))
+      CT.playRecorded(this.ctx, 'ebg', m, 0, t, 0.08, 0.22 * v, this.soundBus('bass', 'ebass').inp, { near: 2, soft: 0.006, lp: 700 });
   };
   // a plain round synth bass: a sine with a little triangle
   P.synthBass = function (t, m, dur, v) {
@@ -233,7 +239,7 @@
     g.gain.linearRampToValueAtTime(v, t + 0.008);
     g.gain.setTargetAtTime(v * 0.75, t + 0.02, 0.15);
     g.gain.setTargetAtTime(0, end, 0.022);
-    g.connect(this.rb.synth.inp);
+    g.connect(this.soundBus('bass', 'synth').inp);
   };
 
   // ---- Voicings by where the top note should land. Only tones the symbol names (Yash, 2026-12-16).

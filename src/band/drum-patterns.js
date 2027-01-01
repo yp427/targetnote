@@ -16,6 +16,7 @@
     },
 
     lofiDrums(d, cy) {
+      if (cy === 'auto') cy = Math.floor(this.barNo / 8) % 2 ? 'ride' : 'hat'; // the mix: eight bars of each
       const spb = d.spb,
         T = b => d.t0 + b * spb,
         off = swingFrac(d.swing, spb),

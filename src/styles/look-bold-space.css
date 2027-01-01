@@ -4,7 +4,7 @@ html[data-look='bold'] .hhead { margin-bottom: 20px }
 html[data-look='bold'] h1 { margin: 6px 0 10px }
 html[data-look='bold'] h2 { margin: 36px 0 14px }
 html[data-look='bold'] .card { padding: 20px; margin-bottom: 14px }
-html[data-look='bold'] :is(.grid4, .lvgrid, .stgrid, .howstrip, .so-tiles, .rstats, .chips) { gap: 12px }
+html[data-look='bold'] :is(.grid4, .lvgrid, .stgrid, .howstrip, .rstats, .chips) { gap: 12px }
 
 /* section switch, segments, chips */
 html[data-look='bold'] .ptoggle { padding: 5px; gap: 5px }
@@ -45,7 +45,8 @@ html[data-look='bold'] #tabs button { gap: 14px; padding: 9px 0 12px }
 /* pop-up sheets */
 html[data-look='bold'] .sheet { padding: 52px 20px calc(24px + var(--safe-b)) }
 html[data-look='bold'] .so-lab { margin: 28px 0 12px }
-html[data-look='bold'] .so-tile { padding: 13px 4px 11px; gap: 7px }
+html[data-look='bold'] .so .so-lab { margin: 14px 0 6px }
+html[data-look='bold'] .sheet.so { padding: 40px 18px calc(26px + var(--safe-b)); overflow-x: hidden }
 
 /* songbook */
 html[data-look='bold'] .sgsort { gap: 6px; padding: 6px 0 16px }

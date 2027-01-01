@@ -20,7 +20,7 @@
   function kitFiles(id) {
     const K = kitOf(CT.STYLES[id]),
       o = CT.styleOpts(id);
-    return K && !o.midiDrums ? K.files(o, id) : [];
+    return K && o.drums && o.sDrums !== 'midi' ? K.files(o, id) : [];
   }
 
   // loudness in dB for a stroke of strength v: `at` when v is `ref`, and `k` dB more for ten times the strength
@@ -32,8 +32,10 @@
       return !!kitOf(this.style) && this.recorded(inst, 'Drums');
     },
     // one hit at `db` on the scale the kit was recorded at. o: { rate, pan, gain }. False when it can't play.
+    // o.extra: a hit of the extras at this level, on their own channel, which play recordings whatever the drums play
     drumHit(t, inst, db, o) {
-      if (!this.hasDrum(inst)) return false;
+      const extra = !!o && o.extra;
+      if (extra ? !CT.hasRecorded(inst) : !this.hasDrum(inst)) return false;
       const last = this.lastHit || (this.lastHit = {}),
         near = db + (Math.random() - 0.5) * 1.6;
       return (last[inst] = CT.playHit(
@@ -41,8 +43,8 @@
         inst,
         t,
         near,
-        kitOf(this.style).level(this),
-        this.kitOut || this.drums,
+        extra || kitOf(this.style).level(this),
+        extra ? this.soundBus('extras', 'perc').inp : this.kitOut || this.drums,
         last[inst] && last[inst].row,
         o
       ));
@@ -58,7 +60,8 @@
     // one brush circling the snare, leaning a little into each half
     stir(t, dur) {
       const K = kitOf(this.style);
-      if (this.br && K && K.stirDb && this.hasDrum('stir')) CT.playStir(this.ctx, t, dur, K.stirDb(this), K.level(this), this.drums);
+      if (this.br && K && K.stirDb && this.hasDrum('stir'))
+        CT.playStir(this.ctx, t, dur, K.stirDb(this), K.level(this), this.kitOut || this.drums);
     },
     // The kit's last stroke of a song: the cymbal rings out by itself. False when the synthesized kit has to do it.
     kitEnd(t) {

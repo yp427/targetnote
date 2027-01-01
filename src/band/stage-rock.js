@@ -36,8 +36,8 @@
     [3.5, 0.45, 0.64, 'u', 0.45]
   ];
   // a chord change with no stroke of its own gets one
-  function withChanges(X, list) {
-    const more = X.segs.filter(s => s.c && s.b > 0 && s.b < X.len && !list.some(e => X.on(0, e[4]) && Math.abs(e[0] - s.b) < 0.3));
+  function withChanges(X, list, i) {
+    const more = X.segs.filter(s => s.c && s.b > 0 && s.b < X.len && !list.some(e => X.on(i || 0, e[4]) && Math.abs(e[0] - s.b) < 0.3));
     return list.concat(more.map(s => [s.b, Math.min(1.3, s.d), 0.72, 'd'])).sort((a, b) => a[0] - b[0]);
   }
   addStage('road', {
@@ -49,9 +49,11 @@
           const c = X.chordAt(b);
           if (c && X.on(0, q)) this.hit('gtr', 'heavy', X.at(b) + this.lean('g1', 2, 1.3), powerChord(c), d * X.spb, v * X.a, how);
         });
+      }
+      if (this.plays(1))
         for (let i = 0; i < 8; i++) {
           const c = X.chordAt(i / 2);
-          if (c && i / 2 < X.len && X.on(0, i % 2 ? 0.45 : 0.3))
+          if (c && i / 2 < X.len && X.on(1, i % 2 ? 0.45 : 0.3))
             this.hit(
               'gtr2',
               'heavy',
@@ -66,7 +68,6 @@
               }
             );
         }
-      }
       this.bassLine(
         X,
         (c, next, moves) => {
@@ -245,33 +246,37 @@
     '4/4'(X) {
       const open = X.sec,
         fill = X.n % 8 === 7;
-      if (this.plays(0))
-        ['gtr', 'gtr2'].forEach((g, i) => {
-          const t = b => X.at(b) + this.lean('g' + (i + 1), i ? 3 : -1, 1.6);
-          if (open)
-            withChanges(X, [
+      ['gtr', 'gtr2'].forEach((g, i) => {
+        if (!this.plays(i)) return;
+        const t = b => X.at(b) + this.lean('g' + (i + 1), i ? 3 : -1, 1.6);
+        if (open)
+          withChanges(
+            X,
+            [
               [0, 1.5, 0.85, 'd'],
               [1, 0.5, 0.66, 'd', 0.75],
               [1.5, 1, 0.74, 'u'],
               [2.5, 0.5, 0.7, 'd', 0.4],
               [3, 0.5, 0.74, 'd', 0.4],
               [3.5, 0.5, 0.7, 'u', 0.4]
-            ]).forEach(([b, d, v, how, q]) => {
-              const c = X.chordAt(b);
-              if (c && X.on(0, q)) this.hit(g, 'heavy', t(b), powerChord(c), X.spb * d, v * X.a, how);
-            });
-          else if (!i || X.n >= 4 || X.on(0, 0.75))
-            // the second guitar waits four bars
-            for (let e = 0; e < 8; e++) {
-              const c = X.chordAt(e / 2),
-                loud = e === 0 || (X.pos === 3 && e > 5);
-              if (c && e / 2 < X.len && X.on(0, e % 2 ? 0.25 : null))
-                this.hit(g, 'heavy', t(e / 2), powerChord(c), X.spb * 0.48, (loud ? 0.8 : e % 2 ? 0.52 : 0.6) * X.a, loud ? 'd' : 'm', {
-                  ring: 0.075,
-                  sp: 0.002
-                });
-            }
-        });
+            ],
+            i
+          ).forEach(([b, d, v, how, q]) => {
+            const c = X.chordAt(b);
+            if (c && X.on(i, q)) this.hit(g, 'heavy', t(b), powerChord(c), X.spb * d, v * X.a, how);
+          });
+        else if (!i || X.n >= 4 || X.on(1, 0.75) || !this.plays(0))
+          // the second guitar waits four bars
+          for (let e = 0; e < 8; e++) {
+            const c = X.chordAt(e / 2),
+              loud = e === 0 || (X.pos === 3 && e > 5);
+            if (c && e / 2 < X.len && X.on(i, e % 2 ? 0.25 : null))
+              this.hit(g, 'heavy', t(e / 2), powerChord(c), X.spb * 0.48, (loud ? 0.8 : e % 2 ? 0.52 : 0.6) * X.a, loud ? 'd' : 'm', {
+                ring: 0.075,
+                sp: 0.002
+              });
+          }
+      });
       this.bassLine(X, (c, next, moves) => eighths(0.9, 0.8, X.pos === 3 && moves && '<'), { ms: 1 });
       this.drumRows(
         X,

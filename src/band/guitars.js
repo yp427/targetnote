@@ -6,7 +6,7 @@
 
   Object.assign(CT.Band.prototype, {
     hasGuitar() {
-      return !!this.opts && this.opts.comp === 'guitar' && (this.midi('Guitar') || CT.hasRecorded(ARCHTOP.notes));
+      return !!this.opts && this.opts.comp === 'guitar' && this.guitarReady('guitar');
     },
 
     // tone and level, from the strings to the desk
@@ -37,11 +37,14 @@
       level.connect(send);
       send.connect(hall);
       this.grip = [];
-      this.hand = { top: 67 }; // where the hand is (archtop.js)
     },
 
     // a chord: the pick or thumb crosses the strings
     strum(t, chord, dur, vel, o) {
+      if (!this.ownSound('guitar'))
+        return this.hit('guitar', null, t, this.gripFor(chord, dur < 0.3), dur, Math.min(1, vel * 1.6), o.up ? 'u' : 'd', {
+          rel: o.rolled ? 0.25 : null
+        });
       this.guitarStroke(t, CT.nextShape(this.hand, chord, dur < 0.3, 0), dur, vel * 1.6, ARCHTOP, {
         sp: o.rolled ? 0.028 : 0.008,
         rel: o.rolled ? 0.25 : null,
@@ -53,6 +56,8 @@
     // one note of a broken chord: it rings on under the next ones, as on neighbouring strings
     guitarNote(t, midi, dur, vel, dest) {
       const e = Math.min(1, vel * 1.7);
+      if (!this.ownSound('guitar'))
+        return this.hit('guitar', null, t, [[Math.max(1, Math.min(6, Math.round((79 - midi) / 5))), midi]], dur, e, 'p', { rel: 0.08 });
       if (this.midi('Guitar')) return this.midiString(midi, t, dur, 0.12 + 0.3 * e, 0.08);
       CT.playRecorded(this.ctx, ARCHTOP.notes, midi, e < 0.55 ? 0 : 1, t, Math.max(0.1, dur), 0.2 + 0.45 * e, dest, {
         soft: ARCHTOP.soft,
