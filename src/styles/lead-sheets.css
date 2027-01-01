@@ -72,6 +72,37 @@
   outline: none;
   color: var(--text);
 }
+.sgsearch input::-webkit-search-cancel-button,
+.sgsearch input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.qclr {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0 -2px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dim);
+  color: var(--panel2);
+  cursor: pointer;
+  position: relative;
+}
+.qclr::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+.qclr svg {
+  stroke-width: 3.2;
+}
+.sgsearch input:placeholder-shown + .qclr {
+  display: none;
+}
 .sglist {
   background: var(--panel);
   border: 1px solid var(--line);

@@ -2774,6 +2774,37 @@ html.fit #view {
   outline: none;
   color: var(--text);
 }
+.sgsearch input::-webkit-search-cancel-button,
+.sgsearch input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.qclr {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0 -2px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dim);
+  color: var(--panel2);
+  cursor: pointer;
+  position: relative;
+}
+.qclr::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+.qclr svg {
+  stroke-width: 3.2;
+}
+.sgsearch input:placeholder-shown + .qclr {
+  display: none;
+}
 .sglist {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -21293,6 +21324,36 @@ CT.LATIN = {
   CT.kit = { timeLabel, timeIcon, I, glyph, seqGlyph, ring, stepper, pill, stepFace, coachHTML, coachPages, howStrip, legend, RUNG_SHORT };
 })();
 
+// The clear x inside a search field (.sgsearch): shows while the field has text, empties it and keeps the keyboard up.
+(function () {
+  CT.ui.clearX = () => `<button type="button" class="qclr" aria-label="Clear search" tabindex="-1">${CT.kit.I('x', 11)}</button>`;
+
+  // Keeps focus in the field so the keyboard stays up when the x is tapped.
+  document.addEventListener('pointerdown', e => {
+    if (e.target.closest && e.target.closest('.qclr')) e.preventDefault();
+  });
+  document.addEventListener(
+    'click',
+    e => {
+      const b = e.target.closest && e.target.closest('.qclr');
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const input = b.parentNode.querySelector('input');
+      if (!input) return;
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const id = input.id;
+      // The Songbook list redraws on input, so focus the field that is on screen now.
+      setTimeout(() => {
+        const n = document.getElementById(id);
+        if (n && document.activeElement !== n) n.focus();
+      }, 0);
+    },
+    true
+  );
+})();
+
 // Backing band pop-up: tempo, feel, instruments, cymbals and comping for each style.
 // sh: { type: 'style', where: 'free' | 'settings' | 'session', style }
 (function () {
@@ -26540,7 +26601,7 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
           : '<span class="grow"></span>'
       }${selBtn}</div>`;
     if (list.length > 6)
-      h += `<label class="sgsearch">${songIcon('search', 18)}<input id="sgq" type="search" placeholder="Search" value="${esc(G.q)}" autocomplete="off"></label>`;
+      h += `<label class="sgsearch">${songIcon('search', 18)}<input id="sgq" type="search" placeholder="Search" value="${esc(G.q)}" autocomplete="off">${CT.ui.clearX()}</label>`;
     if (!all.length)
       h += `<div class="sgempty"><span class="pico big">${songIcon('sheet', 44)}</span><b>No songs yet</b><div class="small">Import a chart file or link, or write a new chart.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-act="sg-import">${songIcon('import', 18)}Import</button><button class="btn" data-act="sg-new">${I('plus', 18)}New</button></div></div>`;
     else if (pl && !list.length)
@@ -28275,6 +28336,19 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
     draw();
   }
 
+  // A song made with + and closed from its first details sheet without Save: delete it and show the list again.
+  function dropFresh() {
+    if (!G.fresh || G.fresh !== G.id || !G.sheet || G.sheet.type !== 'meta') return false;
+    S.remove(G.fresh);
+    G.fresh = null;
+    G.sheet = null;
+    G.edit = false;
+    G.sel = null;
+    G.id = null;
+    open('lib');
+    return true;
+  }
+
   function close() {
     stopRun();
     G.view = null;
@@ -28475,17 +28549,20 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
       G.edit = true;
       G.sel = 0;
       G.undo = [];
+      G.fresh = s.id; // Cancel on its details removes it and goes back to the list
       open('chart', s.id);
       G.sheet = { type: 'meta' };
       draw();
     },
     'sg-sheetx'() {
+      if (dropFresh()) return;
       G.sheet = null;
       draw();
     },
     'sg-sheetbg'(d, el, e) {
       if (e.target === el) {
         if (G.sheet && G.sheet.type === 'guess') return click('sg-guessno', el, e);
+        if (dropFresh()) return;
         G.sheet = null;
         draw();
       }
@@ -28514,6 +28591,7 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
       const bpm = parseInt(g('sgm-bpm'), 10);
       s.bpm = bpm > 20 && bpm < 400 ? bpm : 0;
       S.save(s);
+      G.fresh = null;
       G.sheet = null;
       draw();
     },
@@ -28654,7 +28732,7 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
       r.innerHTML = '';
       return;
     }
-    r.innerHTML = `<div class="sgtop spktop"><button class="iconbtn" data-act="spk-close" aria-label="Back">${I('back', 20)}</button><label class="sgsearch spkq">${SEARCH}<input id="spkq" type="search" placeholder="Search title or composer" value="${esc(P.q)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label></div>${chipsHTML()}<div class="sgscroll" id="spklist">${listHTML()}</div>`;
+    r.innerHTML = `<div class="sgtop spktop"><button class="iconbtn" data-act="spk-close" aria-label="Back">${I('back', 20)}</button><label class="sgsearch spkq">${SEARCH}<input id="spkq" type="search" placeholder="Search title or composer" value="${esc(P.q)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">${CT.ui.clearX()}</label></div>${chipsHTML()}<div class="sgscroll" id="spklist">${listHTML()}</div>`;
   }
   function redrawList() {
     const l = $('#spklist');
