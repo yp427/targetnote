@@ -273,6 +273,7 @@
       A.session && A.session.pause();
     },
     's-resume'() {
+      A.ensureAudio();
       A.session && A.session.resume();
     },
     's-finish'() {

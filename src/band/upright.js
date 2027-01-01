@@ -56,10 +56,11 @@
   // one note. o: { lean (ms against the beat), rel (s) }
   CT.Band.prototype.upright = function (t, m, dur, v, o) {
     o = o || {};
+    if (this.soundOf('bass') !== 'upright') return this.stageBass(t, m, dur, v, { ms: o.lean, rel: o.rel });
     const at = t + this.lean('bass', o.lean == null ? -4 : o.lean, 1.3);
     m = Math.max(LO - 1, Math.min(54, m));
     if (!this.recorded('bass', 'Bass')) return this.roundBass(at, m, dur, v * 0.84 * ((this.style.mix || {}).bass || 1), 0.5, 1);
-    CT.playRecorded(this.ctx, 'bass', m, v < 0.5 ? 0 : v < 0.86 ? 1 : 2, at, dur, v * v * 1.25, this.rb.bass.inp, {
+    CT.playRecorded(this.ctx, 'bass', m, v < 0.5 ? 0 : v < 0.86 ? 1 : 2, at, dur, v * v * 1.25, this.soundBus('bass', 'upright').inp, {
       rel: o.rel || 0.045,
       lp: 900 + 2600 * v,
       cents: gauss() * 3

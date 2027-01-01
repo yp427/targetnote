@@ -71,9 +71,16 @@
     renderSheet();
   }
 
+  // Redrawing the open sheet after a tap keeps it scrolled where it was, so its buttons stay under the finger.
+  let drawn = null;
   function renderSheet() {
-    const r = $('#sheetroot');
+    const r = $('#sheetroot'),
+      scroller = () => r.querySelector('.sheet'),
+      same = A.sheet && drawn && drawn.sheet === A.sheet && drawn.page === A.sheet.page,
+      top = same && scroller() ? scroller().scrollTop : 0;
     r.innerHTML = A.sheet ? `<div class="sheet-bg" data-act="bg">${sheetHTML()}</div>` : '';
+    if (top && scroller()) scroller().scrollTop = top;
+    drawn = A.sheet ? { sheet: A.sheet, page: A.sheet.page } : null;
   }
 
   function closeSheet() {
@@ -107,7 +114,10 @@
       if (sh && sh.then === 'start') {
         coachSeen(sh.k);
         sh.run();
-      } else if (sh && sh.then === 'resume' && A.session) A.session.resume();
+      } else if (sh && sh.then === 'resume' && A.session) {
+        A.ensureAudio();
+        A.session.resume();
+      }
     },
     'start-step'(d) {
       const n = (A.sheet && A.sheet.count) || A.settings.promptCount;

@@ -39,6 +39,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     // playback picks: heard now, not saved, other songs untouched
     UI.click('sg-setstyle', { dataset: { v: 'punk' } }, {});
     UI.click('sg-band', { dataset: {} }, {});
+    document.querySelector('[data-act="so-fold"][data-k="time"]').click();
     const mb = document.querySelector('.so-meters [data-v]:not([data-v="auto"])');
     out.pickedMeter = mb.dataset.v;
     mb.click();

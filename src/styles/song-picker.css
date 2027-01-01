@@ -68,29 +68,6 @@
   display: flex;
   flex: none;
 }
-.so-shuf {
-  margin-top: 6px;
-  gap: 10px;
-}
-.so-shuf > div:first-child {
-  flex: 1;
-}
-.so-shufamt {
-  margin: 2px 0 4px;
-}
-.so-shufamt b {
-  text-align: left;
-  color: var(--dim);
-}
-.so-labrow {
-  display: flex;
-  align-items: center;
-  min-height: 30px;
-}
-.so-labrow .so-reset {
-  text-transform: none;
-  letter-spacing: 0;
-}
 .so-meters {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -99,9 +76,6 @@
 .so-meters .so-st {
   font-size: 14px;
   font-variant-numeric: tabular-nums;
-}
-.so-shuf.dis {
-  opacity: 0.4;
 }
 /* a hidden playlist */
 .spkchips .chip.off:not(.on) {

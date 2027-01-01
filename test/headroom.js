@@ -101,8 +101,8 @@ async function measure(STY) {
   });
   const PARTS = {
     mix: {},
-    drums: { bass: false, comp: 'none' },
-    bass: { drums: false, comp: 'none' },
+    drums: { bass: false, keys: false, two: false, guitar: false, extras: false },
+    bass: { drums: false, keys: false, two: false, guitar: false, extras: false },
     comp: { drums: false, bass: false }
   };
   const PROFILES = {
@@ -112,10 +112,11 @@ async function measure(STY) {
   const res = [];
   for (const prof in PROFILES)
     for (const style of STY)
-      for (const comp of ['keys', 'guitar'])
+      for (const comp of ['keys', 'guitar', 'all'])
         for (const part in PARTS) {
-          if (part !== 'mix' && part !== 'comp' && comp === 'guitar') continue;
+          if (part !== 'mix' && part !== 'comp' && comp !== 'keys') continue;
           if (ALL.indexOf(style) >= JAZZ_LOFI && (part !== 'mix' || comp === 'guitar')) continue;
+          if (comp === 'all' && (part !== 'mix' || prof !== 'hot')) continue;
           const P = PROFILES[prof],
             wantWav = wavDir && part === 'mix' && comp === 'keys';
           const r = await page.evaluate(
@@ -126,7 +127,11 @@ async function measure(STY) {
               })();
               localStorage.clear();
               CT.setAllStyleOpts({});
-              const o = Object.assign({ comp, vDrums: P.mix, vBass: P.mix, vComp: P.mix }, opts);
+              const o = Object.assign({ vDrums: P.mix, vBass: P.mix, vKeys: P.mix, vTwo: P.mix, vGuitar: P.mix, vExtras: P.mix }, opts);
+              // the jazz styles and Lo-fi with one chord instrument, or any style with everything it offers
+              if (comp === 'all') CT.LINEUP[style].extras.forEach(x => (o['x_' + x.id] = true));
+              if (comp === 'all') Object.assign(o, { keys: true, two: true, guitar: true });
+              else if (!CT.STYLES[style].stage && !('keys' in o)) Object.assign(o, { keys: comp === 'keys', guitar: comp === 'guitar' });
               for (const k in o) CT.setStyleOpt(style, k, o[k]);
               const sr = 44100,
                 ctx = new OfflineAudioContext(2, sr * secs, sr),
@@ -178,7 +183,7 @@ async function measure(STY) {
               for (const k in mL) m[k] = Math.max(mL[k], mR[k]);
               return { m, L: wantWav ? Array.from(L) : null, R: wantWav ? Array.from(R) : null };
             },
-            { style, comp, opts: PARTS[part], P, wantWav, secs: ALL.indexOf(style) < JAZZ_LOFI ? 24 : 14 }
+            { style, comp, opts: PARTS[part], P, wantWav, secs: ALL.indexOf(style) < JAZZ_LOFI && comp !== 'all' ? 18 : 12 }
           );
           if (wantWav) wav(`${wavDir}/${prof}-${style}.wav`, r.L, r.R, 44100);
           const row = Object.assign({ prof, style, comp, part }, r.m);
