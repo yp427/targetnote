@@ -44,6 +44,7 @@
       keep.connect(lim);
       keep.start();
     }
+    lim.last = clip; // what leaves for the speaker, which the mic also listens to
     ctx.__tnOut = lim;
     return lim;
   }
