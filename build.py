@@ -7,7 +7,7 @@ from glob import glob
 # Script files in load order. Each file may use what the files above it set up. A new file must be added here.
 SCRIPTS = '''
 core/util core/theory core/store
-songs/chord-symbols songs/chart-format songs/play-order songs/chart-sharing songs/song-library songs/stock-songs
+songs/chord-symbols songs/chart-format songs/play-order songs/chart-sharing songs/song-library songs/song-trial songs/stock-songs
 audio/mic audio/speaker audio/latency audio/output audio/recorded-notes audio/drum-notes audio/recorded audio/recorded-hits
 band/chords band/styles band/stage-styles band/progressions band/ride-sample
 band/band band/drum-voices band/drum-kit band/jazz-kit band/stage-kits band/latin-grooves band/latin-kit band/instruments band/drum-patterns band/bass-lines band/comping

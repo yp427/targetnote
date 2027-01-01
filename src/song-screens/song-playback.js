@@ -243,9 +243,17 @@
     'sg-setstyle'(d) {
       const song = cur();
 
-      song.band = d.v;
-      S.save(song);
+      S.trial.set(song, 'band', d.v);
       CT.loadRecorded(CT.recordedFor(d.v)).catch(() => {});
+      liveUpdate();
+      UI.draw();
+    },
+    // back to the style and time signature saved on the song
+    'sg-untry'() {
+      const song = cur();
+
+      S.trial.clear();
+      CT.loadRecorded(CT.recordedFor(songView(song).style)).catch(() => {});
       liveUpdate();
       UI.draw();
     },

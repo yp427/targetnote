@@ -67,7 +67,8 @@
     const style = sh && sh.style;
     if (!song) return { choice: CT.meterChosen(CT.meterSetting(), style), M: CT.meterFor(null, null, style) };
     const r = CT.songs.resolveBars(CT.songs.parseChart(song.music))[0];
-    return { choice: CT.meterChosen(song.meter, style), M: CT.meterFor(r ? r.ts : '44', song.meter, style) };
+    const m = CT.songs.playMeter(song);
+    return { choice: CT.meterChosen(m, style), M: CT.meterFor(r ? r.ts : '44', m, style) };
   }
 
   // the styles as buttons under their headings. button(style) draws one, wrap is the class of the box around them.
@@ -212,10 +213,9 @@
       CT.setStyleOpt(id, 'arp', CT.styleOpts(id).arp === 'on' ? 'off' : 'on');
     } else if (act === 'so-meter') {
       const song = songOf(sh);
-      if (song) {
-        song.meter = d.v === 'auto' ? '' : d.v;
-        CT.songs.save(song);
-      } else {
+      if (song)
+        CT.songs.trial.set(song, 'meter', d.v === 'auto' ? '' : d.v); // saved from Song details
+      else {
         A.settings.meter = d.v;
         CT.saveSettings(A.settings);
       }

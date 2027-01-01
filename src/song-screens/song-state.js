@@ -76,11 +76,11 @@
       keyPC: pc,
       flats: S.flatsFor(pc, ki.minor),
       keyText: S.spellPC(pc, S.flatsFor(pc, ki.minor)).replace('b', '♭').replace('#', '♯') + (ki.minor ? ' minor' : ' major'),
-      style: song.band || S.styleFor(song),
+      style: S.playStyle(song),
       tempo: song.tempo || S.defaultBpm(song),
       reps: CT.reps.clamp(song.reps || CT.reps.DEF),
       loop: !!song.loop,
-      meter: song.meter || ''
+      meter: S.playMeter(song)
     };
   }
 
