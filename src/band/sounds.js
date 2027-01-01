@@ -38,9 +38,9 @@
       'guitar/nylon': 10,
       'guitar/steel': 5.5,
       'extras/organ': -1,
-      'beside/archtop': -11,
-      'beside/nylon': -4,
-      'beside/steel': -8
+      'beside/archtop': -9,
+      'beside/nylon': -2,
+      'beside/steel': -6
     },
     jazz: {
       'bass/ebass': 3.5,
@@ -49,8 +49,8 @@
       'extras/organ': 1,
       'extras/tamb': 1,
       'extras/congas': -11.5,
-      'beside/archtop': -10.5,
-      'beside/nylon': -4.5
+      'beside/archtop': -8.5,
+      'beside/nylon': -2.5
     },
     ballad: {
       'bass/ebass': 1.5,
@@ -58,8 +58,8 @@
       'guitar/nylon': 5,
       'extras/organ': 2.5,
       'extras/bongos': -2,
-      'beside/archtop': -5.5,
-      'beside/nylon': -1
+      'beside/archtop': -3.5,
+      'beside/nylon': 1
     },
     modern: {
       'bass/ebass': 1,
@@ -68,9 +68,9 @@
       'extras/organ': 2,
       'extras/shaker': -2,
       'extras/congas': -9,
-      'beside/archtop': -8,
-      'beside/clean': -3.5,
-      'beside/strat': -3.5
+      'beside/archtop': -6,
+      'beside/clean': -1.5,
+      'beside/strat': -1.5
     },
     gypsy: { 'two/nylon': 8, 'two/archtop': 1.5, 'guitar/nylon': 4.5, 'guitar/archtop': 9.5 },
     lofi: {
@@ -81,18 +81,18 @@
       'guitar/clean': 2.5,
       'extras/shaker': 3,
       'extras/organ': 8.5,
-      'beside/archtop': -2,
-      'beside/nylon': 7.5,
-      'beside/clean': 5.5
+      'beside/archtop': 0,
+      'beside/nylon': 9.5,
+      'beside/clean': 7.5
     },
     afro: {
       'bass/ebass': 2.5,
       'guitar/clean': 8.5,
       'guitar/nylon': 9,
       'extras/shaker': -4,
-      'beside/archtop': -6,
-      'beside/clean': -1,
-      'beside/nylon': -1
+      'beside/archtop': -4,
+      'beside/clean': 1,
+      'beside/nylon': 1
     },
     rnb: { 'bass/synth': 1.5, 'keys/piano': 1.5, 'guitar/nylon': 3.5, 'extras/shaker': -7, 'extras/organ': 2.5 },
     neosoul: {

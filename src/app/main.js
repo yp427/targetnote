@@ -85,7 +85,10 @@
     if (!el) return;
     const act = el.dataset.act;
     if (act === 'bg') {
-      if (e.target === el) A.closeSheet();
+      if (e.target !== el) return;
+      // an open menu of sounds closes first
+      if (A.sheet && A.sheet.menu) CT.styleUI.click('so-away', el, A.styleAPI);
+      else A.closeSheet();
       return;
     }
     if (act.startsWith('so-') && CT.styleUI.click(act, el, A.styleAPI)) return;

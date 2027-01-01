@@ -37,8 +37,9 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
   await page.click('[data-act="so-menu"][data-k="extras"]');
   await page.click('[data-act="so-extra"][data-v="organ"]');
   await page.click('[data-act="so-extra"][data-v="congas"]');
-  await page.click('[data-act="so-away"]', { position: { x: 5, y: 5 } });
+  await page.mouse.click(5, 5); // above the sheet: closes the menu and leaves the sheet
   ok(!(await page.$('.so-pop')), 'a tap beside the menu closes it');
+  ok(await page.$('.sheet.so'), 'and only the menu');
   await page.click('[data-act="so-open"][data-k="keys"]');
   await page.locator('[data-act="so-busy"][data-k="bKeys"]').fill('0.9');
   await page.locator('[data-act="so-vol"][data-k="vBass"]').fill('0.5');

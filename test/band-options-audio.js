@@ -19,7 +19,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       for (const k in opts) CT.setStyleOpt(style, k, opts[k]);
       await CT.loadRecorded(CT.recordedFor(style));
       const sr = 44100,
-        secs = 6,
+        secs = 5,
         ctx = new OfflineAudioContext(2, sr * secs, sr),
         band = new CT.Band(ctx),
         st = CT.settings();

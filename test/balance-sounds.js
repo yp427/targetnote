@@ -96,7 +96,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
         if (!S.stage && r === 'guitar' && L.keys)
           for (const s of L[r].sounds)
             if (s !== 'midi')
-              trim['beside/' + s] = round(chords - 4 - (await level(r, { guitar: true, keys: true, vKeys: 0, sGuitar: s })));
+              trim['beside/' + s] = round(chords - 2 - (await level(r, { guitar: true, keys: true, vKeys: 0, sGuitar: s })));
       }
       const none = Object.fromEntries(L.extras.map(x => ['x_' + x.id, false]));
       for (const { id: x } of L.extras) {
