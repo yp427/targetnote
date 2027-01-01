@@ -25,6 +25,8 @@
     }
     this.applyMix();
     this.markPhrase(info.t0, beats * info.spb);
+    this.br = o.cymbal === 'brushes';
+    this.guests(Object.assign({}, info, { meter: M, beats }));
     const X = this.barContext(info, M, beats),
       pulses = M.unit === 8, // written in eighths of the bar's own meter
       u = pulses ? M.q : 1,
@@ -39,8 +41,7 @@
         r = x - beat;
       return X.off === 0.5 ? x : beat + (r < 0.5 ? (r / 0.5) * X.off : X.off + ((r - 0.5) / 0.5) * (1 - X.off));
     };
-    const both = this.plays(0) && this.plays(1),
-      busy = o.busyOn || 'first';
+    const rows = (st.players || []).map(p => (p.row === 'organ' ? 'extras' : p.row));
     Object.assign(X, {
       u,
       len: beats / u, // the bar's length in the units its parts are written in: beats, or pulses in eighth meters
@@ -49,11 +50,11 @@
       at: b => info.t0 + X.place(b) * info.spb,
       sec: Math.floor(this.barNo / 8) % 2, // the second eight bars of every sixteen open up
       sec4: Math.floor(this.barNo / 4) % 2, // the second four of every eight
-      // how busy each instrument is: the slider moves the first one unless the options say otherwise
-      busy: [0, 1].map(i => (!both || busy === 'both' || (busy === 'second') === !!i ? X.amt : 0.5)),
+      busy: rows.map(r => o[CT.rowOpt('b', r)]), // how busy each of the style's own instruments is
       on: (i, q) => q == null || q <= X.busy[i] + 1e-6
     });
     this.gateWin = beats < M.beats ? [info.t0 - 0.3 * info.spb, info.t0 + beats * info.spb - 0.01, 0] : null;
+    if (o.drums) [0, 2].forEach(b => this.stir(info.t0 + (b * beats * info.spb) / 4, (beats * info.spb) / 2));
     try {
       part.call(this, X);
     } finally {
@@ -68,23 +69,27 @@
   Object.assign(P, {
     // is the style's first (0) or second (1) chord instrument switched on?
     plays(i) {
-      return !!(this.style.players || [])[i] && this.opts[i ? 'second' : 'first'] !== false;
+      const p = (this.style.players || [])[i];
+      return !!p && (p.row === 'organ' ? CT.extraOn(this.opts, 'organ') : !!this.opts[p.row]);
     },
 
     // ---- drums: rows of 1 to 9 for how hard, '.' for a rest. ms moves one drum against the beat.
-    // k kick, s snare, g ghost, x cross-stick, h closed hat, o open hat, p foot hat, r ride, n snap, y shaker,
+    // k kick, s snare, g ghost, x cross-stick, h closed hat, o open hat, p foot hat, r ride, n snap,
     // t tambourine, c crash, f tom.
     drumRows(X, rows, ms) {
-      const o = this.opts;
-      if (!o.drums) return;
-      const st = this.style;
+      const o = this.opts,
+        st = this.style,
+        tamb = CT.extraOn(o, 'tamb');
+      if (!o.drums) rows = { t: rows.t || '' };
+      if (!tamb) rows = Object.assign({}, rows, { t: '' });
       // the MIDI kit plays the older groove of the styles that had one
-      if (this.midi('Drums') && st.midiGroove && X.M.id === '4/4') {
+      if (o.drums && this.midi('Drums') && st.midiGroove && X.M.id === '4/4') {
         const n = this.drumBar,
-          cymbal = o.cymbal === 'auto' ? (st.id === 'bossa' ? 'shaker' : 'hat') : o.cymbal;
+          cymbal = this.timekeeper(X);
         if (st.id === 'funk') this.funkSetup();
         this.inFeel(X.info, o.feel, d => this.drumPart(d, { cymbal }));
-        return (this.drumBar = n);
+        this.drumBar = n;
+        rows = { t: rows.t || '' };
       }
       this.inFeel(X.info, st.feels && !st.feels.length ? 'four' : o.feel, d => {
         for (const k in rows) {
@@ -98,21 +103,24 @@
         }
       });
     },
-    // the Timekeeping option: auto plays the hat and the ride where they are written
-    drumStroke(k, t, v, b, X) {
+    // The drums setting. The mix plays the hat and the ride where they are written; a part without a ride moves its hats to
+    // the ride for the second eight bars of every sixteen.
+    timekeeper(X) {
       const cy = this.opts.cymbal;
-      if ('hory'.includes(k)) {
+      return cy !== 'auto' || this.style.rides ? cy : X.sec ? 'ride' : 'hat';
+    },
+    drumStroke(k, t, v, b, X) {
+      const cy = this.timekeeper(X);
+      if (this.br && 'hor'.includes(k)) return; // the brush circles keep the time
+      if ('hor'.includes(k)) {
         if (cy === 'none') return;
-        if (k === 'y' && (cy === 'hat' || cy === 'ride')) return;
-        if (k === 'h' && cy === 'shaker') return;
         if (k !== 'r' && cy === 'ride') return X.u !== 1 || (b * 2) % 1 === 0 ? this.ride(t, Math.min(v * 0.9, 0.7)) : null;
         if (k === 'r' && cy === 'hat') k = 'h';
       }
       if (k === 'g') this.snare(t, v, true);
       else if (k === 'o') this.hat(t, v, true);
       else if (k === 'p') this.hat(t, v, false, true);
-      else
-        this[{ k: 'kick', s: 'snare', x: 'xstick', h: 'hat', r: 'ride', n: 'snap', y: 'shaker', t: 'tamb', c: 'crash', f: 'tom' }[k]](t, v);
+      else this[{ k: 'kick', s: 'snare', x: 'xstick', h: 'hat', r: 'ride', n: 'snap', t: 'tamb', c: 'crash', f: 'tom' }[k]](t, v);
     },
 
     // ---- bass: [beat, length, degree, touch]. Degrees R 2 3 4 5 6 7 8, -5 and -7 below the root, b5; '<' leans a half
@@ -121,7 +129,7 @@
     bassLine(X, pick, o) {
       if (!this.opts.bass) return;
       o = o || {};
-      const upright = this.style.bass === 'upright',
+      const upright = this.soundOf('bass') === 'upright',
         lo = o.lo || (upright ? 31 : 28),
         hi = upright ? 45 : 52;
       X.segs.forEach((s, k) => {
@@ -257,7 +265,7 @@
         J = this.jazzState();
       let done = false;
       (this.style.players || []).forEach((p, i) => {
-        if (!this.plays(i) || (done && !end)) return;
+        if (!this.plays(i) || (done && !end && p.row !== 'guitar')) return;
         done = true;
         const roll = end ? { spread: 0.03, rel: 0.5 } : null;
         if (p.kind === 'rhodes') this.epiano(t, CT.pianoVoicing(J, c, end ? 'd' : 'A', 0), dur, v, roll);
@@ -265,21 +273,13 @@
         else if (p.kind === 'organ') this.organ(t, CT.organPad(c, 68), Math.min(dur, 6), v * 1.1, p.stops, end ? { roll: 0.02 } : null);
         else if (p.kind === 'clav')
           CT.shellUnder(c, 66).forEach((m, k) => this.clav(t + k * 0.002, m, Math.min(dur, end ? 1 : 0.3), v * 1.1));
-        else if (p.kind === 'heavy')
-          p.bus.forEach(b => this.hit(b, 'heavy', t, CT.powerChord(c), dur, v * 1.4, 'd', end ? { rel: 0.4 } : null));
-        else
-          this.hit(
-            p.kind === 'nylon' ? 'nylon' : p.bus[0],
-            p.sound || p.kind,
-            t,
-            this.gripFor(c, !end),
-            dur,
-            v,
-            'd',
-            end ? { sp: 0.02, rel: 0.2 } : null
-          );
+        else if (p.kind === 'heavy') this.hit(p.bus, 'heavy', t, CT.powerChord(c), dur, v * 1.4, 'd', end ? { rel: 0.4 } : null);
+        else this.hit(p.bus, p.sound || p.kind, t, this.gripFor(c, !end), dur, v, 'd', end ? { sp: 0.02, rel: 0.2 } : null);
       });
-      if (end) this.flushGuitars();
+      if (end) {
+        this.guestEnd(t, c, dur);
+        this.flushGuitars();
+      }
     },
 
     // the last chord of a song. The kit's own ending is in stage-kits.js.
@@ -291,7 +291,7 @@
       if (o.drums && !this.style.noDrums) this.kitEnd(t) || (this.kick(t, 0.7), this.crash(t, 0.4));
       if (o.bass && this.style.bass) {
         const root = bassChord(c).root,
-          lo = this.style.bass === 'upright' ? 31 : 28;
+          lo = this.soundOf('bass') === 'upright' ? 31 : 28;
         this.stageBass(t, lo + mod(root - lo, 12), info.ring * 0.7, 0.78, { rel: 0.4 });
       }
       this.stageChord(t + 0.01, c, Math.min(info.ring, 5), 0.5, { rolled: true });

@@ -1,3 +1,4 @@
+// Every band option renders without an error or a silent or broken result, style by style.
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 (async () => {
   const browser = await chromium.launch();
@@ -18,7 +19,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       for (const k in opts) CT.setStyleOpt(style, k, opts[k]);
       await CT.loadRecorded(CT.recordedFor(style));
       const sr = 44100,
-        secs = 6,
+        secs = 5,
         ctx = new OfflineAudioContext(2, sr * secs, sr),
         band = new CT.Band(ctx),
         st = CT.settings();
@@ -71,16 +72,15 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     }
     for (const style of STYLES) {
       for (const feel of ['four', 'half', 'double']) out.push(await render(style, { feel }));
-      for (const c of CT.CYMBALS[style]) out.push(await render(style, { cymbal: c[0] }));
-      const parts = CT.STYLES[style].stage
-        ? [{ drums: false, bass: false }, { first: false }, { second: false }]
-        : [
-            { drums: false, bass: false, comp: 'keys' },
-            { drums: false, bass: false, comp: 'guitar' },
-            { comp: 'none', drums: false },
-            { feel: 'double', comp: 'guitar' }
-          ];
-      for (const o of parts) out.push(await render(style, o));
+      for (const c of CT.CYMBALS[style]) out.push(await render(style, { cymbal: c }));
+      // everything at once, on recordings and as MIDI (lineup.js goes through the rows one by one)
+      const L = CT.LINEUP[style],
+        rows = CT.rowsOf(style).filter(r => (r === 'extras' ? L.extras.length : L[r])),
+        all = v => Object.fromEntries(rows.map(r => [r, v]).concat(L.extras.map(x => ['x_' + x.id, true])));
+      out.push(await render(style, all(true)));
+      out.push(
+        await render(style, Object.assign(all(true), { sDrums: 'midi', sBass: 'midi', sKeys: 'midi', sTwo: 'midi', sGuitar: 'midi' }))
+      );
     }
     return out;
   };
@@ -99,6 +99,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     })
   );
   res.forEach(r => console.log(r.style.padEnd(5), r.opts.padEnd(48), 'peak', r.peak, 'rms', r.rms, r.nan ? 'NAN ' + r.nan : ''));
+  res.forEach(r => (r.nan || r.rms < 1e-4) && r.style !== 'click' && errs.push(r.style + ' ' + r.opts + ' is silent or broken'));
   console.log('ERRORS', errs.length ? errs.join('\n') : 'none');
   await browser.close();
 })();

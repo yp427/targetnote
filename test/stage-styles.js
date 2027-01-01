@@ -1,5 +1,5 @@
 // The Contemporary, Latin and Practice styles: every chord quality in every meter with every instrument plays without an
-// error, only with tones the symbol names; the comping slider goes from sparse to busy and moves the chosen instrument;
+// error, only with tones the symbol names; the comping slider goes from sparse to busy and moves one instrument;
 // options saved before these styles existed carry over; meters and downloads are the right ones.
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 (async () => {
@@ -52,7 +52,16 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       for (const k in opts) CT.setStyleOpt(id, k, opts[k]);
       const band = bands[id] || (bands[id] = openBand(id)),
         log = [];
-      Object.assign(band, { jz: null, barNo: 0, drumBar: 0, feelBar: 0, gtrs: {}, hand: { top: 67 }, tumbao: null });
+      Object.assign(band, {
+        jz: null,
+        barNo: 0,
+        drumBar: 0,
+        feelBar: 0,
+        gtrs: {},
+        hand: { top: 67 },
+        guestHand: { top: 67 },
+        tumbao: null
+      });
       let k = 0;
       const tap = (name, who, read) => {
         band[name] = function (...a) {
@@ -61,26 +70,12 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
           return CT.Band.prototype[name].apply(this, a);
         };
       };
-      const first = kind => (CT.STYLES[id].players[0].kind === kind ? 0 : 1);
-      tap(
-        'pianoChord',
-        () => first('piano'),
-        a => [a[0], a[1], a[2]]
-      );
-      tap(
-        'epiano',
-        () => first('rhodes'),
-        a => [a[0], a[1], a[2]]
-      );
-      tap(
-        'organ',
-        () => first('organ'),
-        a => [a[0], a[1], a[2]]
-      );
+      ['pianoChord', 'epiano'].forEach(f => tap(f, 'keys', a => [a[0], a[1], a[2]]));
+      tap('organ', 'extras', a => [a[0], a[1], a[2]]);
       // a shuffle guitar adds the sixth, a hammered note starts a step below, soul's sixths walk through the scale, a scratch has no pitch
       tap(
         'hit',
-        () => (CT.STYLES[id].players[0].midi === 'midiGuitar' ? 0 : 1),
+        a => (CT.LINEUP[id][a[0]] ? a[0] : band.rowOfBus(a[0])),
         a => [
           a[2],
           a[3].map(x => x[1]),
@@ -88,7 +83,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
           a[6] === 'c' || id === 'shuffle' || a[4] <= 0.081 || (id === 'soul' && a[3].length === 2 && a[4] < 0.3)
         ]
       );
-      tap('clav', 0, a => [a[0], [a[1]], a[2]]);
+      tap('clav', 'keys', a => [a[0], [a[1]], a[2]]);
       tap('stageBass', 'bass', a => [a[0], [a[1]], a[2]]);
       for (; k < bars.length; k++) {
         const nx = bars[(k + 1) % bars.length].find(s => s.chord);
@@ -107,12 +102,21 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     }
     const quals = Object.keys(CT.QUAL),
       meters = Object.values(CT.METERS).concat(CT.TRIPLETS),
-      setups = [{}, { first: false }, { second: false }, { compAmt: 1, busyOn: 'both' }, { first: false, second: false }],
-      twoPlayers = id => CT.STYLES[id].players.length > 1;
+      // the rows of the instruments a style came with, and options that switch one or set how busy it is
+      rowsOf = id => [...new Set(CT.STYLES[id].players.map(p => (p.row === 'organ' ? 'extras' : p.row)))],
+      put = (id, i, on) => (rowsOf(id)[i] ? { [rowsOf(id)[i] === 'extras' ? 'x_organ' : rowsOf(id)[i]]: on } : {}),
+      busy = (id, i, v) => (rowsOf(id)[i] ? { [CT.rowOpt('b', rowsOf(id)[i])]: v } : {}),
+      setups = id => [
+        {},
+        put(id, 0, false),
+        put(id, 1, false),
+        Object.assign(busy(id, 0, 1), busy(id, 1, 1)),
+        Object.assign(put(id, 0, false), put(id, 1, false))
+      ],
+      twoPlayers = id => rowsOf(id).length > 1;
     for (const id of ids)
       for (const M of meters)
-        for (const o of setups) {
-          if (!twoPlayers(id) && 'second' in o) continue;
+        for (const o of setups(id)) {
           const own = M.triplets || M.id === '4/4' || M.id === '6/8';
           if (!own && Object.keys(o).length) continue;
           // every quality held for a whole bar, so all notes of a bar must belong to it or to the next chord
@@ -145,31 +149,31 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       for (const feel of ['four', 'half', 'double'])
         for (const amt of [0, 0.5, 1]) {
           const M = CT.meterFor('44', '', id);
-          run(id, { feel, compAmt: amt, arp: 'on' }, M, mix.concat(mix, mix), 0.4).forEach(h => {
+          run(id, Object.assign({ feel, arp: 'on' }, busy(id, 0, amt), busy(id, 1, amt)), M, mix.concat(mix, mix), 0.4).forEach(h => {
             const L = 4 * 0.4;
             // a tumbao note held over the barline rings into the empty bar
             if (h.k % 4 === 1 && h.t >= 0 && h.t < L * 0.8) out.add(id + ' plays over a no-chord bar: ' + h.who);
           });
         }
-    // the slider: more on the instrument it is set to, and the other one stays put
+    // the slider: more on its own instrument, and the other one stays put
     const F = ['m7', '7', 'maj7', 'maj7'],
       loop = M => Array.from({ length: 96 }, (_, i) => [{ b: 0, d: M.beats, chord: chord([2, 7, 0, 0][i % 4], F[i % 4]) }]),
       count = {};
     const strokes = (id, o) => {
       const M = CT.meterFor('44', '', id),
         L = run(id, o, M, loop(M), 0.6);
-      return [0, 1].map(i => L.filter(h => h.who === i).length / 96);
+      return [0, 1].map(i => L.filter(h => h.who === rowsOf(id)[i]).length / 96);
     };
     for (const id of ids) {
       if (id === 'click' || id === 'long' || id === 'shuffle') continue;
-      const n = [0, 0.5, 1].map(amt => strokes(id, { compAmt: amt }));
+      const n = [0, 0.5, 1].map(amt => strokes(id, busy(id, 0, amt)));
       count[id] = n.map(x => x.map(y => +y.toFixed(2)).join('/')).join(' ');
       if (!(n[0][0] < n[1][0] && n[1][0] < n[2][0])) out.add(id + ' slider ' + count[id]);
       if (twoPlayers(id)) {
         if (Math.abs(n[0][1] - n[2][1]) > 0.15) out.add(id + ' slider moves both ' + count[id]);
-        const s = [0, 1].map(amt => strokes(id, { compAmt: amt, busyOn: 'second' }));
+        const s = [0, 1].map(amt => strokes(id, busy(id, 1, amt)));
         if (!(s[0][1] <= s[1][1]) || Math.abs(s[0][0] - s[1][0]) > 0.15) out.add(id + ' slider on the second ' + s.join(' '));
-        if (id !== 'cumbia' && strokes(id, { first: false })[0]) out.add(id + ' plays an instrument that is off');
+        if (id !== 'cumbia' && strokes(id, put(id, 0, false))[0]) out.add(id + ' plays an instrument that is off');
       }
     }
     // every style with drums plays its recorded kit, and none when the MIDI kit is chosen
@@ -180,8 +184,8 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       run(id, {}, M, loop(M).slice(0, 8), 0.6);
       if (!drums) out.add(id + ' has no recorded drums');
       drums = 0;
-      run(id, { midiDrums: true, midiBass: true, midiKeys: true, midiGuitar: true }, M, loop(M).slice(0, 8), 0.6);
-      if (drums) out.add(id + ' plays recorded drums as MIDI');
+      run(id, { extras: false, sDrums: 'midi', sBass: 'midi', sKeys: 'midi', sTwo: 'midi', sGuitar: 'midi' }, M, loop(M).slice(0, 8), 0.6);
+      if (drums && id !== 'click') out.add(id + ' plays recorded drums as MIDI');
     }
     // meters
     CT.setAllStyleOpts({});
@@ -210,15 +214,15 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       rock: { comp: 'keys' }
     });
     const o = id => CT.styleOpts(id);
-    if (o('rnb').first || o('rnb').second || o('rnb').comp !== 'none' || o('rnb').cymbal !== 'hat' || o('rnb').bpm !== 70)
+    if (o('rnb').keys || o('rnb').guitar || o('rnb').comp !== 'none' || o('rnb').cymbal !== 'hat' || o('rnb').bpm !== 70)
       out.add('rnb upgrade');
-    if (o('bossa').first || !o('bossa').second) out.add('bossa upgrade');
-    if (o('funk').first || !o('funk').second || o('funk').vComp !== 0.5) out.add('funk upgrade');
-    if (!o('rock').first || !o('rock').second || CT.styleOptsChanged('rock')) out.add('rock upgrade');
+    if (o('bossa').guitar || !o('bossa').keys) out.add('bossa upgrade');
+    if (o('funk').keys || !o('funk').guitar || o('funk').vKeys !== 0.5) out.add('funk upgrade');
+    if (!o('rock').guitar || !o('rock').x_organ || CT.styleOptsChanged('rock')) out.add('rock upgrade');
     // downloads: only what is switched on
     CT.setAllStyleOpts({});
     const need = (id, opts) => {
-      CT.setAllStyleOpts({ [id]: opts || {} });
+      CT.setAllStyleOpts({ _v: 2, [id]: opts || {} });
       return CT.recordedFor(id).sort().join();
     };
     const files = {};
@@ -226,9 +230,9 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
       files[id] = need(id);
       files[id].split(',').forEach(f => f && !CT.RECORDED[f] && out.add(id + ' needs unknown ' + f));
     });
-    if (need('rnb', { second: false, midiBass: true }) !== 'drum-dark,drum-old,rhodes')
-      out.add('rnb downloads ' + need('rnb', { second: false, midiBass: true }));
-    if (need('funk', { midiDrums: true, midiBass: true, second: false }) !== '') out.add('funk downloads');
+    if (need('rnb', { guitar: false, sBass: 'midi' }) !== 'drum-dark,drum-old,rhodes')
+      out.add('rnb downloads ' + need('rnb', { guitar: false, sBass: 'midi' }));
+    if (need('funk', { extras: false, sDrums: 'midi', sBass: 'midi', guitar: false }) !== '') out.add('funk downloads');
     CT.setAllStyleOpts({});
     return { out: [...out].slice(0, 30), count: out.size, slider: count, files };
   });

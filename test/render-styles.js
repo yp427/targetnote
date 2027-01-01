@@ -1,11 +1,13 @@
 // Renders the styles (all but Lo-fi) through the app's own band, as lead sheet bars, to WAV files for listening.
 //   node test/render-styles.js <out dir> [style,style] [option=value ...]   (needs the server on dist, like the tests)
-// Options are band options (compAmt=0, comp=guitar, cymbal=brushes), meter=6/8,
-// or secs=20, wait=8 (bars before the first one) and only=comp|bass|drums|first|second.
+// Options are band options (bKeys=0, guitar=true, sGuitar=nylon, x_organ=true, cymbal=brushes), meter=6/8,
+// or secs=20, wait=8 (bars before the first one) and only=drums|bass|keys|two|guitar|extras.
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 const fs = require('fs');
 const [, , out, only, ...rest] = process.argv;
-const opts = Object.fromEntries(rest.map(x => x.split('=')).map(([k, v]) => [k, isNaN(v) ? v : +v]));
+const opts = Object.fromEntries(
+  rest.map(x => x.split('=')).map(([k, v]) => [k, v === 'true' || v === 'false' ? v === 'true' : isNaN(v) ? v : +v])
+);
 // style: [file, bpm, seconds, bars ("|" between bars, a space between two chords in a bar)]
 const TUNES = {
   jazz: ['1-down-the-middle', 138, 38, 'C-7|F7|Bb^7|G7b9|C-7|F7|Bb^7|Bb7|Eb^7|Ab7|D-7|G7b9|C-7|F7b9|Bb69|F7'],
@@ -51,14 +53,7 @@ const TUNES = {
       async ({ style, bpm, secs, tune, opts }) => {
         CT.setAllStyleOpts({});
         for (const k in opts) if (!['secs', 'only', 'meter', 'wait'].includes(k)) CT.setStyleOpt(style, k, opts[k]);
-        if (opts.only) {
-          const S = CT.STYLES[style],
-            parts = S.stage ? ['drums', 'bass', 'first', 'second'] : ['drums', 'bass', 'comp'];
-          parts.forEach(k => {
-            if (k !== opts.only && !(S.stage && opts.only === 'comp' && /first|second/.test(k)))
-              CT.setStyleOpt(style, k, k === 'comp' ? 'none' : false);
-          });
-        }
+        if (opts.only) CT.rowsOf(style).forEach(r => r !== opts.only && CT.setStyleOpt(style, r, false));
         await CT.loadRecorded(CT.recordedFor(style));
         const ctx = new OfflineAudioContext(2, 44100 * secs, 44100),
           band = new CT.Band(ctx),

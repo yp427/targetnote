@@ -23,7 +23,7 @@
   const STYLES = {
     // The jazz styles play recorded instruments (audio/recorded.js) and a recorded drum kit (drum-kit.js). The Rhodes settings
     // below (lp, trem, wet) only sound while the recordings download. drumGain: the kit against the quiet band.
-    // kit: its drums (jazz-kit.js). feels, comps, noShuffle: what the options pop-up leaves out.
+    // kit: its drums (jazz-kit.js). feels, noShuffle: what the options pop-up leaves out.
     jazz: {
       id: 'jazz',
       group: 'Jazz',
@@ -31,7 +31,6 @@
       name: 'Down the Middle',
       jazz: true,
       midiGroove: true, // the old Jazz drum part (midi-grooves.js)
-      recorded: ['bass', 'piano'],
       base: 62,
       step: 7,
       swing: 1.0,
@@ -52,7 +51,6 @@
       kit: 'jazz',
       name: 'Ballad',
       jazz: true,
-      recorded: ['bass', 'piano'],
       feels: ['four', 'double'],
       base: 54,
       step: 4,
@@ -74,7 +72,6 @@
       kit: 'jazz',
       name: 'Jazz Waltz',
       jazz: true,
-      recorded: ['bass', 'piano'],
       feels: [],
       base: 84,
       step: 12,
@@ -98,7 +95,6 @@
       kit: 'jazz',
       name: 'Modern Straight',
       jazz: true,
-      recorded: ['bass', 'piano'],
       feels: [],
       noShuffle: true,
       base: 84,
@@ -120,13 +116,11 @@
       group: 'Jazz',
       name: 'Gypsy Shuffle',
       jazz: true,
-      recorded: ['bass', 'steel'],
       feels: [],
       base: 120,
       step: 14,
       swing: 1.0,
       noDrums: true,
-      comps: ['guitar', 'none'],
       mix: { hall: 1.0, wet: 0.35, bass: 0.95, gtr: 0.4, gtrRoom: 0.32, gtrHall: 0.16, steel: true },
       lp: 2500,
       trem: 0.18,
@@ -143,7 +137,6 @@
       kit: 'jazz',
       name: 'Afro 12/8',
       jazz: true,
-      recorded: ['bass', 'piano', 'perc'],
       feels: [],
       noShuffle: true,
       base: 72,
@@ -179,25 +172,6 @@
     }
   };
 
-  // the recordings of a stage style's chord instruments: the ones switched on and not set to MIDI
-  const playerFiles = (S, o) => S.players.flatMap((p, i) => (o[i ? 'second' : 'first'] === false || o[p.midi] ? [] : p.rec || []));
-  // the recordings a style needs with its current options (names in audio/recorded-notes.js)
-  function recordedFor(id) {
-    if (!STYLES[id]) return [];
-    const o = CT.styleOpts(id),
-      gtr = o.comp === 'guitar',
-      S = STYLES[id],
-      need = S.recorded || (gtr ? ['archtop'] : []);
-    if (S.stage)
-      return (S.bass === 'upright' || S.bass === 'ebass') && !o.midiBass
-        ? [S.bass === 'upright' ? 'bass' : 'ebass'].concat(playerFiles(S, o), CT.kitFiles(id))
-        : playerFiles(S, o).concat(CT.kitFiles(id));
-    const midi = { perc: o.midiDrums, bass: o.midiBass, piano: o.midiKeys };
-    return need
-      .map(x => (gtr && x === 'piano' ? 'archtop' : x))
-      .filter(x => !(x in midi ? midi[x] : o.midiGuitar))
-      .concat(CT.kitFiles(id));
-  }
   const RUNG_TEMPO_OFFSET = { 1: 0, 2: -4, 3: -4, 4: -6 };
 
   function tempoFor(styleId, rung, tier, adj) {
@@ -205,5 +179,5 @@
     return Math.round(s.base + (RUNG_TEMPO_OFFSET[rung] || 0) + tier * s.step + (adj || 0));
   }
 
-  Object.assign(CT, { swingFrac, sw8, s16b, STYLES, RUNG_TEMPO_OFFSET, tempoFor, recordedFor });
+  Object.assign(CT, { swingFrac, sw8, s16b, STYLES, RUNG_TEMPO_OFFSET, tempoFor });
 })();

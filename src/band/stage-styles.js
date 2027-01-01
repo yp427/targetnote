@@ -1,29 +1,27 @@
 // The Contemporary, Latin and Practice styles (stage: true): their instruments, mix, drum kit and options. The parts they
 // play are in stage-soul.js, stage-blues.js, stage-rock.js, stage-latin.js and stage-practice.js.
-//   players   the chord instruments, the main one first: { name, icon, kind, bus (its buses), rec (recordings), midi (which
-//             MIDI switch covers it) }. Each has a switch and a volume in the options pop-up.
+//   players   the chord instruments its own parts are written for, the main one first: { row (of the band options), kind, bus
+//             (its bus in the desk) }. What the line-up (lineup.js) offers beside them plays guests.js.
 //   bass      ebass (fingered electric), upright, synth or none
 //   desk      the mix (stage-mix.js)
 //   level     dB that bring the whole style to the loudness of the others
 //   drumSet   its kit (stage-kits.js)
+//   rides     its drum part has a written ride; the others move the hat part there for the mix
 //   swing16   where the second sixteenth of each eighth falls, 0.5 is even
 //   triplets  four beats of triplets on a 4/4 chart
 //   midiGroove  the MIDI kit plays the older groove this style had
 (function () {
-  const RHODES = { name: 'Rhodes', icon: 'keys', kind: 'rhodes', rec: ['rhodes'], midi: 'midiKeys' },
-    PIANO = { name: 'Piano', icon: 'keys', kind: 'piano', rec: ['piano'], midi: 'midiKeys' },
-    ORGAN = { name: 'Organ', icon: 'organ', kind: 'organ', stops: '888520001' },
-    NYLON = { name: 'Guitar', icon: 'guitar', kind: 'nylon', rec: ['nylon'], midi: 'midiGuitar' },
-    GUITAR = { name: 'Guitar', icon: 'guitar', midi: 'midiGuitar' },
-    CLEAN = Object.assign({ kind: 'clean', bus: ['gtr'], rec: ['archtop'] }, GUITAR),
-    STRAT = Object.assign({ kind: 'strat', bus: ['gtr'], rec: ['strat'] }, GUITAR),
-    HEAVY = Object.assign({ kind: 'heavy', bus: ['gtr', 'gtr2'], rec: ['driven'] }, GUITAR);
-  const HATS = [
-      ['hat', 'Hi-hat'],
-      ['ride', 'Ride'],
-      ['none', 'None']
-    ],
-    MIX = [['auto', 'Mix']].concat(HATS);
+  const RHODES = { row: 'keys', kind: 'rhodes' },
+    PIANO = { row: 'keys', kind: 'piano' },
+    ORGAN = { row: 'organ', kind: 'organ', stops: '888520001' },
+    NYLON = { row: 'guitar', kind: 'nylon', bus: 'nylon' },
+    CLEAN = { row: 'guitar', kind: 'clean', bus: 'gtr' },
+    STRAT = { row: 'guitar', kind: 'strat', bus: 'gtr' },
+    HEAVY = [
+      { row: 'two', kind: 'heavy', bus: 'gtr' },
+      { row: 'guitar', kind: 'heavy', bus: 'gtr2' }
+    ];
+  const HATS = ['hat', 'ride', 'auto', 'none'];
   // the synthesized sounds that cover while recordings download, and the MIDI ones
   const SYNTH = {
     stage: true,
@@ -127,7 +125,7 @@
       kit: 'stage',
       swing16: 0.55,
       shuffle16: true,
-      players: [{ name: 'Clavinet', icon: 'keys', kind: 'clav' }, STRAT],
+      players: [{ row: 'keys', kind: 'clav' }, STRAT],
       desk: { drums: 1.5, bass: 1.2, kitRoom: 0.3, buses: { clav: ['clav', 0.066], gtr: ['clean', 0.1, -0.45, 0.04] } },
       drumSet: { base: 'bk', hats: 'kk', crack: true, kickDb: -2, snare: { rate: 1.05 }, out: 0.624 },
       cymbals: HATS,
@@ -145,7 +143,8 @@
       mix: { piano: 0.82 },
       desk: { drums: 1.3, kitRoom: 0.57, buses: { gtr: ['crunch', 0.13, -0.28, 1.6] } },
       drumSet: { base: 'jk', hats: 'kk', out: 0.556 },
-      cymbals: MIX,
+      cymbals: HATS,
+      rides: true,
       defaults: { cymbal: 'auto', shuffle: true, shufAmt: 0.8 },
       desc: 'Boogie guitar on the low strings, walking bass, double shuffle'
     },
@@ -163,7 +162,7 @@
       mix: { piano: 0.56 },
       desk: { drums: 1.35, hall: 1.8, kitRoom: 0.675, buses: { organ: ['organ', 0.11] } },
       drumSet: { base: 'jk', hats: 'kk', out: 0.646 },
-      cymbals: HATS,
+      cymbals: ['hat', 'ride', 'brushes', 'auto', 'none'],
       desc: 'Slow 12/8, an organ that breathes and a few piano phrases'
     },
     {
@@ -174,7 +173,7 @@
       base: 104,
       step: 6,
       kit: 'stage',
-      players: [HEAVY],
+      players: HEAVY,
       desk: {
         drums: 1.35,
         bass: 0.95,
@@ -183,7 +182,8 @@
         buses: { gtr: ['heavy', 0.036, -0.6, 13], gtr2: ['heavy', 0.036, 0.6, 11] }
       },
       drumSet: { base: 'sk', hats: 'nb', loose: 0.6, snare: { db: -1.5 }, out: 0.556 },
-      cymbals: MIX,
+      cymbals: HATS,
+      rides: true,
       defaults: { cymbal: 'auto' },
       desc: 'Two driven guitars, one ringing and one damped'
     },
@@ -205,7 +205,8 @@
         buses: { gtr: ['clean', 0.078, -0.12, 0.55, true], organ: ['organ', 0.05] }
       },
       drumSet: { base: 'sk', hats: 'nb', out: 0.616 },
-      cymbals: MIX,
+      cymbals: HATS,
+      rides: true,
       defaults: { cymbal: 'auto' },
       desc: 'Straight eighths, ringing guitar with an echo, a soft organ behind. Plays 6/8 too'
     },
@@ -217,7 +218,7 @@
       base: 144,
       step: 8,
       kit: 'stage',
-      players: [HEAVY],
+      players: HEAVY,
       desk: {
         drums: 1.35,
         bass: 0.95,
@@ -226,7 +227,8 @@
         buses: { gtr: ['heavy', 0.034, -0.8], gtr2: ['heavy', 0.034, 0.8] }
       },
       drumSet: { base: 'sk', hats: 'nb', loose: 0.5, snare: { rate: 1.04, db: -1.5 }, out: 0.537 },
-      cymbals: MIX,
+      cymbals: HATS,
+      rides: true,
       defaults: { cymbal: 'auto' },
       desc: 'Fast and bright: damped verses, wide open choruses'
     },
@@ -243,11 +245,7 @@
       mix: { bass: 0.8, piano: 0.6 },
       desk: { hall: 1.6, kitRoom: 0.42, kitHall: 0.15, buses: { nylon: ['nylon', 0.21] } },
       oddDrums: { kick: 'kick', snare: 'foot', hat: 'shake', xstick: 'stick' },
-      cymbals: [
-        ['auto', 'Mix'],
-        ['shaker', 'Shaker']
-      ].concat(HATS),
-      defaults: { cymbal: 'auto' },
+      cymbals: HATS,
       desc: 'Nylon guitar over a soft cross-stick, a little piano'
     }),
     Object.assign({}, LATIN, {

@@ -52,11 +52,12 @@
       if (this.style.stage) {
         const p = this.style.players[0];
         if (A.gtr)
-          this.hit(p.kind === 'nylon' ? 'nylon' : p.bus[0], p.kind, t, [[Math.max(1, 5 - A.notes.indexOf(m)), m]], dur, v * 1.5, 'p', {
+          this.hit(p.bus, p.kind, t, [[Math.max(1, 5 - A.notes.indexOf(m)), m]], dur, v * 1.5, 'p', {
             rel: 0.09
           });
         else this.epiano(t, [m], dur, v * 1.5, {});
       } else if (A.gtr) this.guitarNote(t, m, dur, v, dest);
+      else if (!this.ownSound('keys')) this.playKeys(this.soundOf('keys'), t, [m], dur, v * 1.6);
       else this.rhodes(t, m, dur, v * 0.9, 0.012, dest);
     });
   };

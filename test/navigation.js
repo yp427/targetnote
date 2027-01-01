@@ -24,6 +24,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
   await page.waitForTimeout(100);
   await page.click('.so-sum');
   await page.waitForTimeout(100);
+  await page.click('[data-act="so-fold"][data-k="groove"]');
   const box = page.locator('[data-act="so-bpm-box"]');
   const def = await box.inputValue();
   await box.fill('147');

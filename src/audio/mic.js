@@ -1,141 +1,5 @@
-// The microphone: opening it, the noise gate, and turning its signal into notes.
-// yin() estimates pitch, Tracker decides when a note has been played, MicInput owns the mic stream.
+// The microphone: opening it, the noise gate, and passing its sound (with what the app plays) to note-finder.js.
 (function () {
-  // ---- YIN pitch estimator ------------------------------------------------
-  function yin(buf, sr, opts) {
-    opts = opts || {};
-    const minF = opts.minF || 70,
-      maxF = opts.maxF || 1250,
-      thr = opts.thr || 0.15;
-    const W = 1024;
-    const tauMax = Math.min(Math.floor(sr / minF), buf.length - W - 2);
-    const tauMin = Math.max(2, Math.floor(sr / maxF));
-    if (tauMax <= tauMin + 2) return null;
-    const base = buf.length - W - tauMax - 1;
-    const d = new Float32Array(tauMax + 1);
-    for (let tau = 1; tau <= tauMax; tau++) {
-      let sum = 0;
-      for (let j = 0; j < W; j++) {
-        const diff = buf[base + j] - buf[base + j + tau];
-        sum += diff * diff;
-      }
-      d[tau] = sum;
-    }
-    const cm = new Float32Array(tauMax + 1);
-    cm[0] = 1;
-    let run = 0;
-    for (let tau = 1; tau <= tauMax; tau++) {
-      run += d[tau];
-      cm[tau] = run === 0 ? 1 : (d[tau] * tau) / run;
-    }
-    let tau = -1;
-    for (let t = tauMin; t < tauMax; t++) {
-      if (cm[t] < thr) {
-        while (t + 1 < tauMax && cm[t + 1] < cm[t]) t++;
-        tau = t;
-        break;
-      }
-    }
-    if (tau < 0) {
-      let m = 1,
-        mt = -1;
-      for (let t = tauMin; t < tauMax; t++)
-        if (cm[t] < m) {
-          m = cm[t];
-          mt = t;
-        }
-      if (mt < 0 || m > 0.35) return null;
-      tau = mt;
-    }
-    let t2 = tau;
-    if (tau > 1 && tau < tauMax) {
-      const a = cm[tau - 1],
-        b = cm[tau],
-        c = cm[tau + 1];
-      const den = a + c - 2 * b;
-      if (Math.abs(den) > 1e-9) t2 = tau + (a - c) / (2 * den);
-    }
-    const f = sr / t2;
-    return { f, clarity: 1 - cm[tau], midi: 69 + 12 * Math.log2(f / 440) };
-  }
-
-  // ---- onset + pitch tracker ----------------------------------------------
-  // process(buf, t) is called every ~16-25 ms with the most recent samples (buf[last] is newest)
-  class Tracker {
-    constructor(opt) {
-      this.sr = opt.sampleRate;
-      this.gate = opt.gate || 0.02;
-      this.onNote = opt.onNote || (() => {});
-      this.onLevel = opt.onLevel || null;
-      this.hist = [];
-      this.lastOnset = -9;
-      this.pend = null;
-    }
-    setGate(g) {
-      this.gate = g;
-    }
-    process(buf, t) {
-      const n = buf.length,
-        w = 512;
-      let sum = 0;
-      for (let i = n - w; i < n; i++) sum += buf[i] * buf[i];
-      const rms = Math.sqrt(sum / w);
-      if (this.onLevel) this.onLevel(rms, t);
-      const h = this.hist;
-      const prevAvg = h.length ? h.slice(-4).reduce((a, b) => a + b, 0) / Math.min(4, h.length) : 0;
-      const prevMin = h.length ? Math.min.apply(null, h.slice(-10)) : 0;
-      h.push(rms);
-      if (h.length > 14) h.shift();
-      const sinceOnset = t - this.lastOnset;
-      const onset =
-        rms > this.gate &&
-        sinceOnset > 0.09 &&
-        (rms > prevAvg * 1.5 || (h.length > 6 && rms > Math.max(prevMin * 3, this.gate * 1.2) && rms > prevAvg * 1.18));
-      if (onset) {
-        this.lastOnset = t;
-        this.pend = { t0: t, est: [], frames: 0, rms };
-        return;
-      }
-      if (this.pend) {
-        const p = this.pend;
-        p.frames++;
-        if (rms < this.gate * 0.4 && p.frames > 3) {
-          this.pend = null;
-          return;
-        }
-        if (p.frames >= 2) {
-          const r = yin(buf, this.sr);
-          if (r && r.clarity > 0.72) p.est.push(r.midi);
-        }
-        const e = p.est;
-        let done = false,
-          midi = null;
-        if (e.length >= 3) {
-          const last = e.slice(-3).sort((a, b) => a - b);
-          if (last[2] - last[0] < 0.9) {
-            midi = last[1];
-            done = true;
-          }
-        }
-        if (!done && p.frames >= 9) {
-          if (e.length >= 2) {
-            const s = e.slice().sort((a, b) => a - b);
-            midi = s[Math.floor(s.length / 2)];
-            done = true;
-          } else {
-            this.pend = null;
-            return;
-          }
-        }
-        if (done) {
-          this.pend = null;
-          const m = Math.round(midi);
-          this.onNote({ t: p.t0, midi: m, cents: Math.round((midi - m) * 100), rms: p.rms, pc: ((m % 12) + 12) % 12 });
-        }
-      }
-    }
-  }
-
   // ---- microphone input (browser) -----------------------------------------
   const SENS = { low: 1.6, normal: 1, high: 0.55, max: 0.3 };
   // level meter position on a -60..0 dBFS scale, so a quiet phone mic still moves it
@@ -156,6 +20,7 @@
       this.stream = null;
       this.src = null;
       this.an = null;
+      this.out = null;
       this.timer = null;
       this.listeners = [];
       this.levelListeners = [];
@@ -185,11 +50,15 @@
       if (CT.speaker && (route === 'raw' || route === 'nudge')) CT.speaker.micOn(route === 'nudge');
       this.src = this.ctx.createMediaStreamSource(this.stream);
       this.an = this.ctx.createAnalyser();
-      this.an.fftSize = 2048;
-      this.an.smoothingTimeConstant = 0;
+      this.an.fftSize = 8192;
       this.src.connect(this.an);
+      // what the app itself plays, so the note finder can tell it from the guitar
+      this.out = this.ctx.createAnalyser();
+      this.out.fftSize = 8192;
+      CT.safeOut(this.ctx).last.connect(this.out);
       this.buf = new Float32Array(this.an.fftSize);
-      this.tracker = new Tracker({
+      this.outBuf = new Float32Array(this.an.fftSize);
+      this.tracker = new CT.NoteFinder({
         sampleRate: this.ctx.sampleRate,
         gate: this.effGate(),
         onNote: n => {
@@ -199,11 +68,8 @@
         onLevel: (r, t) => this.levelListeners.forEach(f => f(r, t))
       });
       this.running = true;
-      this.timer = setInterval(() => {
-        if (!this.running) return;
-        this.an.getFloatTimeDomainData(this.buf);
-        this.tracker.process(this.buf, this.ctx.currentTime);
-      }, 16);
+      this.heardTo = this.ctx.currentTime;
+      this.timer = setInterval(() => this.listen(), 16);
       // watch for a dead stream (permission revoked, tab audio focus lost)
       const tr = this.stream.getAudioTracks()[0];
       if (tr) {
@@ -211,6 +77,24 @@
         tr.onmute = () => this.fail('Microphone muted');
       }
       return true;
+    }
+    // Looks at the sound in even steps, however unevenly the timer fires, by reading further back when it is late
+    listen() {
+      if (!this.running) return;
+      const now = this.ctx.currentTime,
+        sr = this.ctx.sampleRate,
+        size = this.buf.length,
+        look = CT.NOTE_LOOK,
+        hop = CT.NOTE_HOP;
+      if (now - this.heardTo < hop) return;
+      this.heardTo = Math.max(this.heardTo, now - (size - look) / sr);
+      this.an.getFloatTimeDomainData(this.buf);
+      this.out.getFloatTimeDomainData(this.outBuf);
+      while (now - this.heardTo >= hop) {
+        this.heardTo += hop;
+        const end = size - Math.round((now - this.heardTo) * sr);
+        this.tracker.process(this.buf.subarray(end - look, end), this.outBuf.subarray(end - look, end), this.heardTo);
+      }
     }
     fail(msg) {
       if (this.onFail) this.onFail(msg);
@@ -255,10 +139,14 @@
       try {
         this.src && this.src.disconnect();
       } catch (e) {}
+      try {
+        this.out && CT.safeOut(this.ctx).last.disconnect(this.out);
+      } catch (e) {}
       if (this.stream) this.stream.getTracks().forEach(t => t.stop());
       this.stream = null;
       this.src = null;
       this.an = null;
+      this.out = null;
       this.listeners = [];
       this.levelListeners = [];
       if (CT.speaker) CT.speaker.micOff();
@@ -279,5 +167,5 @@
     }
   }
 
-  Object.assign(CT, { yin, Tracker, MicInput, levelPct, bleedGate });
+  Object.assign(CT, { MicInput, levelPct, bleedGate });
 })();

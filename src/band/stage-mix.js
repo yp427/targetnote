@@ -14,11 +14,14 @@
     return (curves[id] = c);
   }
 
-  P.openStage = function (cfg) {
+  // builds the channel maker of this band: makeBus(kind, settings)
+  P.openMaker = function () {
     const ctx = this.ctx,
-      { bus, filt, squeeze, chain, G, wet, shine, hallIR } = this.desk,
-      D = Object.assign({ hall: 1.3, drums: 1, bass: 1, growl: 1, kitRoom: 0.4, kitHall: 0.17, buses: {} }, this.style.desk),
-      B = this.rb;
+      { bus, filt, squeeze, chain, G, wet, shine, hallIR, archtop, steel } = this.desk,
+      D = (this.deskSet = Object.assign(
+        { hall: 1.3, drums: 1, bass: 1, growl: 1, kitRoom: 0.4, kitHall: 0.17, buses: {} },
+        this.style.desk
+      ));
     const shaper = (k, bias) => {
       const w = ctx.createWaveShaper();
       w.curve = curve(k, bias);
@@ -185,17 +188,19 @@
       ],
       crunch: (l, pan, g) => [dirt(g, 1.4, 2.5).concat(top()), l, 0.3, 0.07, pan],
       heavy: (l, pan, g) => [dirt(g || 26, g ? 2.4 : 3.2, 3.5, true).concat(top()), l, 0.24, 0.05, pan],
-      nylon: l => [[filt('highpass', 80, 0.5), filt('lowshelf', 220, 0.5, 2), filt('lowpass', 4200, 0.5), top()], l, 0.3, 0.2, -0.3],
-      synth: l => [[G(1.6), shaper(1.2, 0.2), filt('highpass', 34, 0.6), filt('lowpass', 700, 0.5)], l, 0.02, 0, 0]
-    };
-    for (const k in D.buses) {
-      const [kind, ...set] = D.buses[k];
-      B[k] = bus(...KINDS[kind](...set), hall);
-    }
-    // a bass played with the fingers, tone rolled off. The valves are pushed just enough for a little growl and the
-    // overtones that small speakers need
-    if (this.style.bass === 'ebass')
-      B.ebass = bus(
+      nylon: (l, pan) => [
+        [filt('highpass', 80, 0.5), filt('lowshelf', 220, 0.5, 2), filt('lowpass', 4200, 0.5), top()],
+        l,
+        0.3,
+        0.2,
+        pan == null ? -0.3 : pan
+      ],
+      synth: l => [[G(1.6), shaper(1.2, 0.2), filt('highpass', 34, 0.6), filt('lowpass', 700, 0.5)], l, 0.02, 0, 0],
+      archtop: (l, pan) => [archtop(), l, 0.34, 0.28, pan],
+      steel: (l, pan) => [steel(), l, 0.32, 0.16, pan],
+      // a bass played with the fingers, tone rolled off. The valves are pushed just enough for a little growl and the
+      // overtones that small speakers need
+      ebass: () => [
         [
           filt('highpass', 36, 0.6),
           filt('lowpass', 900, 0.5),
@@ -210,23 +215,21 @@
         0.21 * D.bass,
         0.07,
         0.02,
-        0,
-        hall
-      );
-    B.kit = bus([filt('highpass', 40, 0.6), filt('lowpass', 9000, 0.4)], 0.8 * 0.87 * D.drums, D.kitRoom, D.kitHall, 0, hall);
-    this.kitOut = B.kit.inp;
-    this.gtrs = {};
-    this.hand = { top: 67 }; // where the fretting hand is (archtop.js)
+        0
+      ],
+      perc: () => [[filt('highpass', 40, 0.6), filt('lowpass', 9000, 0.4)], 0.8 * 0.87 * D.drums, D.kitRoom, D.kitHall, 0]
+    };
+    this.makeBus = (kind, set) => bus(...KINDS[kind](...set), hall);
   };
 
-  // The Settings levels and the pop-up's mix sliders for these buses. The first instrument of a style has its own
-  // slider, the second (style.players) another.
-  P.mixStage = function (set, L, keys, m) {
-    const B = this.rb;
-    ['ebass', 'synth'].forEach(k => B[k] && set(B[k].vol, (L.bass / 0.75) * m('vBass')));
-    set(B.kit.vol, (L.drums / 0.8) * m('vDrums'));
-    (this.style.players || []).forEach((p, i) =>
-      (p.bus || [p.kind]).forEach(k => B[k] && set(B[k].vol, (keys / 0.7) * m(i ? 'vComp2' : 'vComp')))
-    );
+  P.openStage = function () {
+    this.openMaker();
+    const B = this.rb,
+      D = this.deskSet;
+    for (const k in D.buses) B[k] = this.makeBus(D.buses[k][0], D.buses[k].slice(1));
+    if (this.style.bass === 'ebass') B.ebass = this.makeBus('ebass', []);
+    B.kit = this.makeBus('perc', []);
+    B['extras/perc'] = this.makeBus('perc', []);
+    this.kitOut = B.kit.inp;
   };
 })();
