@@ -114,7 +114,10 @@
       if (sh && sh.then === 'start') {
         coachSeen(sh.k);
         sh.run();
-      } else if (sh && sh.then === 'resume' && A.session) A.session.resume();
+      } else if (sh && sh.then === 'resume' && A.session) {
+        A.ensureAudio();
+        A.session.resume();
+      }
     },
     'start-step'(d) {
       const n = (A.sheet && A.sheet.count) || A.settings.promptCount;

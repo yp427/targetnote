@@ -56,31 +56,41 @@
       } catch (e) {}
   }
 
+  const swap = () => {
+    if (A.demo) {
+      clearInterval(A.demo.timer);
+      A.demo = null;
+    }
+    try {
+      A.band.close();
+    } catch (e) {}
+    const old = A.ctx;
+    setTimeout(() => {
+      try {
+        old.close();
+      } catch (e) {}
+    }, 500);
+    A.ctx = null;
+  };
+
   // fresh: called as a drill, song or demo starts. Safari keeps the sample rate the output had when the
   // context was made; after the output changes (CarPlay, Bluetooth) to another rate its conversion puts small
   // breaks in the waveform, heard as crackle on bass and held chords until the app restarts (WebKit bugs
   // 258864, 259899). A new context takes the output's current rate, so if that differs, rebuild the engine.
+  // An engine that iOS left stuck (audio-recovery.js) is rebuilt on any call.
   function ensureAudio(fresh) {
+    const stuck = CT.audioRecovery.stuck();
+    if (stuck) {
+      CT.audioRecovery.dropMic();
+      swap();
+    }
     if (!(A.mic && A.mic.running)) audioSession('playback');
     const AC = window.AudioContext || window.webkitAudioContext;
     if (A.ctx && fresh && !(A.mic && A.mic.running) && !(A.session && A.session.status === 'running')) {
       try {
         const probe = new AC({ latencyHint: 'interactive' });
         if (probe.sampleRate !== A.ctx.sampleRate || A.ctx.state === 'closed') {
-          if (A.demo) {
-            clearInterval(A.demo.timer);
-            A.demo = null;
-          }
-          try {
-            A.band.close();
-          } catch (e) {}
-          const old = A.ctx;
-          setTimeout(() => {
-            try {
-              old.close();
-            } catch (e) {}
-          }, 500);
-          A.ctx = null;
+          swap();
           A.ctxFresh = probe;
         } else probe.close();
       } catch (e) {}
@@ -94,6 +104,7 @@
       // build the shared output limiter now: a fresh compressor fades in over about 100 ms, which would
       // swallow the first splash note if it were created on the first tap
       CT.safeOut(A.ctx);
+      if (stuck) CT.audioRecovery.handOver();
     }
     if (A.ctx.state !== 'running') {
       try {

@@ -19,7 +19,7 @@ pathway/steps pathway/scoring pathway/mastery pathway/stats
 practice/metronome practice/session practice/prompts practice/answers practice/landings
 ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit
 ui/band-icons ui/band-options-sheet ui/home-art ui/repeat-picker ui/count-in
-app/state app/theme app/look app/controls app/audio-engine app/fit-screen app/start-session
+app/state app/theme app/look app/controls app/audio-recovery app/audio-engine app/fit-screen app/start-session
 app/home-screen app/open-screen app/log-screen app/settings-screen app/sheets
 app/landing-panel app/session-screen app/results-screen app/calibration app/open-band-options app/splash app/main
 songs/chart-drawing songs/song-player songs/chart-pdf songs/forum-browser
