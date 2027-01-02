@@ -96,5 +96,24 @@ const quick = run(scale, 2.4, 0, null, 0, 0.16);
 const caught = scale.filter(([t, m]) => quick.some(x => x.midi === m && Math.abs(x.t - t) < 0.08)).length;
 console.log('fast scale', caught, '/', scale.length);
 if (caught < scale.length - 1) fail++;
+// low strings through a phone mic: a weak fundamental and one harmonic louder than the rest
+const phone = [
+  [49, [0.15, 0.4, 0.65, 0.05, 1, 0.3, 0.4, 0.05, 0.05, 0.55]], // D♭3, loud 5th harmonic
+  [51, [0.2, 0.1, 1, 0.05, 0.1, 0.1]] // E♭3, loud 3rd harmonic
+];
+for (const [midi, parts] of phone) {
+  const sig = new Float32Array(SR * 2);
+  for (let i = 0; i < SR; i++) {
+    const t = i / SR;
+    let v = 0;
+    parts.forEach((a, h) => (v += a * Math.sin(2 * Math.PI * mtof(midi) * (h + 1) * t)));
+    sig[SR / 2 + i] = v * Math.exp(-t * 2) * Math.min(1, t / 0.004) * 0.1;
+  }
+  const got = [];
+  const tr = new CT.NoteFinder({ sampleRate: SR, gate: 0.015, onNote: n => got.push(n.midi) });
+  for (let end = CT.NOTE_LOOK; end < sig.length; end += 768) tr.process(sig.subarray(end - CT.NOTE_LOOK, end), null, end / SR);
+  console.log('weak fundamental', midi, 'got', got.join(' '));
+  if (got.join() !== String(midi)) fail++;
+}
 console.log(fail ? 'FAIL ' + fail : 'PASS');
 process.exit(fail ? 1 : 0);

@@ -7411,7 +7411,9 @@ CT.util = {
     LOW = 38, // lowest and highest note looked for: dropped D to the 24th fret
     HIGH = 88,
     MAX_LAG = 26, // looks between a sound leaving the app and reaching the mic, about 0.4 s
-    FADE = 0.84; // how much less each harmonic counts than the one below
+    FADE = 0.84, // how much less each harmonic counts than the one below
+    PARTIALS = [19, 28, 31], // semitones from a note to its 3rd, 5th and 6th harmonics, the ones with other names
+    ROOT = 0.75; // a note this close behind one of those owns it
 
   // FFT of two real signals at once: x in the real part, y in the imaginary part
   function makeFFT(n) {
@@ -7633,8 +7635,11 @@ CT.util = {
       votes.forEach((v, i) => {
         if (v > votes[best]) best = i;
       });
+      // A phone mic barely hears a low string's fundamental, so a harmonic can outvote the note: a D♭ came out as F
+      const strongest = best;
+      for (const d of PARTIALS) if (votes[strongest - d] >= votes[strongest] * ROOT) best = strongest - d;
       votes.forEach((v, i) => {
-        if ((i - best) % 12 && Math.abs(i - best) > 1) second = Math.max(second, v);
+        if ((i - best) % 12 && Math.abs(i - best) > 1 && !PARTIALS.includes(i - best)) second = Math.max(second, v);
       });
       const top = votes[best];
       // too weak, or no clear winner: say nothing rather than guess
@@ -26201,7 +26206,7 @@ CT.homeArt = `<svg class="homeart" aria-hidden="true" xmlns="http://www.w3.org/2
 // and the newest one into version.txt.
 (function () {
   const A = CT.app;
-  const VERSION = '13dac8a25359';
+  const VERSION = 'b5454012a899';
   const PLACE = 'tn.place'; // the open page, kept across the reload
 
   try {
