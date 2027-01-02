@@ -1,10 +1,11 @@
-// Note test (Calibrate microphone): asks for six named notes, records exactly what the mic hears while the app
-// names them, once with the saved mic setting and once with call mode flipped, and shares it all as one WAV file.
-// The file ends in a 'tnfo' chunk: JSON with the settings, what was asked and what the app heard, so a take can be
-// run through the note finder again.
+// Note test (Calibrate microphone): plays the band as a drill would, asks for named notes over it, and records what
+// the mic hears next to what the app was playing, with the saved mic setting. It shares one stereo WAV (left the
+// mic, right the app) ending in a 'tnfo' chunk: JSON with the settings, what was asked and what the app heard, so
+// the take can be run through the note finder again.
 (function () {
   const A = window.A,
     NOTES = ['C', 'D♭', 'E♭', 'F', 'G', 'A'],
+    ASK = [...NOTES, ...NOTES],
     EACH = 3000; // ms to play one note
   let T = null;
   const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -26,60 +27,91 @@
     if (T.note == null)
       return (
         head +
-        `<div class="sub">Unplug headphones and speakers. Play each note once, when asked. There are six, twice over.</div>
+        `<div class="sub">Unplug headphones and speakers, and set your usual volume. The band plays. Play each note once, when asked. There are twelve.</div>
       <button class="btn primary block" data-act="nr-start" ${T.busy ? 'disabled' : ''}>Start</button>` +
         close
       );
     return (
       head +
-      `<div class="sub">Round ${T.take + 1} of 2, note ${T.note + 1} of ${NOTES.length}</div>
-      <div style="font-size:64px;font-weight:800;text-align:center">Play ${NOTES[T.note]}</div>` +
+      `<div class="sub">Note ${T.note + 1} of ${ASK.length}</div>
+      <div style="font-size:64px;font-weight:800;text-align:center">Play ${ASK[T.note]}</div>` +
       close
     );
   }
-  // Every sample the mic delivers, in order, until stop() hands them back
+  // Every sample the mic delivers and the app plays, side by side, until stop() hands them back
   function capture(mic) {
     const ctx = mic.ctx,
-      node = ctx.createScriptProcessor(4096, 1, 1),
+      both = ctx.createChannelMerger(2),
+      node = ctx.createScriptProcessor(4096, 2, 1),
       mute = ctx.createGain(),
       parts = [],
-      src = mic.src;
+      src = mic.src,
+      out = CT.safeOut(ctx).last;
     mute.gain.value = 0;
-    node.onaudioprocess = e => parts.push(e.inputBuffer.getChannelData(0).slice());
-    src.connect(node);
+    node.onaudioprocess = e => {
+      const a = e.inputBuffer.getChannelData(0),
+        b = e.inputBuffer.getChannelData(1),
+        pair = new Float32Array(a.length * 2);
+      for (let i = 0; i < a.length; i++) {
+        pair[2 * i] = a[i];
+        pair[2 * i + 1] = b[i];
+      }
+      parts.push(pair);
+    };
+    src.connect(both, 0, 0);
+    out.connect(both, 0, 1);
+    both.connect(node);
     node.connect(mute);
     mute.connect(ctx.destination);
     return () => {
       node.onaudioprocess = null;
       try {
-        src.disconnect(node);
+        src.disconnect(both);
+        out.disconnect(both);
       } catch (e) {}
+      both.disconnect();
       node.disconnect();
       mute.disconnect();
       return parts;
     };
   }
-  async function take(run, route) {
+  // The band in the saved style and mix, on one chord, for as long as the test lasts
+  function playBand(seconds) {
     const st = A.settings,
-      saved = st.micRoute;
-    st.micRoute = route;
-    try {
-      await A.mic.start();
-    } finally {
-      st.micRoute = saved;
-    }
+      ctx = A.ctx,
+      band = A.band,
+      style = st.style,
+      meter = CT.meterFor(null, null, style),
+      spb = 60 / CT.tempoFor(style, 1, 2, st.tempoAdj),
+      chord = CT.buildLoop({ rung: 1, quality: 'major', key: 3, richness: 1, variety: 1, loopBars: 2, sess: {} }).chords[0];
+    band.open({
+      style,
+      levels: st.levels,
+      brightness: st.brightness,
+      reverb: st.reverb,
+      vinyl: st.vinyl,
+      keysGain: st.keysWithMic === 'quiet' ? 0.4 : st.keysWithMic === 'off' ? 0 : 1,
+      variety: 1
+    });
+    for (let t = ctx.currentTime + 0.2; t < ctx.currentTime + seconds; t += meter.beats * spb)
+      band.loopBar({ t0: t, spb, meter, chord, next: chord, swing: CT.swingFor(style), walking: true });
+  }
+  async function take(run) {
+    const st = A.settings;
+    await A.mic.start();
+    A.mic.setMinGate(CT.bleedGate(st));
     await pause(700); // the route settles
     if (T !== run) return null;
     const ctx = A.ctx,
-      t0 = ctx.currentTime,
-      stop = capture(A.mic),
       track = A.mic.stream.getAudioTracks()[0],
+      stop = capture(A.mic),
+      t0 = ctx.currentTime,
       info = {
-        asked: route,
         route: A.mic.route,
         outside: A.mic.outside,
         track: track.getSettings ? track.getSettings() : {},
         gate: A.mic.effGate(),
+        style: st.style,
         prompts: [],
         heard: []
       };
@@ -92,13 +124,16 @@
         rms: +n.rms.toFixed(5)
       })
     );
-    for (let i = 0; i < NOTES.length && T === run; i++) {
+    playBand((ASK.length * EACH) / 1000 + 1);
+    await pause(1000); // the band first, alone
+    for (let i = 0; i < ASK.length && T === run; i++) {
       run.note = i;
-      info.prompts.push({ note: NOTES[i], at: now() });
+      info.prompts.push({ note: ASK[i], at: now() });
       draw();
       await pause(EACH);
     }
     const parts = stop();
+    A.band.close();
     A.mic.stop();
     return { info, parts };
   }
@@ -115,46 +150,40 @@
     word(head, 8, 'WAVEfmt ');
     head.setUint32(16, 16, true);
     head.setUint16(20, 3, true); // 32-bit float: the samples exactly as the app got them
-    head.setUint16(22, 1, true);
+    head.setUint16(22, 2, true);
     head.setUint32(24, rate, true);
-    head.setUint32(28, rate * 4, true);
-    head.setUint16(32, 4, true);
+    head.setUint32(28, rate * 8, true);
+    head.setUint16(32, 8, true);
     head.setUint16(34, 32, true);
     word(head, 36, 'data');
     head.setUint32(40, n * 4, true);
     word(tail, 0, 'tnfo');
     tail.setUint32(4, text.length, true);
-    return new File([head, ...parts, tail, text, pad], 'targetnote-mic-test.wav', { type: 'audio/wav' });
+    return new File([head, ...parts, tail, text, pad], 'targetnote-band-test.wav', { type: 'audio/wav' });
   }
   async function start() {
     const run = T;
     run.busy = true;
     draw();
-    const parts = [],
-      takes = [];
     try {
       A.ensureAudio();
-      const first = A.settings.micRoute || 'raw';
-      for (const route of [first, first === 'raw' ? 'voice' : 'raw']) {
-        run.take = takes.length;
-        const got = await take(run, route);
-        if (!got || T !== run) return;
-        got.info.start = parts.reduce((a, p) => a + p.length, 0);
-        parts.push(...got.parts);
-        takes.push(got.info);
-      }
-      run.file = wav(parts, A.ctx.sampleRate, {
+      const got = await take(run);
+      if (!got || T !== run) return;
+      run.file = wav(got.parts, A.ctx.sampleRate, {
         ua: navigator.userAgent,
         rate: A.ctx.sampleRate,
-        settings: (({ gate, noiseRms, playRms, micSens, micOffsetMs, micRoute }) => ({
+        settings: (({ gate, noiseRms, playRms, bleedRms, micSens, micOffsetMs, micRoute, keysWithMic, levels }) => ({
           gate,
           noiseRms,
           playRms,
+          bleedRms,
           micSens,
           micOffsetMs,
-          micRoute
+          micRoute,
+          keysWithMic,
+          levels
         }))(A.settings),
-        takes
+        takes: [got.info]
       });
     } catch (e) {
       run.error = 'The mic did not start: ' + e.message;
@@ -180,7 +209,9 @@
   }
   function leave() {
     if (!T) return;
+    const playing = T.busy && !T.file;
     T = null;
+    if (playing && A.band) A.band.close();
     if (A.mic && A.mic.running) A.mic.stop();
   }
   document.addEventListener('click', e => {
