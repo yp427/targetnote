@@ -53,7 +53,8 @@
 .reps.compact {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 10px;
+  justify-content: center;
+  gap: 10px 20px;
 }
 .reps.compact .reps-n {
   font-size: 40px;
@@ -63,9 +64,9 @@
   text-align: center;
 }
 .reps.compact .reps-btns {
-  flex: 1;
+  width: auto;
   max-width: none;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 14px;
 }
 .reps.compact .reps-b {

@@ -19,7 +19,7 @@ html[data-look='bold'][data-look] {
   --sv-cinlay: #dfc68f; --sv-cfret: #bfa56f; --sv-cstring: #5f4d38; --sv-croot: #f7e7c6; --sv-rootbg: rgba(242, 167, 27, 0.25); --sv-badbg: rgba(214, 48, 30, 0.6);
 }
 /* whatever sits on cream paper reads in ink */
-html[data-look='bold'] :is(.card, .lvtile, .sttile, .howc, .sglist, .sheet, .seg, .chip, .iconbtn, .stepper, .micstrip, .ipill, .stat, .so-st, .so-sum, .ptoggle, .btn, .sgsearch, .microw, .cchip, .sgpills, .sgbar, .sgmenu, .sgselbar, .pdegs, .staffcard, .staffwrap, .lsheet, .toast) {
+html[data-look='bold'] :is(.card, .lvtile, .sttile, .howc, .sglist, .sheet, .seg, .chip, .iconbtn, .stepper, .micstrip, .ipill, .stat, .so-st, .so-sum, .ptoggle, .btn, .sgsearch, .microw, .cchip, .spkfield, .sgpills, .sgbar, .sgmenu, .sgselbar, .pdegs, .staffcard, .staffwrap, .lsheet, .toast) {
   --text: #17120f; --text2: #3a2c1f; --dim: #5f4d38; --dim2: #5f4d38; --acc: var(--sec); --good: #0f6b65; --bad: #b81d1c; color: var(--text);
 }
 html[data-look='bold'] .boardwrap > svg:not(.staffcard) { --bad: #ffd9cc }

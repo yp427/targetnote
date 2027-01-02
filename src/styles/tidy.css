@@ -1,0 +1,24 @@
+/* Justified button rows and pages squeezed to fit (ui/tidy.js) */
+.chips.tidied > *,
+.so-styles.tidied > *,
+.justify.tidied > * {
+  box-sizing: border-box;
+  text-align: center;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.so-styles.tidied {
+  display: flex;
+  flex-wrap: wrap;
+}
+.snug :is(h2, .field) {
+  margin-top: 10px;
+}
+.snug h2 {
+  margin-bottom: 8px;
+}
+.snug .card {
+  margin-bottom: 8px;
+}
