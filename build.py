@@ -26,7 +26,7 @@ app/landing-panel app/session-screen app/results-screen app/calibration app/open
 songs/chart-drawing songs/song-player songs/chart-pdf songs/forum-browser
 song-screens/song-state song-screens/swipe-rows song-screens/playlist-order song-screens/song-playback song-screens/song-list
 song-screens/chart-editor song-screens/song-practice song-screens/song-files song-screens/song-main
-app/song-picker app/now-playing app/speaker-test
+app/song-picker app/now-playing app/speaker-test app/note-recorder
 '''.split()
 
 # Style sheets in cascade order: later files win over earlier ones.

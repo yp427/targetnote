@@ -48,11 +48,13 @@
     }
     if (sh.type === 'coach') return CT.kit.coachHTML(sh, st);
     if (sh.type === 'spk') return CT.speakerTest.html();
+    if (sh.type === 'rec') return CT.noteTest.html();
     if (sh.type === 'cal') {
       const c = A.cal;
       return `<div class="sheet"><h3>Calibrate microphone</h3><div class="sub">Four quick checks. Use headphones if you want the backing track in your ears.</div><div class="hr"></div>
         <div class="small">Hold the phone where it will sit while you practise, ideally 20 to 40 cm from the sound hole or amp, mic end facing the guitar.</div>
         <div class="field"><label>Speaker</label><button class="btn block" data-act="rt-open">Find the setting that uses the speaker</button></div>
+        <div class="field"><label>Wrong notes?</label><button class="btn block" data-act="nr-open">Record a note test</button></div>
         <div class="field"><label>1. Room noise</label><button class="btn block" data-act="cal-noise">Measure (stay quiet)</button><div class="small" id="cal1" style="margin-top:6px">${c.noise || ''}</div></div>
         <div class="field"><label>2. Play notes</label><button class="btn block" data-act="cal-note">Listen for 10 seconds</button><div class="det" style="margin-top:6px"><b id="calnote">–</b><span id="calcents"></span><div class="lvl gated"><i id="callvl"></i><u id="calgate"></u></div></div><div class="small" id="cal2" style="margin-top:6px">${c.note || 'The white tick on the meter is the note gate. Notes must reach past it.'}</div></div>
         <div class="field"><label>3. Backing bleed</label><button class="btn block" data-act="cal-bleed">Play backing and measure</button><div class="small" id="cal3" style="margin-top:6px">${c.bleed || ''}</div></div>
