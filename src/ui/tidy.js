@@ -58,7 +58,7 @@
         items.map(c => {
           c.style.flex = 'none';
           c.style.whiteSpace = 'nowrap';
-          return Math.min(W, c.offsetWidth);
+          return Math.min(W, c.offsetWidth + 1); // offsetWidth rounds, and a hair short cuts the label
         });
     let w = widths(),
       p = plan(w, W, gap);
