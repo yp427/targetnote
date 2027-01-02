@@ -19,7 +19,7 @@ band/stage-keys band/stage-guitar band/sounds band/guests band/stage band/stage-
 pathway/steps pathway/scoring pathway/mastery pathway/stats
 practice/metronome practice/session practice/prompts practice/answers practice/landings
 ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit ui/search-clear
-ui/band-icons ui/band-options-sheet ui/home-art ui/repeat-picker ui/count-in
+ui/band-icons ui/band-options-sheet ui/home-art ui/repeat-picker ui/count-in ui/tidy
 app/state app/theme app/look app/controls app/audio-recovery app/audio-engine app/fit-screen app/start-session
 app/home-screen app/open-screen app/log-screen app/settings-screen app/sheets
 app/landing-panel app/session-screen app/results-screen app/calibration app/open-band-options app/splash app/updates app/main
@@ -32,7 +32,7 @@ app/song-picker app/now-playing app/speaker-test
 # Style sheets in cascade order: later files win over earlier ones.
 STYLES = '''
 theme base session kit home practice header caged-diagram band-options settings results
-lead-sheets chart-editor lead-sheet-practice song-picker repeat-picker count-in splash
+lead-sheets chart-editor lead-sheet-practice song-picker repeat-picker count-in splash tidy
 look look-simple look-bold-art look-bold look-bold-space
 '''.split()
 
