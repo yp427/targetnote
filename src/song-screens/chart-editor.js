@@ -554,6 +554,8 @@
       if (!song) return;
       const old = song.music;
       S.revertToOrig(song);
+      S.trial.clear();
+      UI.liveUpdate();
       if (old !== song.music) {
         G.undo.push(old);
         if (G.undo.length > 60) G.undo.shift();

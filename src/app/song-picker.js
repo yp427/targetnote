@@ -108,7 +108,7 @@
       r.innerHTML = '';
       return;
     }
-    r.innerHTML = `<div class="sgtop spktop"><button class="iconbtn" data-act="spk-close" aria-label="Back">${I('back', 20)}</button><label class="sgsearch spkq">${SEARCH}<input id="spkq" type="search" placeholder="Search title or composer" value="${esc(P.q)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label></div>${chipsHTML()}<div class="sgscroll" id="spklist">${listHTML()}</div>`;
+    r.innerHTML = `<div class="sgtop spktop"><button class="iconbtn" data-act="spk-close" aria-label="Back">${I('back', 20)}</button><label class="sgsearch spkq">${SEARCH}<input id="spkq" type="search" placeholder="Search title or composer" value="${esc(P.q)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">${CT.ui.clearX()}</label></div>${chipsHTML()}<div class="sgscroll" id="spklist">${listHTML()}</div>`;
   }
   function redrawList() {
     const l = $('#spklist');

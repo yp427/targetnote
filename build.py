@@ -8,8 +8,8 @@ from glob import glob
 # Script files in load order. Each file may use what the files above it set up. A new file must be added here.
 SCRIPTS = '''
 core/util core/theory core/store
-songs/chord-symbols songs/chart-format songs/play-order songs/chart-sharing songs/song-library songs/stock-songs
-audio/note-finder audio/mic audio/speaker audio/latency audio/output audio/recorded-notes audio/drum-notes audio/recorded audio/recorded-hits
+songs/chord-symbols songs/chart-format songs/play-order songs/chart-sharing songs/song-library songs/song-trial songs/stock-songs
+audio/note-finder audio/mic-route audio/mic audio/speaker audio/latency audio/output audio/recorded-notes audio/drum-notes audio/recorded audio/recorded-hits
 band/chords band/styles band/stage-styles band/lineup band/progressions band/ride-sample
 band/band band/drum-voices band/drum-kit band/jazz-kit band/stage-kits band/latin-grooves band/latin-kit band/instruments band/drum-patterns band/bass-lines band/comping
 band/band-options audio/guitar-samples audio/fret-sound audio/splash-sound
@@ -18,7 +18,7 @@ band/recorded-mix band/stage-mix band/voicings band/jazz-phrases band/jazz-playe
 band/stage-keys band/stage-guitar band/sounds band/guests band/stage band/stage-soul band/stage-funk band/stage-blues band/stage-rock band/stage-latin band/stage-practice
 pathway/steps pathway/scoring pathway/mastery pathway/stats
 practice/metronome practice/session practice/prompts practice/answers practice/landings
-ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit
+ui/helpers ui/fretboard ui/landing-staff ui/caged-diagram ui/kit ui/search-clear
 ui/band-icons ui/band-options-sheet ui/home-art ui/repeat-picker ui/count-in
 app/state app/theme app/look app/controls app/audio-recovery app/audio-engine app/fit-screen app/start-session
 app/home-screen app/open-screen app/log-screen app/settings-screen app/sheets

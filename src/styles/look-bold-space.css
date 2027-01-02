@@ -43,10 +43,10 @@ html[data-look='bold'] #tabs { padding-top: 8px }
 html[data-look='bold'] #tabs button { gap: 14px; padding: 9px 0 12px }
 
 /* pop-up sheets */
-html[data-look='bold'] .sheet { padding: 52px 20px calc(24px + var(--safe-b)) }
+html[data-look='bold'] .sheet { padding: 0 20px calc(24px + var(--safe-b)) }
 html[data-look='bold'] .so-lab { margin: 28px 0 12px }
 html[data-look='bold'] .so .so-lab { margin: 14px 0 6px }
-html[data-look='bold'] .sheet.so { padding: 40px 18px calc(26px + var(--safe-b)); overflow-x: hidden }
+html[data-look='bold'] .sheet.so { padding: 0 18px calc(26px + var(--safe-b)); overflow-x: hidden }
 
 /* songbook */
 html[data-look='bold'] .sgsort { gap: 6px; padding: 6px 0 16px }

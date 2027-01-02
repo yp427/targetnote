@@ -1,4 +1,5 @@
-// Lead sheets play in the time signature on the chart, whatever the drill setting is; the pop-up's choice is per song.
+// Lead sheets play in the time signature on the chart, whatever the drill setting is; the pop-up's choice is per song
+// and lasts while the song is open (test/song-trial.js covers saving it).
 // node test/song-meter.js (needs the dist server on 8765)
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 (async () => {
@@ -72,7 +73,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
     out.pop = [on()];
     document.querySelector('.so-meters [data-v="5/4"]').click();
     out.pop.push(on(), run.items[run.items.length - 1].beats);
-    out.saved = [S.get(song.id).meter, S.get(other.id).meter, A.settings.meter];
+    out.saved = [S.get(song.id).meter, S.playMeter(S.get(song.id)), S.playMeter(S.get(other.id)), A.settings.meter];
     document.querySelector('.so-meters [data-v="auto"]').click();
     out.pop.push(on(), run.items[run.items.length - 1].beats);
     CT.songUI.click('sg-stop', { dataset: {} }, {});
@@ -83,7 +84,7 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
   for (const ts in r.bars) if (r.bars[ts] !== want[ts] + ' ' + want[ts]) fails.push('ts ' + ts);
   if (r.section !== '3 3 3 3' || r.mixed !== '4 3 4' || r.choice !== '4 4') fails.push('charts');
   if (r.play.status !== 'running' || r.play.clicks !== 3 || r.play.bar !== 3) fails.push('play');
-  if (r.pop.join() !== 'auto,5/4,5,auto,3' || r.saved.join() !== '5/4,,4/4') fails.push('pop-up');
+  if (r.pop.join() !== 'auto,5/4,5,auto,3' || r.saved.join() !== ',5/4,,4/4') fails.push('pop-up');
   console.log('FAILS', fails.length ? fails.join('; ') : 'none');
   console.log('ERRORS', errs.length ? errs.join('\n') : 'none');
   await browser.close();

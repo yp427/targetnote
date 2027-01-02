@@ -33,7 +33,7 @@
   }
 
   // The song as first imported or created, kept so the editor can revert to it.
-  const ORIG_KEYS = ['title', 'composer', 'style', 'key', 'music', 'comp', 'bpm', 'repeats'];
+  const ORIG_KEYS = ['title', 'composer', 'style', 'key', 'music', 'comp', 'bpm', 'repeats', 'band', 'meter'];
 
   function snapOrig(s) {
     const o = {};

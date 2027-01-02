@@ -67,6 +67,33 @@
       <div class="sgbrow tr"><button data-act="sg-practice" aria-label="Practice over this song">${I('target', 26)}</button><button data-act="sg-stop" aria-label="Stop" ${run ? '' : 'class="dim"'}>${songIcon('stop', 26)}</button><button class="play" data-act="sg-play" aria-label="${playing ? 'Pause' : 'Play'}">${I(playing ? 'pause' : 'play', 30)}</button><button data-act="sg-band" aria-label="Band options">${songIcon('mixer', 26)}</button><button data-act="sg-edit" aria-label="Edit chart">${songIcon('edit', 24)}</button></div></div>`;
   }
 
+  // Style sheet: while a style or time signature picked during playback is on, a button goes back to the saved ones
+  function untryButton(song) {
+    const t = S.trial.get(song);
+    if (!t) return '';
+    const m = 'meter' in t ? ', ' + (song.meter || 'as written') : '';
+    return `<button class="btn sm ghost block" data-act="sg-untry" style="margin-top:12px">${songIcon('undo', 16)}Back to ${esc(styleName(S.savedStyle(song)) + m)}</button><div class="small" style="text-align:center">Lasts until you leave the song. Save it in the editor's Song details.</div>`;
+  }
+
+  // Song details: the band style and time signature saved on the song, starting from what it plays now
+  function bandFields(song, v) {
+    const auto = S.styleFor(song),
+      pick = S.trial.get(song) && S.trial.get(song).band ? v.style : song.band || '',
+      groups = {};
+    Object.values(CT.STYLES).forEach(s => (groups[s.group] = groups[s.group] || []).push(s));
+    const opts =
+      `<option value=""${pick ? '' : ' selected'}>From chart style (${esc(styleName(auto))})</option>` +
+      Object.keys(groups)
+        .map(
+          g =>
+            `<optgroup label="${esc(g)}">${groups[g].map(s => `<option value="${s.id}"${pick === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>`
+        )
+        .join('');
+    const m = CT.meterChosen(v.meter, v.style),
+      meters = ['auto'].concat(CT.metersOf(v.style));
+    return `<div class="field"><label>Band style</label><select id="sgm-band">${opts}</select></div><div class="field"><label>Time signature</label><select id="sgm-meter">${meters.map(x => `<option value="${x}"${m === x ? ' selected' : ''}>${x === 'auto' ? 'As written' : x}</option>`).join('')}</select></div>`;
+  }
+
   function sheetHTML() {
     const sh = G.sheet,
       song = cur();
@@ -93,7 +120,7 @@
     } else if (sh.type === 'style') {
       h = `<h3>Band style</h3>${CT.styleUI.styleMenu(
         s => `<button class="so-st${v.style === s.id ? ' on' : ''}" data-act="sg-setstyle" data-v="${s.id}">${s.name}</button>`
-      )}<div class="row" style="margin-top:14px"><button class="btn grow" data-act="sg-band">${songIcon('mixer', 18)}Band options</button><button class="btn primary grow" data-act="sg-sheetx">Done</button></div>`;
+      )}${untryButton(song)}<div class="row" style="margin-top:14px"><button class="btn grow" data-act="sg-band">${songIcon('mixer', 18)}Band options</button><button class="btn primary grow" data-act="sg-sheetx">Done</button></div>`;
     } else if (sh.type === 'share') {
       const row = (act, ic, label, sub) =>
         `<button class="sgmrow" data-act="${act}">${ic}<span class="grow">${label}<span class="small">${sub}</span></span></button>`;
@@ -106,13 +133,14 @@
       const ki = S.keyInfo(song.key);
       h = `<h3>Song details</h3><div class="field"><label>Title</label><input class="sgin" id="sgm-title" value="${esc(song.title)}"></div><div class="field"><label>Composer</label><input class="sgin" id="sgm-comp" value="${esc(song.composer)}"></div>
         <div class="field"><label>Key</label><div class="row"><select id="sgm-key">${KEYS.map((k, i) => `<option value="${i}"${ki.pc === i ? ' selected' : ''}>${S.spellPC(i, S.flatsFor(i, ki.minor))}</option>`).join('')}</select>${`<div class="seg" style="flex:1"><button class="${ki.minor ? '' : 'on'}" data-act="sg-mq" data-v="M">Major</button><button class="${ki.minor ? 'on' : ''}" data-act="sg-mq" data-v="m">Minor</button></div>`}</div></div>
+        ${bandFields(song, v)}
         <div class="field"><label>Chart style</label><input class="sgin" id="sgm-style" value="${esc(song.style)}" placeholder="Medium Swing"></div><div class="field"><label>Chart tempo</label><input class="sgin" id="sgm-bpm" type="number" inputmode="numeric" value="${song.bpm || ''}" placeholder="${S.defaultBpm(song)}"></div>
         <div class="row" style="margin-top:12px"><button class="btn primary grow" data-act="sg-savemeta">Save</button><button class="btn ghost" data-act="sg-sheetx">Cancel</button></div>
         <div class="sgrevert"><button class="btn sm grow" data-act="sg-revert" ${S.changedFromOrig(song) ? '' : 'disabled'}>${songIcon('undo', 16)}Revert to original</button><div class="small">${S.changedFromOrig(song) ? 'Puts back the chords and details as they were when this song was added.' : 'No changes since this song was added.'}</div></div>`;
     } else if (sh.type === 'guess') {
       h = `<h3>Did you mean ${sh.bar ? esc(sh.text) : CT.songChart.chordHTML(S.parseChord(sh.guess), 26)}?</h3><div class="small">You typed ${esc(sh.bar ? sh.typed : prettyBuf(sh.typed))}.</div><div class="row" style="margin-top:14px"><button class="btn primary grow" data-act="sg-guessyes">Yes</button><button class="btn grow" data-act="sg-guessno">No</button></div>`;
     } else if (sh.type === 'revert') {
-      h = `<h3>Revert “${esc(song.title)}” to the original?</h3><div class="small">The chords, title, composer, key, chart style and chart tempo go back to how they were when the song was added. Your tempo, key and band choices for playback stay. Undo brings the chords back.</div><div class="row" style="margin-top:14px"><button class="btn primary grow" data-act="sg-dorevert">${songIcon('undo', 18)}Revert</button><button class="btn grow" data-act="sg-meta">Cancel</button></div>`;
+      h = `<h3>Revert “${esc(song.title)}” to the original?</h3><div class="small">The chords, title, composer, key, chart style and chart tempo go back to how they were when the song was added, along with the band style and time signature. Your tempo, key and repeats for playback stay. Undo brings the chords back.</div><div class="row" style="margin-top:14px"><button class="btn primary grow" data-act="sg-dorevert">${songIcon('undo', 18)}Revert</button><button class="btn grow" data-act="sg-meta">Cancel</button></div>`;
     } else if (sh.type === 'practice') h = practiceSheet(song, v);
     else h = listSheet(sh);
     return `<div class="sheet-bg" data-act="sg-sheetbg"><div class="sheet sgsheet">${h}</div></div>`;
@@ -159,10 +187,24 @@
   function open(view, id) {
     G.view = view;
     if (id != null) G.id = id;
+    if (view === 'lib') S.trial.clear(); // leaving a song drops the style picked while it played
     const song = view === 'lib' ? null : S.get(G.id);
     if (song) CT.loadRecorded(CT.recordedFor(songView(song).style)).catch(() => {}); // ready before Play is tapped
     G.keepScroll = false;
     draw();
+  }
+
+  // A song made with + and closed from its first details sheet without Save: delete it and show the list again.
+  function dropFresh() {
+    if (!G.fresh || G.fresh !== G.id || !G.sheet || G.sheet.type !== 'meta') return false;
+    S.remove(G.fresh);
+    G.fresh = null;
+    G.sheet = null;
+    G.edit = false;
+    G.sel = null;
+    G.id = null;
+    open('lib');
+    return true;
   }
 
   function close() {
@@ -365,17 +407,20 @@
       G.edit = true;
       G.sel = 0;
       G.undo = [];
+      G.fresh = s.id; // Cancel on its details removes it and goes back to the list
       open('chart', s.id);
       G.sheet = { type: 'meta' };
       draw();
     },
     'sg-sheetx'() {
+      if (dropFresh()) return;
       G.sheet = null;
       draw();
     },
     'sg-sheetbg'(d, el, e) {
       if (e.target === el) {
         if (G.sheet && G.sheet.type === 'guess') return click('sg-guessno', el, e);
+        if (dropFresh()) return;
         G.sheet = null;
         draw();
       }
@@ -403,7 +448,14 @@
       s.key = S.spellPC(pc, S.flatsFor(pc, ki.minor)) + (ki.minor ? '-' : '');
       const bpm = parseInt(g('sgm-bpm'), 10);
       s.bpm = bpm > 20 && bpm < 400 ? bpm : 0;
+      s.band = g('sgm-band') || null;
+      const m = CT.meterChosen(g('sgm-meter') || 'auto', S.savedStyle(s));
+      s.meter = m === 'auto' ? '' : m;
+      S.trial.clear();
       S.save(s);
+      CT.loadRecorded(CT.recordedFor(S.playStyle(s))).catch(() => {});
+      UI.liveUpdate();
+      G.fresh = null;
       G.sheet = null;
       draw();
     },
